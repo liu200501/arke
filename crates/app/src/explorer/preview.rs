@@ -811,13 +811,28 @@ impl Explorer {
         let is_video = target.as_ref().is_some_and(|(_, entry)| {
             arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Video
         });
-        let line = if is_video && !settings.video_player.trim().is_empty() {
+        let player_line = || -> Option<String> {
             let player = settings.video_player.trim();
-            if player.contains("{file}") {
+            if player.is_empty() {
+                return None;
+            }
+            let exe = if let Some(at) = player.find("{file}") {
+                player[..at].trim().trim_matches('"')
+            } else {
+                player.trim_matches('"')
+            };
+            // A player that isn't on disk falls back to the built-in Quick Look.
+            if !std::path::Path::new(exe).is_file() {
+                return None;
+            }
+            Some(if player.contains("{file}") {
                 player.to_owned()
             } else {
                 format!("\"{}\" {{file}}", player.trim_matches('"'))
-            }
+            })
+        };
+        let line = if is_video {
+            player_line().unwrap_or_else(|| settings.external_preview.clone())
         } else {
             settings.external_preview.clone()
         };

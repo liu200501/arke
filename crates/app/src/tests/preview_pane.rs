@@ -141,7 +141,7 @@ fn quick_look_buttons_move_and_open(cx: &mut TestAppContext) {
     fs.set_content(Path::new(r"C:\q\b.bin"), vec![0, 1, 2, 3]);
     let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
     wait_until(cx, &view, "load", loaded(r"C:\q"));
-    cx.simulate_keystrokes("down space");
+    cx.simulate_keystrokes("down f1");
     let previewing = |name: &'static str| {
         move |v: &Explorer, cx: &App| {
             v.preview
@@ -206,7 +206,7 @@ fn ctrl_shift_enter_opens_with_in_quick_look(cx: &mut TestAppContext) {
     // Quick Look closed: the key is not for it.
     cx.simulate_keystrokes("down down ctrl-shift-enter");
     // On a folder, which has no Open with button.
-    cx.simulate_keystrokes("up space");
+    cx.simulate_keystrokes("up f1");
     wait_until_app(cx, &view, "sub previewed", previewing("sub"));
     cx.simulate_keystrokes("ctrl-shift-enter");
     // On the file.

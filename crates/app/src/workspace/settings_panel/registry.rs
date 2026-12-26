@@ -1649,8 +1649,7 @@ pub(super) static ROWS: &[Row] = &[
         "uninstall.title",
         about::uninstall,
     )
-    // A portable copy has nothing to uninstall: deleting its folder removes it (#345).
-    .when(|_| cfg!(windows) && !crate::paths::is_portable()),
+    .when(|_| cfg!(windows)),
 ];
 
 thread_local! {

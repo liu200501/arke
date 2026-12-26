@@ -287,7 +287,7 @@ fn a_held_space_toggles_quick_look_once(cx: &mut TestAppContext) {
             v.display.preview_pane = pane;
             cx.notify();
         });
-        for row in [0, 1] {
+        for row in [1, 2] {
             view.update(cx, |v, cx| v.select_index(row, cx));
             hold_to_toggle(cx, &view, "space");
         }
@@ -532,7 +532,7 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
     let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
     wait_until(cx, &view, "load", loaded(r"C:\q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
-    cx.simulate_keystrokes("down space");
+    cx.simulate_keystrokes("down f1");
     wait_until_app(cx, &view, "the folder's items", |v, cx| {
         v.preview.read(cx).shown().is_some_and(
             |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 2),
