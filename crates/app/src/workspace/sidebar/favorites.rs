@@ -423,7 +423,7 @@ impl Sidebar {
                             .pl(theme::s_4())
                             .child(label),
                     )
-                    .on_click(self.on_window(move |_, e: &ClickEvent, _, cx| {
+                    .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
                         cx.emit(SidebarEvent::Open {
                             path: open.clone(),
                             modifiers: e.modifiers(),

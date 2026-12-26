@@ -993,6 +993,7 @@ impl PreviewPane {
             .flex()
             .child(
                 div()
+                    .id("ql-archive-list")
                     .w(gpui::relative(left_frac))
                     .h_full()
                     .flex_none()
