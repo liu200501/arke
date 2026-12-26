@@ -9392,3 +9392,201 @@ settings.unique_video_player_desc:
   uk: Шлях до плеєра (типово mpv). Залиште порожнім для вбудованого перегляду.
   sk: Cesta k prehrávaču (predvolene mpv). Prázdne použije vstavaný náhľad.
   cs: Cesta k přehrávači (výchozí mpv). Prázdné použije vestavěný náhled.
+settings.unique_archive_hover:
+  en: Archive Quick Look split preview on hover
+  zh-TW: 壓縮檔空白鍵預覽右半邊懸停預覽
+  zh-CN: 压缩包空格预览右半边悬停预览
+  de: Archive Quick Look split preview on hover
+  es: Archive Quick Look split preview on hover
+  pt-BR: Archive Quick Look split preview on hover
+  ja: Archive Quick Look split preview on hover
+  ru: Archive Quick Look split preview on hover
+  fr: Archive Quick Look split preview on hover
+  ko: Archive Quick Look split preview on hover
+  th: Archive Quick Look split preview on hover
+  vi: Archive Quick Look split preview on hover
+  it: Archive Quick Look split preview on hover
+  pl: Archive Quick Look split preview on hover
+  uk: Archive Quick Look split preview on hover
+  sk: Archive Quick Look split preview on hover
+  cs: Archive Quick Look split preview on hover
+settings.unique_archive_hover_desc:
+  en: "While previewing an archive, the right half shows the hovered file."
+  zh-TW: 按空白鍵預覽壓縮檔時，視窗右半邊顯示滑鼠懸停檔案的預覽內容
+  zh-CN: 按空格预览压缩包时，窗口右半边显示鼠标悬停文件的预览内容
+  de: "While previewing an archive, the right half shows the hovered file."
+  es: "While previewing an archive, the right half shows the hovered file."
+  pt-BR: "While previewing an archive, the right half shows the hovered file."
+  ja: "While previewing an archive, the right half shows the hovered file."
+  ru: "While previewing an archive, the right half shows the hovered file."
+  fr: "While previewing an archive, the right half shows the hovered file."
+  ko: "While previewing an archive, the right half shows the hovered file."
+  th: "While previewing an archive, the right half shows the hovered file."
+  vi: "While previewing an archive, the right half shows the hovered file."
+  it: "While previewing an archive, the right half shows the hovered file."
+  pl: "While previewing an archive, the right half shows the hovered file."
+  uk: "While previewing an archive, the right half shows the hovered file."
+  sk: "While previewing an archive, the right half shows the hovered file."
+  cs: "While previewing an archive, the right half shows the hovered file."
+settings.unique_archive_ratio:
+  en: Archive preview share of the window (percent)
+  zh-TW: 壓縮檔預覽區占視窗比例（百分比）
+  zh-CN: 压缩包预览区占窗口比例（百分比）
+  de: Archive preview share of the window (percent)
+  es: Archive preview share of the window (percent)
+  pt-BR: Archive preview share of the window (percent)
+  ja: Archive preview share of the window (percent)
+  ru: Archive preview share of the window (percent)
+  fr: Archive preview share of the window (percent)
+  ko: Archive preview share of the window (percent)
+  th: Archive preview share of the window (percent)
+  vi: Archive preview share of the window (percent)
+  it: Archive preview share of the window (percent)
+  pl: Archive preview share of the window (percent)
+  uk: Archive preview share of the window (percent)
+  sk: Archive preview share of the window (percent)
+  cs: Archive preview share of the window (percent)
+settings.unique_font_global:
+  en: Global font
+  zh-TW: 全域字型
+  zh-CN: 全局字体
+  de: Global font
+  es: Global font
+  pt-BR: Global font
+  ja: Global font
+  ru: Global font
+  fr: Global font
+  ko: Global font
+  th: Global font
+  vi: Global font
+  it: Global font
+  pl: Global font
+  uk: Global font
+  sk: Global font
+  cs: Global font
+settings.unique_font_list:
+  en: File list font
+  zh-TW: 檔案清單字型
+  zh-CN: 文件列表字体
+  de: File list font
+  es: File list font
+  pt-BR: File list font
+  ja: File list font
+  ru: File list font
+  fr: File list font
+  ko: File list font
+  th: File list font
+  vi: File list font
+  it: File list font
+  pl: File list font
+  uk: File list font
+  sk: File list font
+  cs: File list font
+settings.unique_font_sidebar:
+  en: Sidebar font
+  zh-TW: 側邊欄字型
+  zh-CN: 侧栏字体
+  de: Sidebar font
+  es: Sidebar font
+  pt-BR: Sidebar font
+  ja: Sidebar font
+  ru: Sidebar font
+  fr: Sidebar font
+  ko: Sidebar font
+  th: Sidebar font
+  vi: Sidebar font
+  it: Sidebar font
+  pl: Sidebar font
+  uk: Sidebar font
+  sk: Sidebar font
+  cs: Sidebar font
+settings.unique_font_preview:
+  en: Preview pane font
+  zh-TW: 預覽窗格字型
+  zh-CN: 预览窗格字体
+  de: Preview pane font
+  es: Preview pane font
+  pt-BR: Preview pane font
+  ja: Preview pane font
+  ru: Preview pane font
+  fr: Preview pane font
+  ko: Preview pane font
+  th: Preview pane font
+  vi: Preview pane font
+  it: Preview pane font
+  pl: Preview pane font
+  uk: Preview pane font
+  sk: Preview pane font
+  cs: Preview pane font
+settings.unique_font_tabs:
+  en: Tab font
+  zh-TW: 分頁字型
+  zh-CN: 标签页字体
+  de: Tab font
+  es: Tab font
+  pt-BR: Tab font
+  ja: Tab font
+  ru: Tab font
+  fr: Tab font
+  ko: Tab font
+  th: Tab font
+  vi: Tab font
+  it: Tab font
+  pl: Tab font
+  uk: Tab font
+  sk: Tab font
+  cs: Tab font
+settings.unique_font_dialog:
+  en: Dialog font
+  zh-TW: 對話方塊字型
+  zh-CN: 对话框字体
+  de: Dialog font
+  es: Dialog font
+  pt-BR: Dialog font
+  ja: Dialog font
+  ru: Dialog font
+  fr: Dialog font
+  ko: Dialog font
+  th: Dialog font
+  vi: Dialog font
+  it: Dialog font
+  pl: Dialog font
+  uk: Dialog font
+  sk: Dialog font
+  cs: Dialog font
+settings.font_follow_global:
+  en: Follow global font
+  zh-TW: 跟隨全域字型
+  zh-CN: 跟随全局字体
+  de: Follow global font
+  es: Follow global font
+  pt-BR: Follow global font
+  ja: Follow global font
+  ru: Follow global font
+  fr: Follow global font
+  ko: Follow global font
+  th: Follow global font
+  vi: Follow global font
+  it: Follow global font
+  pl: Follow global font
+  uk: Follow global font
+  sk: Follow global font
+  cs: Follow global font
+settings.archive_hover_hint:
+  en: Hover a file on the left to preview it
+  zh-TW: 把滑鼠移到左側檔案上查看預覽
+  zh-CN: 把鼠标移到左侧文件上查看预览
+  de: Hover a file on the left to preview it
+  es: Hover a file on the left to preview it
+  pt-BR: Hover a file on the left to preview it
+  ja: Hover a file on the left to preview it
+  ru: Hover a file on the left to preview it
+  fr: Hover a file on the left to preview it
+  ko: Hover a file on the left to preview it
+  th: Hover a file on the left to preview it
+  vi: Hover a file on the left to preview it
+  it: Hover a file on the left to preview it
+  pl: Hover a file on the left to preview it
+  uk: Hover a file on the left to preview it
+  sk: Hover a file on the left to preview it
+  cs: Hover a file on the left to preview it

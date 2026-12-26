@@ -21,7 +21,9 @@ use rust_i18n::t;
 
 use super::super::AppEvent;
 use super::load::{gzip_summary, shows_pixel_size};
-use super::pane::{PreviewEvent, PreviewPane, archive_summary, media_placeholder, preview_icon};
+use super::pane::{
+    ArchiveSplit, PreviewEvent, PreviewPane, archive_summary, media_placeholder, preview_icon,
+};
 use super::zoom::{
     DOC_ZOOM_NORMAL, actual_size, fit_rect, pinch_notches, shown_rect, visible_part, wheel_notches,
 };
@@ -891,6 +893,147 @@ impl PreviewPane {
         .into_any_element()
     }
 
+    /// An archive in Quick Look: its listing on the left, and on the right the file under the
+    /// pointer (or a hint while none is).
+    fn archive_split_body(
+        &self,
+        preview: &Preview,
+        split: &ArchiveSplit,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (ratio, decimal_sizes) = {
+            let s = &crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings;
+            (
+                s.archive_preview_ratio
+                    .trim()
+                    .parse::<u8>()
+                    .unwrap_or(55)
+                    .clamp(10, 85),
+                s.decimal_sizes,
+            )
+        };
+        let left_frac = f32::from(100 - ratio) / 100.;
+        let archive = split.archive.clone();
+        let rows: Vec<AnyElement> = split
+            .listing
+            .items
+            .iter()
+            .enumerate()
+            .map(|(ix, item)| {
+                let archive = archive.clone();
+                let rel = item.path.clone();
+                let is_dir = item.is_dir;
+                let size_bytes = item.size;
+                let name = item.path.rsplit('/').next().unwrap_or(&item.path).to_owned();
+                let size = if is_dir {
+                    String::new()
+                } else {
+                    arke_core::format::format_size_base(size_bytes, decimal_sizes)
+                };
+                div()
+                    .id(("ql-archive-row", ix))
+                    .debug_selector(move || format!("ql-archive-row-{ix}"))
+                    .h(theme::s_24() + theme::s_4())
+                    .px(theme::s_8())
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .rounded(theme::r_8())
+                    .when(is_dir, |d| d.text_color(theme::text_subtle()))
+                    .hover(|s| s.bg(theme::wash()))
+                    .child(
+                        div().flex_none().child(
+                            gpui::svg()
+                                .path(if is_dir {
+                                    crate::assets::Icon::Folder.path()
+                                } else {
+                                    crate::assets::Icon::PageLine.path()
+                                })
+                                .size(theme::icon())
+                                .text_color(theme::text_muted()),
+                        ),
+                    )
+                    .child(div().flex_1().min_w_0().truncate().child(name))
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(theme::fs_11())
+                            .text_color(theme::text_subtle())
+                            .child(size),
+                    )
+                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                        if *hovered && !is_dir {
+                            this.hover_archive_entry(&archive, &rel, size_bytes, cx);
+                        }
+                    }))
+                    .into_any_element()
+            })
+            .collect();
+        let right = if matches!(preview.body, PreviewBody::Archive(_)) {
+            div()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .px(theme::s_16())
+                .text_center()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(t!("settings.archive_hover_hint").into_owned())
+                .into_any_element()
+        } else {
+            self.quick_look_body_split(preview, window, cx, true)
+        };
+        div()
+            .size_full()
+            .flex()
+            .child(
+                div()
+                    .w(gpui::relative(left_frac))
+                    .h_full()
+                    .flex_none()
+                    .flex()
+                    .flex_col()
+                    .overflow_y_scroll()
+                    .border_r_1()
+                    .border_color(theme::line())
+                    .children(rows),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .relative()
+                    .child(right),
+            )
+            .into_any_element()
+    }
+
+    /// The pointer rests on `inner` in `archive` shown in Quick Look: preview that file.
+    fn hover_archive_entry(
+        &mut self,
+        archive: &std::path::Path,
+        inner: &str,
+        size: u64,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(place) = arke_core::archive_path::ArchivePath::new(archive, inner) else {
+            return;
+        };
+        let path = place.to_path();
+        if self.preview.as_ref().is_some_and(|p| p.path == path) {
+            return;
+        }
+        let name: Arc<str> = inner.rsplit('/').next().unwrap_or(inner).into();
+        let entry = Entry::new(name, arke_core::EntryKind::File, size, None, 0);
+        self.show(path, entry, cx);
+    }
+
     /// Quick Look body: images fill the stage and zoom with the wheel, toggle actual size on click
     /// and pan by drag; PDF pages sit on the stage with a page control; text reads like an editor;
     /// items without a preview get a large icon and an Open button.
@@ -904,6 +1047,30 @@ impl PreviewPane {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.quick_look_body_split(preview, window, cx, false)
+    }
+
+    /// [`quick_look_body`](Self::quick_look_body); `in_split`: drawn in the right half of an
+    /// archive's split preview, so the split isn't started over.
+    fn quick_look_body_split(
+        &self,
+        preview: &Preview,
+        window: &Window,
+        cx: &mut Context<Self>,
+        in_split: bool,
+    ) -> AnyElement {
+        let archive_hover = !in_split
+            && self.props.look_open
+            && crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .archive_hover_preview;
+        if archive_hover
+            && let Some(split) = &self.previewer.archive_split
+            && arke_core::archive_path::holding_file(&preview.path) == split.archive
+        {
+            return self.archive_split_body(preview, split, window, cx);
+        }
         // The next item still loading, briefly: the picture before it stays (#1184), rather than
         // an empty stage between the two. Past the grace the placeholder shows as before.
         if let PreviewBody::Loading(since) = preview.body

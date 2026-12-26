@@ -1330,6 +1330,7 @@ impl Sidebar {
 
 impl Render for Sidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Sidebar);
         crate::redraw::drawing(cx.entity_id());
         self.window_scale.set(window.scale_factor());
         // Each is noted again where it is drawn, if it still is.

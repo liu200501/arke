@@ -19,7 +19,9 @@ use super::pin_drag::start_pin_drag;
 use super::sections::{section_id, section_rule};
 use super::tiles::tile_icon_size;
 use super::tree::TreeIcon;
-use super::{DraggedPin, FileDropTarget as _, Sidebar, SidebarAction, display_name, place_icon};
+use super::{
+    DraggedPin, FileDropTarget as _, Sidebar, SidebarAction, SidebarEvent, display_name, place_icon,
+};
 use crate::a11y::A11yExt as _;
 use crate::assets::{Icon, folder_glyph};
 use crate::explorer::drop_policy::{Role, Target as DropTarget};
@@ -341,8 +343,96 @@ impl Sidebar {
             out.extend(self.list_rows(&pinned[..ungrouped], 0, None, current, cx));
             let at = offset + out.len();
             out.extend(self.render_groups(groups, &pinned, current, at, cx));
+            out.extend(self.render_quick_access(current, cx));
         }
         (out, Some(start))
+    }
+
+    /// Windows' Quick Access pins below the favorites: read-only rows that open the folder.
+    pub(super) fn render_quick_access(
+        &self,
+        current: Option<&Path>,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let entries: Vec<(PathBuf, String, Option<Icon>)> = {
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            let places = self.places(cx);
+            settings
+                .quick_access_seen
+                .iter()
+                .flatten()
+                .filter(|p| !settings.is_excluded_path(p))
+                .map(|path| {
+                    let label = favorite_label(settings, places, path);
+                    let icon = places
+                        .iter()
+                        .find(|p| p.path == *path)
+                        .map(|p| place_icon(p.kind));
+                    (path.clone(), label, icon)
+                })
+                .collect()
+        };
+        if entries.is_empty() {
+            return Vec::new();
+        }
+        let mut out = vec![
+            div()
+                .id("quick-access-heading")
+                .debug_selector(|| "quick-access-heading".to_owned())
+                .pt(theme::s_8())
+                .pb(theme::s_2())
+                .px(theme::s_8())
+                .text_size(theme::fs_11())
+                .text_color(theme::text_subtle())
+                .child(t!("sidebar.quick_access").into_owned())
+                .into_any_element(),
+        ];
+        for (ix, (path, label, icon)) in entries.into_iter().enumerate() {
+            let here = current == Some(path.as_path());
+            let open = path.clone();
+            let glyph = icon.unwrap_or_else(|| folder_glyph(&path));
+            out.push(
+                div()
+                    .id(("quick-access-row", ix))
+                    .debug_selector(move || format!("quick-access-row-{ix}"))
+                    .h(theme::h_row_side())
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(theme::s_4())
+                    .pl(theme::s_4())
+                    .pr(theme::s_8())
+                    .rounded(theme::r_8())
+                    .when(here, |d| d.bg(theme::selection()))
+                    .when(!here, |d| d.hover(|s| s.bg(theme::wash())))
+                    .cursor_pointer()
+                    .child(div().size(theme::s_20()).flex_none())
+                    .child(
+                        div().flex_none().child(
+                            svg()
+                                .path(glyph.path())
+                                .size(theme::icon())
+                                .text_color(theme::text_muted()),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .pl(theme::s_4())
+                            .child(label),
+                    )
+                    .on_click(self.on_window(move |_, e: &ClickEvent, _, cx| {
+                        cx.emit(SidebarEvent::Open {
+                            path: open.clone(),
+                            modifiers: e.modifiers(),
+                        });
+                    }))
+                    .into_any_element(),
+            );
+        }
+        out
     }
 
     /// The rows of the favorites `paths`, which follow each other in the list from place `first`

@@ -641,6 +641,13 @@ impl Explorer {
         if window.key_event_is_held() || self.stick_selected(cx) {
             return;
         }
+        // Space over a playing video pauses it instead of opening Quick Look.
+        if self
+            .preview
+            .update(cx, preview::PreviewPane::video_hover_pause)
+        {
+            return;
+        }
         self.space_preview(cx);
     }
 

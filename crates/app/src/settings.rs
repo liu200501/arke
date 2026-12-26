@@ -1111,6 +1111,15 @@ pub(crate) struct Settings {
     pub(crate) folder_preview_single_click: bool,
     /// 0 = Ctrl, 1 = Alt, 2 = Shift.
     pub(crate) folder_preview_original_modifier: u8,
+    /// Archive Quick Look: split with a hover preview on the right, and its share of the card.
+    pub(crate) archive_hover_preview: bool,
+    pub(crate) archive_preview_ratio: String,
+    /// Per-component fonts (empty: follow the global font).
+    pub(crate) font_list: String,
+    pub(crate) font_sidebar: String,
+    pub(crate) font_preview: String,
+    pub(crate) font_tabs: String,
+    pub(crate) font_dialog: String,
     /// External preview program: Space hands the item to this command line instead of opening
     /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
@@ -1554,6 +1563,13 @@ impl Default for Settings {
             folder_preview_enabled: true,
             folder_preview_single_click: false,
             folder_preview_original_modifier: 0,
+            archive_hover_preview: true,
+            archive_preview_ratio: "55".to_owned(),
+            font_list: String::new(),
+            font_sidebar: String::new(),
+            font_preview: String::new(),
+            font_tabs: String::new(),
+            font_dialog: String::new(),
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),

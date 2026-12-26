@@ -997,6 +997,13 @@ impl PreviewPane {
         entry: Entry,
         cx: &mut Context<Self>,
     ) {
+        // Moving off the archive shown in Quick Look ends its split preview.
+        if let Some(split) = &self.previewer.archive_split
+            && path != split.archive
+            && arke_core::archive_path::holding_file(&path) != split.archive
+        {
+            self.previewer.archive_split = None;
+        }
         let pdf_target = self.pdf_target();
         let mut same_item = false;
         if let Some(preview) = self.preview.as_mut().filter(|p| p.path == path) {
@@ -1336,6 +1343,16 @@ impl PreviewPane {
         let Some(data) = self.handle_sheet(data, cx) else {
             return;
         };
+        // An archive in Quick Look: keep its listing for the split hover preview.
+        if let PreviewData::Archive(listing) = &data
+            && let Some(preview) = &self.preview
+            && !in_archive(&preview.path)
+        {
+            self.previewer.archive_split = Some(super::pane::ArchiveSplit {
+                archive: preview.path.clone(),
+                listing: Arc::new(listing.clone()),
+            });
+        }
         // Other text on screen: what was selected of the old is gone.
         self.reset_text_selection();
         // What was loading is in: the picture kept on the stage meanwhile goes.

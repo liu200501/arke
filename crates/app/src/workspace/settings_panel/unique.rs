@@ -10,13 +10,16 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Context, Focusable as _, Window, div, prelude::*};
 use rust_i18n::t;
 
-use super::rows::{card, choice, command_field, set, sub_row, switch};
+use super::rows::{card, choice, choice_with, command_field, set, sub_row, switch};
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
+use crate::settings::Settings;
 use crate::theme;
 
 /// Placeholder of the video player path box.
 pub(super) const VIDEO_PLAYER_PLACEHOLDER: &str = r"D:\tools\mpv\mpv.exe";
+/// Placeholder of the archive preview ratio box.
+pub(super) const ARCHIVE_RATIO_PLACEHOLDER: &str = "55";
 
 /// "交错行颜色 · 对比程度": 0 to 30 %.
 pub(super) fn stripe_strength(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
@@ -129,4 +132,166 @@ pub(super) fn video_player(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
 /// Wording of the stripe strength for reset rows.
 pub(super) fn stripe_words(s: &crate::settings::Settings) -> Cow<'static, str> {
     Cow::Owned(format!("{}%", s.alternating_rows_strength.min(30)))
+}
+
+/// Archive Quick Look: the split preview on the right, and how wide it is (percent).
+pub(super) fn archive_hover(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Zip,
+        t!("settings.unique_archive_hover"),
+        Some(t!("settings.unique_archive_hover_desc")),
+        switch("unique-archive-hover", p.s.archive_hover_preview, |st| {
+            st.archive_hover_preview = !st.archive_hover_preview;
+        }),
+    )
+}
+
+pub(super) fn archive_ratio(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let input = &p.panel.archive_ratio_input;
+    let focused = input.focus_handle(cx).is_focused(p.window);
+    sub_row(
+        t!("settings.unique_archive_ratio"),
+        command_field((input, focused)),
+    )
+}
+
+/// A font dropdown: the global font or one component's (`global`: the default entry; else "follow
+/// the global font").
+fn font_pick(
+    p: &Page<'_>,
+    id: &'static str,
+    current: &str,
+    global: bool,
+    apply: impl Fn(&mut Settings, String) + Clone + 'static,
+) -> AnyElement {
+    let mut options: Vec<(usize, Cow<'static, str>)> = vec![(
+        0,
+        if global {
+            t!("settings.font_default")
+        } else {
+            t!("settings.font_follow_global")
+        },
+    )];
+    options.extend(
+        p.panel
+            .fonts
+            .iter()
+            .enumerate()
+            .map(|(ix, name)| (ix + 1, Cow::Owned(name.to_string()))),
+    );
+    let mut selected = p
+        .panel
+        .fonts
+        .iter()
+        .position(|name| name.as_ref() == current)
+        .map_or(0, |ix| ix + 1);
+    if selected == 0 && !current.is_empty() {
+        selected = options.len();
+        options.push((selected, Cow::Owned(current.to_owned())));
+    }
+    let fonts = Rc::clone(&p.panel.fonts);
+    choice_with(
+        id,
+        &options,
+        selected,
+        move |ix: usize, cx| {
+            let fonts = Rc::clone(&fonts);
+            let apply = apply.clone();
+            set(cx, move |st| {
+                let name = if ix == 0 {
+                    String::new()
+                } else {
+                    fonts
+                        .get(ix - 1)
+                        .map(ToString::to_string)
+                        .unwrap_or_default()
+                };
+                apply(st, name);
+            });
+        },
+        None,
+        p.ui,
+    )
+}
+
+pub(super) fn font_global(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_global"),
+        font_pick(p, "unique-font-global", &p.s.font, true, |st, name| {
+            st.font = name;
+            st.font_weight = Settings::default().font_weight;
+        }),
+    )
+}
+
+pub(super) fn font_list(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_list"),
+        font_pick(p, "unique-font-list", &p.s.font_list, false, |st, name| {
+            st.font_list = name;
+        }),
+    )
+}
+
+pub(super) fn font_sidebar(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_sidebar"),
+        font_pick(
+            p,
+            "unique-font-sidebar",
+            &p.s.font_sidebar,
+            false,
+            |st, name| {
+                st.font_sidebar = name;
+            },
+        ),
+    )
+}
+
+pub(super) fn font_preview(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_preview"),
+        font_pick(
+            p,
+            "unique-font-preview",
+            &p.s.font_preview,
+            false,
+            |st, name| {
+                st.font_preview = name;
+            },
+        ),
+    )
+}
+
+pub(super) fn font_tabs(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_tabs"),
+        font_pick(p, "unique-font-tabs", &p.s.font_tabs, false, |st, name| {
+            st.font_tabs = name;
+        }),
+    )
+}
+
+pub(super) fn font_dialog(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row(
+        t!("settings.unique_font_dialog"),
+        font_pick(
+            p,
+            "unique-font-dialog",
+            &p.s.font_dialog,
+            false,
+            |st, name| {
+                st.font_dialog = name;
+            },
+        ),
+    )
+}
+
+/// Words for a component font row: "Follow global" or the font's name.
+pub(super) fn font_words(value: &str) -> Cow<'static, str> {
+    if value.is_empty() {
+        t!("settings.font_follow_global")
+    } else {
+        Cow::Owned(value.to_owned())
+    }
 }
