@@ -250,6 +250,8 @@ actions!(
         /// Space: Quick Look (or the external preview program), a command like the others so its
         /// key can be changed or cleared.
         SpacePreview,
+        /// F1: Quick Look for the folder under the cursor (a command, so its key can be changed).
+        FolderPreview,
         Escape,
         OpenSelected,
         OpenInNewTab,
@@ -356,6 +358,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-space", ToggleCursor, list),
         KeyBinding::new("space", SpacePreview, list),
         KeyBinding::new("shift-space", SpacePreview, list),
+        KeyBinding::new("f1", FolderPreview, list),
         KeyBinding::new("escape", Escape, list),
         KeyBinding::new("enter", OpenSelected, list),
         KeyBinding::new("ctrl-enter", OpenInNewTab, list),
@@ -1279,6 +1282,8 @@ pub(crate) struct Explorer {
     pub(crate) notice: view::toasts::Notice,
     /// The item the mouse rests on, and the tip on it.
     hover_info: hover_info::HoverInfo,
+    /// The row the pointer is over, for hover preview in the side pane.
+    pub(crate) hover_row: Option<usize>,
     /// The sidebar's places, shared: the sidebar, the rail and Home take them on every frame,
     /// before drawing needs `cx` to itself, and a copy of the list would be made each time.
     pub(crate) places: Arc<[Place]>,
@@ -1439,6 +1444,8 @@ pub(crate) struct DisplayPrefs {
     pub(crate) bar: crate::layout::Bar,
     /// Give every other row of the list a slightly different background (settings).
     pub(crate) alternating_rows: bool,
+    /// Show the hovered row in the side preview pane (settings).
+    pub(crate) hover_preview: bool,
     /// Folders the user excluded everywhere (settings): path keys, so checking a row is a compare.
     pub(crate) excluded_folders: Vec<String>,
 }
@@ -1462,6 +1469,7 @@ impl DisplayPrefs {
             search_in_path: top_bar::tabs_in_title_bar_of(settings),
             bar: crate::layout::Bar::of(settings),
             alternating_rows: settings.alternating_rows,
+            hover_preview: settings.hover_preview,
             excluded_folders: settings
                 .excluded_folders
                 .iter()
@@ -1483,6 +1491,7 @@ impl DisplayPrefs {
         self.network_thumbnails = settings.network_thumbnails;
         self.status_marks = settings.status_marks;
         self.alternating_rows = settings.alternating_rows;
+        self.hover_preview = settings.hover_preview;
         self.excluded_folders = settings
             .excluded_folders
             .iter()
@@ -1752,6 +1761,7 @@ impl Explorer {
             ops_list: op_view::OpsList::default(),
             notice: view::toasts::Notice::new(),
             hover_info: hover_info::HoverInfo::default(),
+            hover_row: None,
             places: Arc::default(),
             known: Arc::default(),
             pane: PaneInfo::default(),

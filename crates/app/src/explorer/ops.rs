@@ -4678,6 +4678,15 @@ impl Explorer {
         } else if follow.dest.is_some() && here && matches!(result, Ok(OpOutcome::Done)) {
             self.expect_change_notice(cx);
         }
+        // A delete finished in the folder shown: relist it at once, so the removed items never
+        // wait for a change notice (or for F5) to disappear.
+        if matches!(result, Ok(OpOutcome::Done))
+            && here
+            && matches!(follow.op.as_deref(), Some(FileOp::Delete { .. }))
+            && self.current_path().is_some_and(|p| !sends_no_changes(p))
+        {
+            self.reload(cx);
+        }
         if let Some(other) = follow
             .touched
             .clone()

@@ -7,7 +7,7 @@ on:
         description: "发布标签（留空用 package.json 版本；填写须与 package.json 一致）"
         type: string
         required: false
-        default: "1.1.0"
+        default: "1.1.2"
 
 permissions:
   contents: write
@@ -58,15 +58,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cat > notes.md <<EOF
-          本次更新（$VERSION）：
-
-          - 改成便携模式：设置、空间、缓存和临时文件全部保存在程序所在文件夹的 data 目录，拷走整个文件夹就能带走所有数据。
-          - 版本号统一从 package.json 读取，再通过 ARKE_VERSION 环境变量注入程序，不用再到处改数字。
-          - 新增「显示磁盘剩余空间」开关：关掉后，侧边栏、主页和属性窗口里的驱动器容量与使用条都不再显示。
-          - 新增「排除文件夹」设置：加进来的文件夹在文件列表、侧边栏、搜索和主页里都不显示。
-          - 新增「交错行颜色」开关：打开后，交替行用不同背景色，长列表更容易看清。
-          EOF
+          NOTES="更新报告/【${TAG}】.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" notes.md
+          else
+            printf '本次更新（%s）。\n' "$VERSION" > notes.md
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release delete "$TAG" --yes
           fi

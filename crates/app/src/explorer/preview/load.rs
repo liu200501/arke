@@ -1614,7 +1614,10 @@ impl PreviewPane {
                     PdfKey::new(&preview.path, &preview.entry, *page, *target),
                     render.clone(),
                 );
-                if view.pending == Some((*page, *target)) {
+                // The page that was asked for: the same box, or one that changed size or zoom
+                // while it rendered (take the page anyway, for the box it was drawn in).
+                let wanted = view.pending.map(|(wanted, _)| wanted);
+                if wanted == Some(*page) {
                     let old = std::mem::replace(&mut view.render, render.clone());
                     view.page = *page;
                     view.target = *target;

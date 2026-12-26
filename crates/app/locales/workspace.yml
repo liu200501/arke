@@ -5311,3 +5311,21 @@ layout.shown_done:
   uk: "Показано: %{name}"
   sk: "Zobrazené: %{name}"
   cs: "Zobrazeno: %{name}"
+cmd.folder_preview:
+  en: Preview folder
+  zh-TW: 預覽資料夾
+  zh-CN: 预览文件夹
+  de: Ordner vorschauen
+  es: Vista previa de carpeta
+  pt-BR: Visualizar pasta
+  ja: フォルダーをプレビュー
+  ru: Предпросмотр папки
+  fr: Aperçu du dossier
+  ko: 폴더 미리 보기
+  th: ดูตัวอย่างโฟลเดอร์
+  vi: Xem trước thư mục
+  it: Anteprima cartella
+  pl: Podgląd folderu
+  uk: Попередній перегляд папки
+  sk: Náhľad priečinka
+  cs: Náhled složky

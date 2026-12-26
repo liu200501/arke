@@ -1101,6 +1101,16 @@ pub(crate) struct Settings {
     pub(crate) density: Density,
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
+    /// Show the item the pointer rests on in the side preview pane.
+    pub(crate) hover_preview: bool,
+    /// Video player launched by Space on a video (a command line with `{file}`, or a bare path).
+    pub(crate) video_player: String,
+    /// Folder contents shown in the preview pane: double-click (or single-click) opens the item
+    /// directly; the modifier + click keeps the old enter-and-select behavior.
+    pub(crate) folder_preview_enabled: bool,
+    pub(crate) folder_preview_single_click: bool,
+    /// 0 = Ctrl, 1 = Alt, 2 = Shift.
+    pub(crate) folder_preview_original_modifier: u8,
     /// External preview program: Space hands the item to this command line instead of opening
     /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
@@ -1352,6 +1362,8 @@ pub(crate) struct Settings {
     pub(crate) group_rows: bool,
     /// Every other row of the list gets a slightly different background (zebra stripes).
     pub(crate) alternating_rows: bool,
+    /// Zebra stripe contrast, in percent (0-30; 5 is the old fixed strength).
+    pub(crate) alternating_rows_strength: u8,
     /// With [`group_rows`](Self::group_rows) on: the column the groups follow; `None` follows the
     /// sort's own column, as the switch always did. An older version ignores it and keeps it.
     pub(crate) group_by: Option<SortBy>,
@@ -1537,6 +1549,11 @@ impl Default for Settings {
             last_tab: LastTabAction::default(),
             density: Density::default(),
             preview_pane: false,
+            hover_preview: true,
+            video_player: r"D:\tools\mpv\mpv.exe".to_owned(),
+            folder_preview_enabled: true,
+            folder_preview_single_click: false,
+            folder_preview_original_modifier: 0,
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),
@@ -1690,6 +1707,7 @@ impl Default for Settings {
             status_chip: true,
             group_rows: false,
             alternating_rows: false,
+            alternating_rows_strength: 5,
             group_by: None,
             group_folders_own: false,
             details_tree: false,

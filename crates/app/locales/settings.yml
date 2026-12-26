@@ -9122,3 +9122,273 @@ settings.search_default_arke:
   uk: Власні файли Arke
   sk: Vlastné súbory Arke
   cs: Vlastní soubory Arke
+settings.group_unique:
+  en: Custom changes
+  zh-TW: 獨有改動
+  zh-CN: 独有改动
+  de: Eigene Änderungen
+  es: Cambios propios
+  pt-BR: Alterações próprias
+  ja: 独自の変更
+  ru: Собственные изменения
+  fr: Modifications propres
+  ko: 사용자 지정 변경
+  th: การเปลี่ยนแปลงเฉพาะ
+  vi: Thay đổi riêng
+  it: Modifiche personalizzate
+  pl: Własne zmiany
+  uk: Власні зміни
+  sk: Vlastné zmeny
+  cs: Vlastní změny
+settings.unique_stripe:
+  en: Alternating row contrast
+  zh-TW: 交錯列對比程度
+  zh-CN: 交错行颜色对比程度
+  de: Kontrast abwechselnder Zeilen
+  es: Contraste de filas alternas
+  pt-BR: Contraste das linhas alternadas
+  ja: 交互行のコントラスト
+  ru: Контраст чередующихся строк
+  fr: Contraste des lignes alternées
+  ko: 교대 행 대비
+  th: ความคมชัดของแถวสลับ
+  vi: Độ tương phản dòng xen kẽ
+  it: Contrasto righe alternate
+  pl: Kontrast naprzemiennych wierszy
+  uk: Контраст чергування рядків
+  sk: Kontrast striedavých riadkov
+  cs: Kontrast střídavých řádků
+settings.unique_hover_preview:
+  en: Hover preview pane
+  zh-TW: 懸停預覽窗格
+  zh-CN: 悬停预览窗格
+  de: Vorschau beim Überfahren
+  es: Panel de vista previa al pasar
+  pt-BR: Painel de visualização ao passar
+  ja: ホバー プレビュー ペイン
+  ru: Панель предпросмотра при наведении
+  fr: "Volet d'aperçu au survol"
+  ko: 호버 미리 보기 창
+  th: แผงตัวอย่างเมื่อวางเมาส์
+  vi: Ngăn xem trước khi di chuột
+  it: Riquadro anteprima al passaggio
+  pl: Okno podglądu po najechaniu
+  uk: Панель попереднього перегляду при наведенні
+  sk: Panel náhľadu pri prejdení
+  cs: Panel náhledu při najetí
+settings.unique_hover_preview_desc:
+  en: Show the item under the pointer in the right preview pane.
+  zh-TW: 將指標下的項目顯示在右側預覽窗格。
+  zh-CN: 鼠标悬停在哪个文件上，就在右侧预览窗格显示哪个。
+  de: Zeigt das Element unter dem Zeiger im rechten Vorschaubereich.
+  es: Muestra el elemento bajo el puntero en el panel derecho.
+  pt-BR: Mostra o item sob o ponteiro no painel direito.
+  ja: ポインター下の項目を右のプレビュー ペインに表示します。
+  ru: Показывать элемент под указателем в правой панели предпросмотра.
+  fr: "Affiche l'élément sous le pointeur dans le volet droit."
+  ko: 포인터 아래 항목을 오른쪽 미리 보기 창에 표시합니다.
+  th: แสดงรายการใต้ตัวชี้ในแผงตัวอย่างด้านขวา
+  vi: Hiển thị mục dưới con trỏ trong ngăn xem trước bên phải.
+  it: "Mostra l'elemento sotto il puntatore nel riquadro destro."
+  pl: Pokazuj element pod wskaźnikiem w prawym oknie podglądu.
+  uk: Показувати елемент під вказівником у правій панелі.
+  sk: Zobraziť položku pod ukazovateľom v pravom paneli náhľadu.
+  cs: Zobrazit položku pod ukazatelem v pravém panelu náhledu.
+settings.unique_folder_preview:
+  en: Folder preview pane
+  zh-TW: 資料夾預覽窗格
+  zh-CN: 文件夹预览窗格
+  de: Ordner-Vorschaubereich
+  es: Panel de vista previa de carpeta
+  pt-BR: Painel de visualização de pasta
+  ja: フォルダー プレビュー ペイン
+  ru: Панель предпросмотра папки
+  fr: "Volet d'aperçu de dossier"
+  ko: 폴더 미리 보기 창
+  th: แผงตัวอย่างโฟลเดอร์
+  vi: Ngăn xem trước thư mục
+  it: Riquadro anteprima cartella
+  pl: Okno podglądu folderu
+  uk: Панель попереднього перегляду папки
+  sk: Panel náhľadu priečinka
+  cs: Panel náhledu složky
+settings.unique_folder_preview_desc:
+  en: Double-click opens directly; modifier + click keeps the old enter-and-select behavior.
+  zh-TW: 按兩下直接開啟；修飾鍵加單擊保留原本的進入並選取。
+  zh-CN: 双击直接打开；按住修饰键单击保留原来的进入并选中逻辑。
+  de: Doppelklick öffnet direkt; Modifikator + Klick behält das alte Verhalten.
+  es: Doble clic abre directamente; modificador + clic mantiene el comportamiento anterior.
+  pt-BR: Duplo clique abre diretamente; modificador + clique mantém o comportamento antigo.
+  ja: ダブルクリックで直接開きます。修飾キー + クリックで従来の動作を維持します。
+  ru: Двойной щелчок открывает сразу; модификатор + щелчок сохраняет прежнее поведение.
+  fr: "Le double-clic ouvre directement ; modificateur + clic conserve l'ancien comportement."
+  ko: "두 번 클릭하면 바로 열리고, 보조 키 + 클릭은 기존 동작을 유지합니다."
+  th: ดับเบิลคลิกเพื่อเปิดโดยตรง หรือกดปุ่มปรับแต่งค้างแล้วคลิกเพื่อใช้พฤติกรรมเดิม
+  vi: Nháy đúp mở trực tiếp; giữ phím bổ trợ và nhấp để dùng hành vi cũ.
+  it: Doppio clic apre direttamente; modificatore + clic mantiene il comportamento precedente.
+  pl: Dwuklik otwiera bezpośrednio; modyfikator + klik zachowuje poprzednie zachowanie.
+  uk: Подвійний клік відкриває одразу; модифікатор + клік зберігає попередню поведінку.
+  sk: Dvojklik otvorí priamo; modifikátor + klik zachová pôvodné správanie.
+  cs: Dvojklik otevře přímo; modifikátor + klik zachová původní chování.
+settings.unique_folder_open_mode:
+  en: Direct open action
+  zh-TW: 直接開啟方式
+  zh-CN: 直接打开方式
+  de: Direkt öffnen
+  es: Apertura directa
+  pt-BR: Abertura direta
+  ja: 直接開く操作
+  ru: Прямое открытие
+  fr: Ouverture directe
+  ko: 바로 열기 동작
+  th: การเปิดโดยตรง
+  vi: Hành động mở trực tiếp
+  it: Apertura diretta
+  pl: Bezpośrednie otwarcie
+  uk: Пряме відкриття
+  sk: Priame otvorenie
+  cs: Přímé otevření
+settings.unique_open_single:
+  en: Single click
+  zh-TW: 單擊
+  zh-CN: 单击
+  de: Einzelklick
+  es: Un solo clic
+  pt-BR: Clique simples
+  ja: シングルクリック
+  ru: Один щелчок
+  fr: Clic simple
+  ko: 한 번 클릭
+  th: คลิกเดียว
+  vi: Nhấp một lần
+  it: Clic singolo
+  pl: Pojedyncze kliknięcie
+  uk: Один клік
+  sk: Jeden klik
+  cs: Jeden klik
+settings.unique_open_double:
+  en: Double click
+  zh-TW: 按兩下
+  zh-CN: 双击
+  de: Doppelklick
+  es: Doble clic
+  pt-BR: Duplo clique
+  ja: ダブルクリック
+  ru: Двойной щелчок
+  fr: Double-clic
+  ko: 두 번 클릭
+  th: ดับเบิลคลิก
+  vi: Nháy đúp
+  it: Doppio clic
+  pl: Podwójne kliknięcie
+  uk: Подвійний клік
+  sk: Dvojklik
+  cs: Dvojklik
+settings.unique_folder_original:
+  en: Old behavior modifier
+  zh-TW: 原邏輯修飾鍵
+  zh-CN: “原来的逻辑”修饰键
+  de: Modifikator für altes Verhalten
+  es: Modificador del comportamiento anterior
+  pt-BR: Modificador do comportamento antigo
+  ja: 従来動作の修飾キー
+  ru: Модификатор прежнего поведения
+  fr: "Modificateur de l'ancien comportement"
+  ko: 기존 동작 보조 키
+  th: ปุ่มปรับแต่งสำหรับพฤติกรรมเดิม
+  vi: Phím bổ trợ cho hành vi cũ
+  it: Modificatore comportamento precedente
+  pl: Modyfikator poprzedniego zachowania
+  uk: Модифікатор попередньої поведінки
+  sk: Modifikátor pôvodného správania
+  cs: Modifikátor původního chování
+settings.unique_mod_ctrl:
+  en: Ctrl + click
+  zh-TW: Ctrl + 單擊
+  zh-CN: Ctrl + 单击
+  de: Strg + Klick
+  es: Ctrl + clic
+  pt-BR: Ctrl + clique
+  ja: Ctrl + クリック
+  ru: Ctrl + щелчок
+  fr: Ctrl + clic
+  ko: Ctrl + 클릭
+  th: Ctrl + คลิก
+  vi: Ctrl + nhấp
+  it: Ctrl + clic
+  pl: Ctrl + kliknięcie
+  uk: Ctrl + клік
+  sk: Ctrl + klik
+  cs: Ctrl + klik
+settings.unique_mod_alt:
+  en: Alt + click
+  zh-TW: Alt + 單擊
+  zh-CN: Alt + 单击
+  de: Alt + Klick
+  es: Alt + clic
+  pt-BR: Alt + clique
+  ja: Alt + クリック
+  ru: Alt + щелчок
+  fr: Alt + clic
+  ko: Alt + 클릭
+  th: Alt + คลิก
+  vi: Alt + nhấp
+  it: Alt + clic
+  pl: Alt + kliknięcie
+  uk: Alt + клік
+  sk: Alt + klik
+  cs: Alt + klik
+settings.unique_mod_shift:
+  en: Shift + click
+  zh-TW: Shift + 單擊
+  zh-CN: Shift + 单击
+  de: Umschalt + Klick
+  es: Mayús + clic
+  pt-BR: Shift + clique
+  ja: Shift + クリック
+  ru: Shift + щелчок
+  fr: Maj + clic
+  ko: Shift + 클릭
+  th: Shift + คลิก
+  vi: Shift + nhấp
+  it: Maiusc + clic
+  pl: Shift + kliknięcie
+  uk: Shift + клік
+  sk: Shift + klik
+  cs: Shift + klik
+settings.unique_video_player:
+  en: Video player path for preview
+  zh-TW: 空格預覽影片播放器路徑
+  zh-CN: 空格预览视频播放器路径
+  de: Videoplayer für Leertaste
+  es: Reproductor de vídeo para la barra espaciadora
+  pt-BR: Player de vídeo para a barra de espaço
+  ja: スペース プレビュー用の動画プレーヤー
+  ru: Видеоплеер для предпросмотра пробелом
+  fr: "Lecteur vidéo pour l'aperçu par Espace"
+  ko: 스페이스 미리 보기용 비디오 플레이어
+  th: เครื่องเล่นวิดีโอสำหรับดูตัวอย่างด้วยปุ่มเว้นวรรค
+  vi: Trình phát video cho xem trước bằng phím cách
+  it: Lettore video per anteprima con spazio
+  pl: Odtwarzacz wideo do podglądu spacją
+  uk: Відеоплеєр для попереднього перегляду пробілом
+  sk: Prehrávač videa pre náhľad medzerníkom
+  cs: Přehrávač videa pro náhled mezerníkem
+settings.unique_video_player_desc:
+  en: Path to the player (mpv by default). Leave empty to use the built-in preview.
+  zh-TW: 播放器路徑（預設 mpv）。留空則使用內建預覽。
+  zh-CN: 播放器程序路径（默认 mpv）。留空则使用内置预览。
+  de: Pfad zum Player (standardmäßig mpv). Leer lassen für die eingebaute Vorschau.
+  es: Ruta del reproductor (mpv por defecto). Déjalo vacío para usar la vista previa integrada.
+  pt-BR: Caminho do player (mpv por padrão). Deixe vazio para usar a visualização integrada.
+  ja: プレーヤーのパス（既定は mpv）。空にすると内蔵プレビューを使用します。
+  ru: Путь к плееру (по умолчанию mpv). Оставьте пустым для встроенного предпросмотра.
+  fr: "Chemin du lecteur (mpv par défaut). Laissez vide pour l'aperçu intégré."
+  ko: 플레이어 경로(기본값 mpv). 비워 두면 내장 미리 보기를 사용합니다.
+  th: พาธของเครื่องเล่น (ค่าเริ่มต้น mpv) เว้นว่างไว้เพื่อใช้ตัวอย่างในตัว
+  vi: Đường dẫn trình phát (mặc định mpv). Để trống để dùng xem trước tích hợp.
+  it: "Percorso del lettore (mpv per impostazione predefinita). Lascia vuoto per l'anteprima integrata."
+  pl: "Ścieżka do odtwarzacza (domyślnie mpv). Pozostaw puste, aby użyć wbudowanego podglądu."
+  uk: Шлях до плеєра (типово mpv). Залиште порожнім для вбудованого перегляду.
+  sk: Cesta k prehrávaču (predvolene mpv). Prázdne použije vstavaný náhľad.
+  cs: Cesta k přehrávači (výchozí mpv). Prázdné použije vestavěný náhled.

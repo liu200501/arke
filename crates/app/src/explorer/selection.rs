@@ -16,7 +16,7 @@ use super::enter::{EnterIn, as_folder, folder_shortcut_target, is_shortcut_file,
 use super::{
     AppEvent, CursorFirst, CursorLast, CursorLeft, CursorNext, CursorPrev, CursorRight, Escape,
     Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
-    ExtendPageUp, ExtendPrev, ExtendRight, GoUp, InvertSelection, MoveLeft, MoveRight,
+    ExtendPageUp, ExtendPrev, ExtendRight, FolderPreview, GoUp, InvertSelection, MoveLeft, MoveRight,
     OpenInNewTab, OpenInSplit, OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast,
     SelectNext, SelectPageDown, SelectPageUp, SelectPrev, ShowProperties, SpacePreview, Step,
     ToggleCursor, ViewColumns, ViewDetails, ViewMode, preview, spawn_thread,
@@ -642,6 +642,28 @@ impl Explorer {
             return;
         }
         self.space_preview(cx);
+    }
+
+    /// F1: Quick Look for the folder under the cursor (the other items keep Space).
+    pub(super) fn folder_preview_action(
+        &mut self,
+        _: &FolderPreview,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.list_focus.is_focused(window) || self.confirm_dialog.is_open() {
+            cx.propagate();
+            return;
+        }
+        let Some((_, entry)) = self.item_target(true) else {
+            return;
+        };
+        if entry.is_dir_like()
+            && arke_core::filetype::file_kind(&entry) == arke_core::filetype::FileKind::Folder
+            && !self.quick_look.open
+        {
+            self.toggle_quick_look(cx);
+        }
     }
 
     /// Esc: clears the filter first, then the selection.

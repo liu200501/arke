@@ -545,6 +545,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::SpacePreview
     ),
     command!(
+        "folder_preview",
+        LIST,
+        ["f1"],
+        crate::explorer::FolderPreview
+    ),
+    command!(
         "open_in_new_tab",
         LIST,
         ["ctrl-enter"],

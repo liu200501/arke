@@ -63,6 +63,7 @@ mod sorting;
 mod startup;
 mod tabs_sidebar;
 mod tiles;
+mod unique;
 
 use registry::{PAGES, PageDef};
 
@@ -212,6 +213,8 @@ pub(crate) struct SettingsPanel {
     preview_input: Entity<TextInput>,
     /// The message the external preview program is sent when the selection changes.
     switch_input: Entity<TextInput>,
+    /// Video player launched by Space on a video ("独有改动").
+    video_input: Entity<TextInput>,
     /// The language the boxes' placeholders are in ([`Self::translate_boxes`]).
     boxes_language: crate::settings::Language,
     /// Keyboard shortcuts: search and the key being recorded.
@@ -842,6 +845,19 @@ impl SettingsPanel {
                 this.on_command_input(input, event, |s| &mut s.external_preview_switch, window, cx);
             },
         ));
+        let video_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(unique::VIDEO_PLAYER_PLACEHOLDER.to_owned(), cx).key_stop();
+            input.set_text(settings.video_player.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &video_input,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.video_player, window, cx);
+            },
+        ));
         // The settings change from anywhere (the swatches, an image's context menu, another
         // window): the boxes follow and the page redraws.
         let store = SettingsStore::global(cx);
@@ -924,6 +940,7 @@ impl SettingsPanel {
             copy_input,
             preview_input,
             switch_input,
+            video_input,
             boxes_language: settings.language,
             shortcuts,
             backup: None,
