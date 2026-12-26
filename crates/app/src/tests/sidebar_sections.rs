@@ -728,6 +728,7 @@ fn heading_menu(hide: &str, up: bool, down: bool) -> Vec<String> {
     }
     rows.push("-".to_owned());
     rows.push(t!("sidebar.follow_folder").into_owned());
+    rows.push(t!("sidebar.show_drive_space").into_owned());
     rows
 }
 
