@@ -538,8 +538,8 @@ mod tests {
                 "--ignored",
                 "--nocapture",
             ])
-            // The local folder's root: the log goes in Arke's folder under it.
-            .env(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_STATE_HOME" }, &dir)
+            // Portable data folder for this child, so the log stays in the temp profile.
+            .env("ARKE_PORTABLE_DIR", dir.join(crate::paths::APP_DIR))
             .env(TEST_CHILD, "1")
             .env_remove("ARKE_LOG_STDERR")
             .env_remove("RUST_LOG")

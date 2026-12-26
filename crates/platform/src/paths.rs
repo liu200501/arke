@@ -21,12 +21,10 @@
 //! access after the first call (see below), so it is safe to call from any thread. Callers that
 //! must stay out of the real profile in tests (`cfg!(test)`) check that themselves.
 //!
-//! **Portable mode** (#345): when a file named `portable` or a folder named `data` sits next to
-//! Arke's executable, every file above (the roaming, local and cache ones) goes in that `data`
-//! folder instead, side by side, and the variables are not looked at. That is found once per
-//! process (a look at two names in the executable's folder, on the first call), since it doesn't
-//! move while it runs. [`portable_dir`] says whether it is on; what else portable mode turns off
-//! is the app's to decide.
+//! **Portable mode** (#345): Arke is always portable, so every file above (roaming, local,
+//! cache and remote downloads) goes in the `data` folder next to Arke's executable. That is
+//! found once per process, since it doesn't move while it runs. [`portable_dir`] says whether it
+//! is on; what else portable mode turns off is the app's to decide.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -128,16 +126,15 @@ pub fn own_exe() -> std::io::Result<PathBuf> {
 /// The folder next to `arke.exe` that holds everything in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "data";
 
-/// Names of the marker file that turns portable mode on without a `data` folder (the second for
-/// a file Explorer shows without its extension).
-const PORTABLE_MARKERS: [&str; 2] = ["portable", "portable.txt"];
-
-/// The `data` folder next to `arke.exe` when this copy is portable, `None` otherwise. Found on
-/// the first call.
+/// The `data` folder next to `arke.exe`: always used, no marker file needed. Found on the first
+/// call.
 pub fn portable_dir() -> Option<&'static Path> {
     static PORTABLE: OnceLock<Option<PathBuf>> = OnceLock::new();
     PORTABLE
         .get_or_init(|| {
+            if let Some(dir) = std::env::var_os("ARKE_PORTABLE_DIR") {
+                return Some(PathBuf::from(dir));
+            }
             let exe = std::env::current_exe().ok()?;
             detect_portable(exe.parent()?)
         })
@@ -149,11 +146,9 @@ pub fn is_portable() -> bool {
     portable_dir().is_some()
 }
 
-/// `exe_dir\data` when `exe_dir` has a `data` folder or a `portable` marker file.
+/// `exe_dir\data`, where every Arke file lives in portable mode.
 pub fn detect_portable(exe_dir: &Path) -> Option<PathBuf> {
-    let data = exe_dir.join(PORTABLE_DATA_DIR);
-    let marked = data.is_dir() || PORTABLE_MARKERS.iter().any(|m| exe_dir.join(m).is_file());
-    marked.then_some(data)
+    Some(exe_dir.join(PORTABLE_DATA_DIR))
 }
 
 /// Arke's roaming folder, or the portable `data` folder.
@@ -278,10 +273,13 @@ pub(crate) fn bin_usage_dir() -> Option<PathBuf> {
     local_file("bin-usage")
 }
 
-/// `remote` in Arke's temp folder: where remote files are downloaded to. Always has a value (the
-/// temp folder falls back to the Windows folder, or to `/tmp`).
+/// `remote` in Arke's portable `data` folder (or the system temp folder when not portable):
+/// where remote files are downloaded to. Always has a value.
 pub fn remote_cache_dir() -> PathBuf {
-    std::env::temp_dir().join(APP_DIR).join("remote")
+    match portable_dir() {
+        Some(data) => data.join("remote"),
+        None => std::env::temp_dir().join(APP_DIR).join("remote"),
+    }
 }
 
 #[cfg(test)]
@@ -294,7 +292,7 @@ mod tests {
     #[test]
     fn files_sit_under_their_roots() {
         if let Some(dir) = roaming_dir() {
-            assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some(APP_DIR));
+            assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some(PORTABLE_DATA_DIR));
             assert_eq!(settings_file(), Some(dir.join("settings.json")));
             assert_eq!(known_hosts_file(), Some(dir.join("known_hosts")));
             assert_eq!(roaming_file("shelf.json"), Some(dir.join("shelf.json")));
@@ -308,7 +306,7 @@ mod tests {
             assert_eq!(log_file(), None);
         }
         if let Some(dir) = cache_dir() {
-            assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some(APP_DIR));
+            assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some(PORTABLE_DATA_DIR));
             assert_eq!(index_cache_file(), Some(dir.join("index.bin")));
             assert_eq!(menu_icons_file(), Some(dir.join("menu-icons.bin")));
             assert_eq!(menu_learned_file(), Some(dir.join("menu-learned.json")));
@@ -325,27 +323,13 @@ mod tests {
         }
     }
 
-    /// Portable mode is a `data` folder or a marker file next to the exe; nothing is created.
+    /// Portable mode is always on: the `data` folder next to the exe, no marker needed.
     #[test]
-    fn portable_is_a_data_folder_or_a_marker_next_to_the_exe() {
+    fn portable_is_always_the_data_folder_next_to_the_exe() {
         let exe_dir = tempfile::tempdir().unwrap();
         let dir = exe_dir.path();
-        assert_eq!(detect_portable(dir), None, "a plain folder");
-        // A marker file turns it on without the folder, which is not made here.
-        std::fs::write(dir.join("portable"), "").unwrap();
         assert_eq!(detect_portable(dir), Some(dir.join("data")));
-        assert!(!dir.join("data").exists());
-        std::fs::remove_file(dir.join("portable")).unwrap();
-        std::fs::write(dir.join("portable.txt"), "").unwrap();
-        assert_eq!(detect_portable(dir), Some(dir.join("data")));
-        std::fs::remove_file(dir.join("portable.txt")).unwrap();
-        // So does the folder; a file named like it does not.
-        std::fs::create_dir(dir.join("data")).unwrap();
-        assert_eq!(detect_portable(dir), Some(dir.join("data")));
-        // A folder named like the marker is not the marker file.
-        let other = tempfile::tempdir().unwrap();
-        std::fs::create_dir(other.path().join("portable")).unwrap();
-        assert_eq!(detect_portable(other.path()), None);
+        assert!(!dir.join("data").exists(), "nothing is created by the check");
     }
 
     /// Both roots become the one `data` folder, whatever the variables say.
@@ -362,8 +346,11 @@ mod tests {
     }
 
     #[test]
-    fn remote_downloads_go_to_the_temp_folder() {
-        assert!(remote_cache_dir().ends_with(Path::new(APP_DIR).join("remote")));
+    fn remote_downloads_go_to_portable_data_or_temp_folder() {
+        let want = portable_dir()
+            .map(|data| data.join("remote"))
+            .unwrap_or_else(|| std::env::temp_dir().join(APP_DIR).join("remote"));
+        assert_eq!(remote_cache_dir(), want);
     }
 
     /// An XDG variable wins when it is an absolute path; otherwise the folder is in the home
