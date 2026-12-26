@@ -229,8 +229,7 @@ fn settings_dir() -> Option<PathBuf> {
 /// Whether this process may change how the shell opens folders (the registration, the Win+E
 /// hook); live checks and test runs turn it off through the environment.
 pub(crate) fn shell_allowed() -> bool {
-    // A portable copy leaves the registry alone, even to undo (#345).
-    !crate::paths::is_portable() && allowed_here(|name| std::env::var_os(name).is_some())
+    allowed_here(|name| std::env::var_os(name).is_some())
 }
 
 /// Live checks (`ARKE_TAKEOVER_TEST_ROOT`) and `ARKE_NO_FOLDER_HANDLER` never touch the shell
@@ -363,28 +362,6 @@ fn run(mut handler: Handler, rx: &flume::Receiver<Wish>) {
 /// resident or not (a standalone Arke started through the folder verb keeps it repaired too). Only
 /// the resident Arke answers COM, so only it decides whether the verbs use it.
 pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool, cx: &mut App) {
-    if crate::paths::is_portable() {
-        log::info!("portable: no folder handler registration");
-        // What another run of Arke registered may name an exe that is gone, or this one from
-        // before it became portable: nothing else would ever undo it, and a portable copy can't
-        // even turn the setting off. Off the UI thread: a few registry reads, and the restore
-        // when there is something.
-        if allowed_here(|name| std::env::var_os(name).is_some())
-            && let (Ok(exe), Some(roaming)) =
-                (crate::paths::own_exe(), crate::paths::roaming_root())
-        {
-            crate::platform::spawn_thread("folder-handler-leftover", move || {
-                let exists = |path: &Path| path.exists();
-                clean_leftover(
-                    Arc::new(super::registry::UserRegistry),
-                    &roaming.join(crate::paths::APP_DIR),
-                    exe,
-                    &exists,
-                );
-            });
-        }
-        return;
-    }
     let Some(handler) = Handler::real() else {
         return;
     };

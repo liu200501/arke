@@ -3444,9 +3444,9 @@ settings.last_tab_home:
   sk: Otvoriť domovskú stránku
   cs: Otevřít úvodní stránku
 settings.portable:
-  en: "Portable mode: everything stays in the data folder next to arke.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
-  zh-TW: "可攜模式：所有檔案都放在 arke.exe 旁的 data 資料夾，所以會寫入 Windows 的選項（開始功能表、開機啟動、資料夾接管、搜尋服務）都已關閉。"
-  zh-CN: "便携模式：所有文件都放在 arke.exe 旁的 data 文件夹，所以会写入 Windows 的选项（开始菜单、开机启动、文件夹接管、搜索服务）都已关闭。"
+  en: "Portable mode: everything stays in the data folder next to arke.exe. The Windows integration options (Start menu, startup, folder handling) can still be enabled here."
+  zh-TW: "可攜模式：所有檔案都放在 arke.exe 旁的 data 資料夾；Windows 整合選項（開始功能表、開機啟動、資料夾接管）仍可在此手動開啟。"
+  zh-CN: "便携模式：所有文件都放在 arke.exe 旁的 data 文件夹；Windows 集成选项（开始菜单、开机启动、文件夹接管）仍可在这里手动开启。"
   de: "Portabler Modus: Alles bleibt im Ordner data neben arke.exe, daher sind die Optionen, die in Windows schreiben würden (Startmenü, Autostart, Ordnerübernahme, Suchdienst), aus."
   es: "Modo portátil: todo queda en la carpeta data junto a arke.exe, así que las opciones que escribirían en Windows (menú Inicio, inicio automático, gestión de carpetas, servicio de búsqueda) están desactivadas."
   pt-BR: "Modo portátil: tudo fica na pasta data ao lado do arke.exe, então as opções que gravariam no Windows (menu Iniciar, inicialização, tratamento de pastas, serviço de pesquisa) estão desativadas."

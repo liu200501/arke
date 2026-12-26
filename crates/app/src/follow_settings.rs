@@ -92,11 +92,6 @@ pub(crate) fn follow_autostart_setting(
     services: &Services,
     cx: &mut App,
 ) {
-    // Portable mode writes nothing to the system (#345).
-    if paths::is_portable() {
-        log::info!("portable: no startup shortcut");
-        return;
-    }
     let shell = Arc::clone(&services.shell);
     let mut applied: Option<bool> = None;
     cx.observe(store, move |store, cx| {
@@ -135,11 +130,6 @@ pub(crate) fn follow_start_menu_setting(
 ) {
     // The installer made its own shortcut and removes it with Arke; the setting is hidden then.
     if update::installed_by_setup() {
-        return;
-    }
-    // Portable mode writes nothing to the system (#345).
-    if paths::is_portable() {
-        log::info!("portable: no Start menu shortcut");
         return;
     }
     let shell = Arc::clone(&services.shell);
@@ -246,8 +236,7 @@ pub(crate) fn follow_takeover_setting(
         if !store.loaded {
             return;
         }
-        // Not in portable mode: it is the folder registration's half (#345).
-        let wanted = store.settings.folders_open_in_arke() && !paths::is_portable();
+        let wanted = store.settings.folders_open_in_arke();
         platform::tray::set_takeover(wanted);
         let mut watcher = watcher.borrow_mut();
         if wanted && watcher.is_none() {

@@ -1328,16 +1328,7 @@ impl PreviewPane {
                                         is_dir,
                                         close_look: false,
                                     });
-                                }
-                            }))
-                            .on_double_click(cx.listener(move |_, _: &MouseDownEvent, _, cx| {
-                                let s = &crate::settings::SettingsStore::global(cx)
-                                    .read(cx)
-                                    .settings;
-                                if in_pane
-                                    && s.folder_preview_enabled
-                                    && !s.folder_preview_single_click
-                                {
+                                } else if !s.folder_preview_single_click && e.click_count() == 2 {
                                     cx.emit(PreviewEvent::Open {
                                         path: dir.join(&*name),
                                         is_dir,

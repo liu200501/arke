@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Context, Window, div, prelude::*};
+use gpui::{AnyElement, App, Context, Focusable as _, Window, div, prelude::*};
 use rust_i18n::t;
 
 use super::rows::{card, choice, command_field, set, sub_row, switch};

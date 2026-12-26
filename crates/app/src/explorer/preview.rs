@@ -448,7 +448,7 @@ impl Explorer {
 
     /// [`preview_target`](Self::preview_target); `follow_cursor` takes the cursor item even when
     /// it isn't selected (Quick Look).
-    fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
+    pub(super) fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
         if self.search.mode {
             // The hit under the cursor, while it is selected (or asked for).
             let ix = self.current_cursor()?;
@@ -467,7 +467,7 @@ impl Explorer {
             && let Some(ix) = self.hover_row
             && let Some(entry) = view.get(ix)
         {
-            return Some((model.path.join(&*entry.name), entry));
+            return Some((model.path.join(&*entry.name), entry.clone()));
         }
         let at_cursor = self.current_cursor().and_then(|ix| view.get(ix));
         let entry = match at_cursor {
