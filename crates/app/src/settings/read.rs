@@ -214,7 +214,8 @@ settings! {
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow sidebar_drive_space alternating_rows alternating_rows_strength
         hover_preview video_player folder_preview_enabled folder_preview_single_click
-        folder_preview_original_modifier
+        folder_preview_original_modifier archive_hover_preview archive_preview_ratio
+        font_list font_sidebar font_preview font_tabs font_dialog
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         tags_on tag_names

@@ -15,7 +15,7 @@
 //! The accent (signal color) is configurable ([`set_accent`]). Any color keeps its hue and chroma and only
 //! lightness is adjusted so it stays legible in both light and dark themes ([`accent_for`]).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
@@ -76,8 +76,75 @@ pub fn mono_font() -> gpui::SharedString {
 /// User-selected UI font (`None` if unchanged).
 static FONT: parking_lot::RwLock<Option<gpui::SharedString>> = parking_lot::RwLock::new(None);
 
+/// The parts of the window that can have a font of their own (falling back to the global font).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FontArea {
+    List,
+    Sidebar,
+    Preview,
+    Tabs,
+    Dialog,
+}
+
+const fn area_index(area: FontArea) -> usize {
+    match area {
+        FontArea::List => 0,
+        FontArea::Sidebar => 1,
+        FontArea::Preview => 2,
+        FontArea::Tabs => 3,
+        FontArea::Dialog => 4,
+    }
+}
+
+static AREA_FONTS: [parking_lot::RwLock<Option<gpui::SharedString>>; 5] = [
+    parking_lot::RwLock::new(None),
+    parking_lot::RwLock::new(None),
+    parking_lot::RwLock::new(None),
+    parking_lot::RwLock::new(None),
+    parking_lot::RwLock::new(None),
+];
+
+/// Sets a component's font (empty: follow the global font). Returns whether it changed.
+pub fn set_area_font(area: FontArea, name: &str) -> bool {
+    let wanted =
+        (!name.trim().is_empty()).then(|| gpui::SharedString::from(name.trim().to_owned()));
+    let mut slot = AREA_FONTS[area_index(area)].write();
+    if *slot == wanted {
+        return false;
+    }
+    *slot = wanted;
+    drop(slot);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+thread_local! {
+    /// The component being built on this thread (`ui_font` asks it for its own font).
+    static CURRENT_AREA: Cell<Option<FontArea>> = const { Cell::new(None) };
+}
+
+/// Restores the component that was being built when it is dropped.
+pub struct AreaGuard(Option<FontArea>);
+
+impl Drop for AreaGuard {
+    fn drop(&mut self) {
+        CURRENT_AREA.with(|area| area.set(self.0));
+    }
+}
+
+/// Builds what follows as part of `area`, so its `.ui_font()` elements take that component's font.
+pub fn enter_area(area: FontArea) -> AreaGuard {
+    let previous = CURRENT_AREA.with(|current| current.replace(Some(area)));
+    AreaGuard(previous)
+}
+
 /// UI font.
 pub(crate) fn ui_font() -> gpui::SharedString {
+    if let Some(area) = CURRENT_AREA.with(|current| current.get())
+        && let Some(font) = AREA_FONTS[area_index(area)].read().clone()
+    {
+        return font;
+    }
     FONT.read().clone().unwrap_or_else(default_ui_font)
 }
 

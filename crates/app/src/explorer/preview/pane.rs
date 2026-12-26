@@ -69,6 +69,8 @@ pub(crate) struct PreviewProps {
     pub(crate) side_by_side: bool,
     /// The item's own icon, for an item with nothing to preview (#1138).
     pub(crate) icon: PreviewIcon,
+    /// The side preview pane is shown (not only Quick Look).
+    pub(crate) side_pane: bool,
 }
 
 /// What the side preview shows for an item it has nothing else to show of (#1138): the icon the
@@ -284,6 +286,13 @@ impl PreviewPane {
     }
 }
 
+/// An archive shown in Quick Look: its listing stays on the left while the right half previews the
+/// file the pointer rests on.
+pub(crate) struct ArchiveSplit {
+    pub(super) archive: PathBuf,
+    pub(super) listing: Arc<arke_core::archive::ArchiveListing>,
+}
+
 /// The preview pane's and Quick Look's own state: the read in flight, the boundary under the
 /// pane's frame, the scroll positions and scrollbars of both, Quick Look's zoom and the PDF pages
 /// kept. Only the preview's modules change it; tests read the scroll handles and the generation.
@@ -311,6 +320,10 @@ pub(crate) struct Previewer {
     pub(super) sound_save: Option<gpui::Task<()>>,
     /// The video's fullscreen: asked for, and carried out on the window.
     pub(super) full: super::video::FullScreen,
+    /// The pointer is over the video picture (Space pauses instead of previewing).
+    pub(super) video_hover: bool,
+    /// An archive shown in Quick Look, with the split hover preview on the right.
+    pub(super) archive_split: Option<ArchiveSplit>,
     /// Height the pane's frame got at the last layout (less than asked for in a short window), so
     /// a PDF's pages fit what is shown.
     pub(super) frame_h: Rc<Cell<Option<Pixels>>>,
@@ -357,6 +370,8 @@ impl Previewer {
             sound: super::video::Sound::default(),
             sound_save: None,
             full: super::video::FullScreen::default(),
+            video_hover: false,
+            archive_split: None,
             frame_h: Rc::default(),
             split: Rc::default(),
             info_scroll: Default::default(),
@@ -1813,6 +1828,8 @@ impl PreviewPane {
                                 &self.previewer.scroll,
                                 &self.previewer.scrollbar,
                             )
+                        } else if let Some(player) = self.video_player(preview, cx) {
+                            player
                         } else if let Some(icon) = self.own_icon(preview) {
                             icon
                         } else if matches!(preview.body, PreviewBody::Locked) {
@@ -1959,6 +1976,7 @@ pub(in crate::explorer) fn toggle_info(cx: &mut gpui::App) {
 /// ([`PreviewPane::render_quick_look`]).
 impl Render for PreviewPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Preview);
         crate::redraw::drawing(cx.entity_id());
         let frame = preview_frame(self.props.width).when(self.props.bordered, |frame| {
             frame.border_l_1().border_color(theme::line())

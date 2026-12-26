@@ -518,7 +518,7 @@ impl SettingsPanel {
     /// The command lines and the download route follow the settings changed elsewhere (a
     /// reset, its undo, an import), while they don't have the keyboard.
     pub(super) fn sync_text_boxes(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let (copy, preview, switch, route, video) = {
+        let (copy, preview, switch, route, video, archive_ratio) = {
             let s = &SettingsStore::global(cx).read(cx).settings;
             (
                 s.external_copy.clone(),
@@ -526,6 +526,7 @@ impl SettingsPanel {
                 s.external_preview_switch.clone(),
                 s.update_route.clone(),
                 s.video_player.clone(),
+                s.archive_preview_ratio.clone(),
             )
         };
         for (input, text) in [
@@ -534,6 +535,7 @@ impl SettingsPanel {
             (self.switch_input.clone(), switch),
             (self.route_input.clone(), route),
             (self.video_input.clone(), video),
+            (self.archive_ratio_input.clone(), archive_ratio),
         ] {
             if input.focus_handle(cx).is_focused(window) {
                 continue;

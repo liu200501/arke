@@ -253,6 +253,7 @@ fn snapping(buttons: AnyElement, out: bool, window: &mut Window, cx: &mut App) -
 
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Dialog);
         let Self {
             title,
             alert,

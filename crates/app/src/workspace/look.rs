@@ -79,6 +79,11 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_font(&look.font);
     theme::set_text_weight(look.font_weight);
     theme::set_row_stripe(look.alternating_rows_strength);
+    theme::set_area_font(theme::FontArea::List, &look.font_list);
+    theme::set_area_font(theme::FontArea::Sidebar, &look.font_sidebar);
+    theme::set_area_font(theme::FontArea::Preview, &look.font_preview);
+    theme::set_area_font(theme::FontArea::Tabs, &look.font_tabs);
+    theme::set_area_font(theme::FontArea::Dialog, &look.font_dialog);
     theme::set_text_size(look.text_size);
     theme::set_scale(look.ui_scale);
     theme::set_sidebar_base(look.sidebar_width);

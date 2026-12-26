@@ -500,6 +500,7 @@ impl Explorer {
             position: (self.current_cursor(), self.list_len()),
             side_by_side: self.side_by_side(),
             icon: PreviewIcon::default(),
+            side_pane: self.preview_shown(),
         }
     }
 

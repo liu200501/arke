@@ -38,7 +38,8 @@ use arke_core::Entry;
 use arke_core::filetype::{FileKind, known_kind};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, DispatchPhase, Div, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, SharedString, Stateful, WeakEntity, Window, canvas, div,
+    MouseMoveEvent, MouseUpEvent, Pixels, ScrollEvent, SharedString, Stateful, WeakEntity, Window,
+    canvas, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, size, svg,
 };
 use rust_i18n::t;
@@ -267,7 +268,7 @@ impl PreviewPane {
         let wanted = self
             .preview
             .as_ref()
-            .filter(|_| self.props.look_open)
+            .filter(|_| self.props.look_open || self.props.side_pane)
             .filter(|p| plays(&p.path, &p.entry) && self.on_disk(&p.path).is_some())
             .map(|p| p.path.as_path());
         let current = self.previewer.video.as_ref().map(|v| v.path.as_path());
@@ -276,6 +277,7 @@ impl PreviewPane {
             // Closes the one before, in the host too; fullscreen ends with it.
             self.previewer.video = None;
             self.previewer.full.wanted = false;
+            self.previewer.video_hover = false;
             if let Some(path) = wanted {
                 self.start_video(path, window, cx);
             }
@@ -598,7 +600,7 @@ impl PreviewPane {
 
     /// The video Quick Look plays, when it is ready.
     fn playing_video(&mut self) -> Option<(&VideoSession, &mut Playback)> {
-        if !self.props.look_open {
+        if !(self.props.look_open || self.props.side_pane) {
             return None;
         }
         let view = self.previewer.video.as_mut()?;
@@ -708,6 +710,12 @@ impl PreviewPane {
         self.video_activity(cx);
         cx.notify();
         true
+    }
+
+    /// Space while the pointer is over a playing video: pauses or resumes it. Returns whether it
+    /// did (otherwise Space is the preview command as usual).
+    pub(in crate::explorer) fn video_hover_pause(&mut self, cx: &mut Context<Self>) -> bool {
+        self.previewer.video_hover && self.video_toggle_play(cx)
     }
 
     /// Left and Right: back or forward by `seconds`. Returns whether there was a video to seek.
@@ -901,6 +909,30 @@ impl PreviewPane {
                 .overflow_hidden()
                 .bg(theme::video_stage())
                 .child(picture)
+                .on_hover(cx.listener(|this, hovered: &bool, _, _| {
+                    this.previewer.video_hover = *hovered;
+                }))
+                .on_scroll(cx.listener(|this, e: &ScrollEvent, _, cx| {
+                    let line = crate::theme::scaled_px(20.);
+                    let delta = e.delta.pixel_delta_by_page(line, line * 3.);
+                    if delta.y == px(0.) {
+                        return;
+                    }
+                    if e.modifiers.control {
+                        let step = if delta.y < px(0.) { 0.05 } else { -0.05 };
+                        let level = (this.previewer.sound.volume + step).clamp(0., 1.);
+                        this.video_set_volume(level, cx);
+                    } else {
+                        // Wheel up rewinds, wheel down goes forward.
+                        let step = if delta.y < px(0.) {
+                            -SEEK_STEP
+                        } else {
+                            SEEK_STEP
+                        };
+                        this.video_seek_by(step, cx);
+                    }
+                    cx.stop_propagation();
+                }))
                 .on_mouse_move(cx.listener(|this, _: &MouseMoveEvent, _, cx| {
                     this.video_activity(cx);
                 }))
@@ -965,7 +997,7 @@ impl PreviewPane {
             )
             .child(div().flex_1())
             .children(play.has_audio.then(|| self.video_sound(view, this, cx)))
-            .children((!play.audio_only).then(|| {
+            .children((!play.audio_only && self.props.look_open).then(|| {
                 player_button(
                     "ql-video-fullscreen",
                     full_icon,

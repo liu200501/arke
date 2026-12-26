@@ -299,6 +299,7 @@ impl Explorer {
 
 impl Render for Explorer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::List);
         crate::redraw::drawing(cx.entity_id());
         crate::a11y::sync(window);
         #[cfg(test)]

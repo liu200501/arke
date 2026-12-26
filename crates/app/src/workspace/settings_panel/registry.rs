@@ -1589,6 +1589,78 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["video", "mpv", "player", "space"])
     .holds(plain!(video_player, |s| command_words(&s.video_player))),
+    Row::new(
+        (P::Integration, G::Unique, 70),
+        "unique-archive-hover",
+        "settings.unique_archive_hover",
+        unique::archive_hover,
+    )
+    .words(&["zip", "archive", "hover", "preview", "split"])
+    .holds(on_off!(archive_hover_preview)),
+    Row::new(
+        (P::Integration, G::Unique, 80),
+        "unique-archive-ratio",
+        "settings.unique_archive_ratio",
+        unique::archive_ratio,
+    )
+    .sub()
+    .holds(plain!(archive_preview_ratio, |s| command_words(
+        &s.archive_preview_ratio
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 90),
+        "unique-font-global",
+        "settings.unique_font_global",
+        unique::font_global,
+    )
+    .words(&["font", "typeface"])
+    .holds(plain!(font, |s| if s.font.is_empty() {
+        t!("settings.font_default")
+    } else {
+        Cow::Owned(s.font.clone())
+    })),
+    Row::new(
+        (P::Integration, G::Unique, 100),
+        "unique-font-list",
+        "settings.unique_font_list",
+        unique::font_list,
+    )
+    .sub()
+    .holds(plain!(font_list, |s| unique::font_words(&s.font_list))),
+    Row::new(
+        (P::Integration, G::Unique, 110),
+        "unique-font-sidebar",
+        "settings.unique_font_sidebar",
+        unique::font_sidebar,
+    )
+    .sub()
+    .holds(plain!(font_sidebar, |s| unique::font_words(&s.font_sidebar))),
+    Row::new(
+        (P::Integration, G::Unique, 120),
+        "unique-font-preview",
+        "settings.unique_font_preview",
+        unique::font_preview,
+    )
+    .sub()
+    .holds(plain!(font_preview, |s| unique::font_words(
+        &s.font_preview
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 130),
+        "unique-font-tabs",
+        "settings.unique_font_tabs",
+        unique::font_tabs,
+    )
+    .sub()
+    .holds(plain!(font_tabs, |s| unique::font_words(&s.font_tabs))),
+    Row::new(
+        (P::Integration, G::Unique, 140),
+        "unique-font-dialog",
+        "settings.unique_font_dialog",
+        unique::font_dialog,
+    )
+    .sub()
+    .holds(plain!(font_dialog, |s| unique::font_words(&s.font_dialog))),
     // About and updates.
     Row::new(
         (P::About, G::AboutHead, 10),
