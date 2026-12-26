@@ -2041,7 +2041,7 @@ mod tests {
             dot_hidden: true,
             ..Hiding::default()
         };
-        assert_eq!(list(dots), [PathBuf::from(r"C:\w\a")]);
+        assert_eq!(list(dots.clone()), [PathBuf::from(r"C:\w\a")]);
         // "Show hidden items" shows both again.
         let shown = Hiding {
             show_hidden: true,
