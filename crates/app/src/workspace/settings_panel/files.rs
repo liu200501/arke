@@ -163,6 +163,7 @@ pub(super) fn excluded_folders(
         .in_row()
         .key_stop()
         .on_click(move |_: &ClickEvent, _, cx: &mut App| {
+            let target = target.clone();
             set(cx, move |st| st.set_excluded_path(&target, false));
         });
         rows.push(
