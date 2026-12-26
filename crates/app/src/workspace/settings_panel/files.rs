@@ -10,7 +10,8 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, prelude::*,
+    AnyElement, App, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div,
+    prelude::*,
 };
 use rust_i18n::t;
 

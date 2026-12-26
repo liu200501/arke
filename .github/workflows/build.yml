@@ -43,6 +43,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
         run: |
+          cat > notes.md <<'EOF'
+          本次更新（1.1.0）：
+
+          - 新增「显示磁盘剩余空间」开关：关掉后，侧边栏、主页和属性窗口里的驱动器容量与使用条都不再显示。
+          - 新增「排除文件夹」设置：加进来的文件夹在文件列表、侧边栏、搜索和主页里都不显示。
+          - 新增「交错行颜色」开关：打开后，交替行用不同背景色，长列表更容易看清。
+          EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release delete "$TAG" --yes
           fi
@@ -52,9 +59,5 @@ jobs:
           gh release create "$TAG" \
             --title "$TAG" \
             --target "$GITHUB_SHA" \
-            --notes "本次更新（1.1.0）：
-
-- 新增「显示磁盘剩余空间」开关：关掉后，侧边栏、主页和属性窗口里的驱动器容量与使用条都不再显示。
-- 新增「排除文件夹」设置：加进来的文件夹在文件列表、侧边栏、搜索和主页里都不显示。
-- 新增「交错行颜色」开关：打开后，交替行用不同背景色，长列表更容易看清。" \
+            --notes-file notes.md \
             dist/arke.exe "dist/arke-${TAG}-win-x64.zip"

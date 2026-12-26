@@ -1521,6 +1521,7 @@ impl Workspace {
         let hiding = Hiding::of(&SettingsStore::global(cx).read(cx).settings);
         let (tx, rx) = flume::bounded::<Result<Subfolders, Refused>>(1);
         let dir = path.clone();
+        let hiding_thread = hiding.clone();
         let spawned = std::thread::Builder::new()
             .name("tree".into())
             .spawn(move || {
@@ -1538,7 +1539,7 @@ impl Workspace {
                     probe.as_deref(),
                     &dir,
                     local,
-                    hiding.clone(),
+                    hiding_thread,
                 ));
             });
         if spawned.is_err() {
@@ -1636,6 +1637,7 @@ impl Workspace {
         let shell = Arc::clone(&self.services.shell);
         let hiding = Hiding::of(&SettingsStore::global(cx).read(cx).settings);
         let (tx, rx) = flume::unbounded::<(PathBuf, Result<Subfolders, Refused>)>();
+        let hiding_thread = hiding.clone();
         let spawned = std::thread::Builder::new()
             .name("tree-follow".into())
             .spawn(move || {
@@ -1646,7 +1648,7 @@ impl Workspace {
                     }
                     let local = shell.is_local_disk(&dir);
                     let listed =
-                        list_subfolders(fs.as_ref(), probe.as_deref(), &dir, local, hiding.clone());
+                        list_subfolders(fs.as_ref(), probe.as_deref(), &dir, local, hiding_thread.clone());
                     // The pane opens the same folder and says why its drive can't be connected;
                     // nothing under it can be listed.
                     let refused = listed.is_err();
@@ -1702,6 +1704,7 @@ impl Workspace {
         let fs = Arc::clone(&self.services.fs);
         let shell = Arc::clone(&self.services.shell);
         let (tx, rx) = flume::bounded::<Vec<(PathBuf, bool)>>(1);
+        let hiding_thread = hiding.clone();
         let spawned = std::thread::Builder::new()
             .name("tree-pins".into())
             .spawn(move || {
@@ -1711,7 +1714,7 @@ impl Workspace {
                         // Network folders aren't read ahead: they can be slow, and say so when
                         // expanded.
                         let leaf =
-                            shell.is_local_disk(&dir) && !has_subfolder(fs.as_ref(), &dir, &hiding);
+                            shell.is_local_disk(&dir) && !has_subfolder(fs.as_ref(), &dir, &hiding_thread);
                         (dir, leaf)
                     })
                     .collect();

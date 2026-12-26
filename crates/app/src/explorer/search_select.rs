@@ -366,7 +366,7 @@ impl Explorer {
     /// chose; `why` says what stays where it is. A selection the user made keeps the hits that are
     /// still there. Returns whether anything is shown otherwise than before.
     pub(super) fn show_search_results(&mut self, results: SearchResults, why: Fresh) -> bool {
-        let mut results = self.without_excluded(self.with_renamed(self.without_gone(results)));
+        let mut results = self.without_excluded_hits(self.with_renamed(self.without_gone(results)));
         // The hits shown until now, when these are the same query's.
         let before = self
             .search
@@ -409,7 +409,7 @@ impl Explorer {
     }
 
     /// Takes the folders left out everywhere out of `results`, keeping the fuzzy count in step.
-    fn without_excluded(&self, mut results: SearchResults) -> SearchResults {
+    fn without_excluded_hits(&self, mut results: SearchResults) -> SearchResults {
         let excluded = &self.display.excluded_folders;
         if excluded.is_empty() || results.hits.is_empty() {
             return results;
@@ -434,7 +434,7 @@ impl Explorer {
         let Some(results) = self.search.results.take() else {
             return;
         };
-        self.search.results = Some(self.without_excluded(results));
+        self.search.results = Some(self.without_excluded_hits(results));
         self.search.cursor = None;
         self.reset_search_pick();
     }

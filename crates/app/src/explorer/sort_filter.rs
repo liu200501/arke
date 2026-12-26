@@ -359,10 +359,11 @@ impl Explorer {
         if excluded.is_empty() {
             return entries;
         }
-        let key = (Arc::as_ptr(&entries) as usize, excluded.clone());
+        let ptr = Arc::as_ptr(&entries) as usize;
         let mut cache = self.excluded_view.borrow_mut();
-        if let Some((have, cached)) = cache.as_ref()
-            && *have == key
+        if let Some((have_ptr, have_excluded, cached)) = cache.as_ref()
+            && *have_ptr == ptr
+            && *have_excluded == *excluded
         {
             return Arc::clone(cached);
         }
@@ -377,7 +378,7 @@ impl Explorer {
             .cloned()
             .collect();
         let out = Arc::new(kept);
-        *cache = Some((key, Arc::clone(&out)));
+        *cache = Some((ptr, excluded.clone(), Arc::clone(&out)));
         out
     }
 
