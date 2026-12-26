@@ -1147,6 +1147,9 @@ pub(crate) struct Explorer {
     /// The search below this folder or across the PC (`search.rs` keeps it).
     pub(crate) search: search::Search,
     pub(crate) model: Option<DirModel>,
+    /// Cached entry lists with excluded folders left out, keyed by the source `Arc` and the
+    /// excluded path keys (`view()` must not rescan a large folder on every frame).
+    excluded_view: std::cell::RefCell<Option<(usize, Vec<String>, Arc<Vec<arke_core::Entry>>)>>,
     pending: Option<PendingNav>,
     /// For the folder opened last, until it is listed ([`Self::hand_over_printers`]).
     pub(crate) printers: Printers,
@@ -1434,6 +1437,10 @@ pub(crate) struct DisplayPrefs {
     pub(crate) search_in_path: bool,
     /// The pane bar as arranged (`layout.rs`), worked out when the settings change.
     pub(crate) bar: crate::layout::Bar,
+    /// Give every other row of the list a slightly different background (settings).
+    pub(crate) alternating_rows: bool,
+    /// Folders the user excluded everywhere (settings): path keys, so checking a row is a compare.
+    pub(crate) excluded_folders: Vec<String>,
 }
 
 impl DisplayPrefs {
@@ -1454,6 +1461,12 @@ impl DisplayPrefs {
             preview_pane: settings.preview_pane,
             search_in_path: top_bar::tabs_in_title_bar_of(settings),
             bar: crate::layout::Bar::of(settings),
+            alternating_rows: settings.alternating_rows,
+            excluded_folders: settings
+                .excluded_folders
+                .iter()
+                .map(|p| arke_core::path::key(p))
+                .collect(),
         }
     }
 
@@ -1469,6 +1482,12 @@ impl DisplayPrefs {
         self.show_thumbnails = settings.show_thumbnails;
         self.network_thumbnails = settings.network_thumbnails;
         self.status_marks = settings.status_marks;
+        self.alternating_rows = settings.alternating_rows;
+        self.excluded_folders = settings
+            .excluded_folders
+            .iter()
+            .map(|p| arke_core::path::key(p))
+            .collect();
         if self.place_names != settings.place_names {
             self.place_names = settings.place_names.clone();
         }
@@ -1660,6 +1679,7 @@ impl Explorer {
             dir_service,
             search: search::Search::new(search),
             model: None,
+            excluded_view: std::cell::RefCell::new(None),
             pending: None,
             printers: Printers::Stay,
             history: History::default(),
@@ -1854,7 +1874,7 @@ impl Explorer {
     fn on_settings_changed(&mut self, settings: Entity<SettingsStore>, cx: &mut Context<Self>) {
         // Every pane of every window runs this at each change: what it needs is read from the
         // shared settings, which are not copied (only the names map, when it changed).
-        let (bar, group, language, remember_views, defaults, show_hidden, hidden_rules) = {
+        let (bar, group, language, remember_views, defaults, show_hidden, hidden_rules, excluded_changed) = {
             let settings = &settings.read(cx).settings;
             // Saved SFTP locations may sign in with a key file (settings load after startup).
             for place in &settings.remote_places {
@@ -1867,6 +1887,7 @@ impl Explorer {
             if settings.preview_pane && !self.display.preview_pane {
                 self.preview_cue.fire();
             }
+            let excluded_before = self.display.excluded_folders.clone();
             self.display.follow(settings);
             self.tree_setting(settings.details_tree);
             (
@@ -1881,6 +1902,7 @@ impl Explorer {
                 ),
                 settings.show_hidden,
                 (settings.hide_dotfiles, settings.show_protected),
+                excluded_before != self.display.excluded_folders,
             )
         };
         if !crate::tags::on(cx) {
@@ -1956,6 +1978,14 @@ impl Explorer {
             self.levels_relist();
             if self.search.mode {
                 self.update_search(cx);
+            }
+        }
+        if excluded_changed {
+            self.excluded_view.borrow_mut().take();
+            self.reload(cx);
+            self.levels_relist();
+            if self.search.mode {
+                self.drop_excluded_hits();
             }
         }
         cx.notify();

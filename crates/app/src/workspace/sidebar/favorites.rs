@@ -383,9 +383,19 @@ impl Sidebar {
         self.keys.nest.set(usize::from(title.is_some()));
         let mut rows = Vec::new();
         let mut keys: Vec<PlaceRow> = Vec::new();
+        let excluded: Vec<String> = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .excluded_folders
+            .iter()
+            .map(|p| arke_core::path::key(p))
+            .collect();
         for (ix, ((path, (label, icon, file, slot)), custom)) in
             (first..).zip(paths.iter().zip(looks).zip(customs))
         {
+            if crate::settings::Settings::is_excluded_key(path, &excluded) {
+                continue;
+            }
             let row_at = rows.len();
             if file {
                 // A file (#348): a row of its own, which opens it.
@@ -742,6 +752,7 @@ fn named(
 ) -> Vec<(PathBuf, String, Icon)> {
     paths
         .into_iter()
+        .filter(|path| !settings.is_excluded_path(path))
         .map(|path| {
             let label = favorite_label(settings, places, &path);
             let icon = match places.iter().find(|p| p.path == path) {

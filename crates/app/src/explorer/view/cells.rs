@@ -77,6 +77,7 @@ pub(in crate::explorer) fn row_wash(
     is_selected: bool,
     is_cursor: bool,
     focused: bool,
+    alternate: bool,
     drop_ok: Option<Rc<Cell<bool>>>,
 ) -> gpui::Div {
     let inset = theme::row_wash_inset();
@@ -94,6 +95,7 @@ pub(in crate::explorer) fn row_wash(
         } else {
             theme::clear()
         })
+        .when(alternate && !is_selected, |d| d.bg(theme::row_stripe()))
         .when(is_selected, |d| d.bg(theme::list_selection(focused)))
         .when(!is_selected, |d| {
             d.group_hover(group.clone(), |s| s.bg(theme::wash()))

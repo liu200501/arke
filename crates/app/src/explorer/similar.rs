@@ -594,7 +594,15 @@ impl Explorer {
         // cursor as the selection), with the same inset highlight.
         let on = self.similar_focused();
         let group = SharedString::from(format!("similar-row-{row}"));
-        let wash = super::view::cells::row_wash(row, &group, on, false, focused, None);
+        let wash = super::view::cells::row_wash(
+            row,
+            &group,
+            on,
+            false,
+            focused,
+            self.display.alternating_rows && row % 2 == 1,
+            None,
+        );
         shell
             .a11y_item(row, on, on, || t!("list.similar").into_owned())
             .a11y_open_close(open, cx.entity().downgrade(), |this, _, cx| {

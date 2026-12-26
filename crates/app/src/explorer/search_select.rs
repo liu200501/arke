@@ -366,7 +366,7 @@ impl Explorer {
     /// chose; `why` says what stays where it is. A selection the user made keeps the hits that are
     /// still there. Returns whether anything is shown otherwise than before.
     pub(super) fn show_search_results(&mut self, results: SearchResults, why: Fresh) -> bool {
-        let mut results = self.with_renamed(self.without_gone(results));
+        let mut results = self.without_excluded_hits(self.with_renamed(self.without_gone(results)));
         // The hits shown until now, when these are the same query's.
         let before = self
             .search
@@ -406,6 +406,37 @@ impl Explorer {
         }
         self.sync_search_pick();
         true
+    }
+
+    /// Takes the folders left out everywhere out of `results`, keeping the fuzzy count in step.
+    fn without_excluded_hits(&self, mut results: SearchResults) -> SearchResults {
+        let excluded = &self.display.excluded_folders;
+        if excluded.is_empty() || results.hits.is_empty() {
+            return results;
+        }
+        let root = results.root.clone();
+        let hits: Vec<_> = results
+            .hits
+            .iter()
+            .filter(|hit| {
+                !crate::settings::Settings::is_excluded_key(&root.join(&*hit.rel), excluded)
+            })
+            .cloned()
+            .collect();
+        results.similar = results.similar.min(hits.len());
+        results.hits = Arc::new(hits);
+        results
+    }
+
+    /// Settings › Excluded folders changed while results are on screen: drop the newly excluded
+    /// hits now instead of waiting for the next result snapshot.
+    pub(super) fn drop_excluded_hits(&mut self) {
+        let Some(results) = self.search.results.take() else {
+            return;
+        };
+        self.search.results = Some(self.without_excluded_hits(results));
+        self.search.cursor = None;
+        self.reset_search_pick();
     }
 
     /// Whether `results`, in relevance order and with the hits shown now in place of their equals

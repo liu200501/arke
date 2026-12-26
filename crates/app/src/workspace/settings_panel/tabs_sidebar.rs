@@ -170,6 +170,18 @@ pub(super) fn sidebar_follow(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
     )
 }
 
+/// Drives in the sidebar show their free space and usage bar; off, only their names.
+pub(super) fn sidebar_drive_space(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Drive,
+        t!("settings.sidebar_drive_space"),
+        None,
+        switch("sidebar-drive-space", p.s.sidebar_drive_space, |st| {
+            st.sidebar_drive_space = !st.sidebar_drive_space;
+        }),
+    )
+}
+
 /// Home itself, on or off: the same as hiding it from the sidebar's menu. Under it on the card, a
 /// switch for each part it shows (#1551). The recent files (#710 #1021) are one of them; Windows'
 /// own "show recently used files" still turns that list off for every program.

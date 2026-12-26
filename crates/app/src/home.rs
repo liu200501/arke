@@ -1152,6 +1152,17 @@ impl HomePage {
         let Some(recent) = &self.recent else {
             return note(t!("home.loading").into_owned());
         };
+        let excluded: Vec<String> = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .excluded_folders
+            .iter()
+            .map(|p| arke_core::path::key(p))
+            .collect();
+        let recent: Vec<&RecentFile> = recent
+            .iter()
+            .filter(|f| !crate::settings::Settings::is_excluded_key(&f.path, &excluded))
+            .collect();
         if recent.is_empty() {
             return note(t!("home.no_recent").into_owned());
         }
@@ -1553,29 +1564,40 @@ impl HomePage {
             ),
             None => (detail, space),
         };
-        let detail = space
-            .map(|(free, total)| {
-                t!(
-                    "home.space",
-                    free = format_size(free),
-                    total = format_size(total)
-                )
-                .into_owned()
+        let show_space = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .sidebar_drive_space;
+        let detail = show_space
+            .then(|| {
+                space.map(|(free, total)| {
+                    t!(
+                        "home.space",
+                        free = format_size(free),
+                        total = format_size(total)
+                    )
+                    .into_owned()
+                })
             })
+            .flatten()
             .or(detail);
         // A finished disc is always full: no bar, which would be red.
         let disc = menu_path
             .as_deref()
             .is_some_and(|path| crate::drive_looks::kind(path).is_disc());
-        let used = space
-            .filter(|&(free, _)| !(disc && free == 0))
-            .map(|(free, total)| {
-                if total == 0 {
-                    0.
-                } else {
-                    1. - free as f32 / total as f32
-                }
-            });
+        let used = show_space
+            .then(|| {
+                space
+                    .filter(|&(free, _)| !(disc && free == 0))
+                    .map(|(free, total)| {
+                        if total == 0 {
+                            0.
+                        } else {
+                            1. - free as f32 / total as f32
+                        }
+                    })
+            })
+            .flatten();
         let visual = match &menu_path {
             Some(path) => crate::assets::place_visual(path, icon, card_icon(), theme::text_muted()),
             None => crate::assets::tinted(icon, card_icon(), theme::text_muted()),
@@ -1898,6 +1920,7 @@ impl HomePage {
         }
         let Some(ix) = arranged(&self.places, settings)
             .into_iter()
+            .filter(|p| !settings.is_excluded_path(&p.path))
             .filter(|p| drive_card_space(p, network_hidden).is_some())
             .position(|p| arke_core::path::same(&p.path, root))
         else {
@@ -2106,11 +2129,19 @@ impl Render for HomePage {
         // This PC (#387). Collapsed is not hidden.
         let network_hidden = !network_shown;
         let places = Arc::clone(&self.places);
+        let excluded: Vec<String> = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .excluded_folders
+            .iter()
+            .map(|p| arke_core::path::key(p))
+            .collect();
         let places = arranged(&places, &SettingsStore::global(cx).read(cx).settings);
         let on_drives: Vec<(&Place, Space)> = places
             .iter()
             .copied()
             .filter(|_| drives_shown)
+            .filter(|p| !crate::settings::Settings::is_excluded_key(&p.path, &excluded))
             .filter_map(|p| drive_card_space(p, network_hidden).map(|space| (p, space)))
             .collect();
         let bin_card = drives_shown && !SettingsStore::global(cx).read(cx).settings.recycle_pinned;
@@ -2245,7 +2276,19 @@ impl Render for HomePage {
             |items: Vec<AnyElement>| div().flex().flex_wrap().gap(theme::s_12()).children(items);
         let recent_folded = folded(HomePart::Recent, cx);
         let recent_head = show_recent.then(|| {
-            let items = self.recent.as_ref().map(Vec::len);
+            let excluded: Vec<String> = SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .excluded_folders
+                .iter()
+                .map(|p| arke_core::path::key(p))
+                .collect();
+            let items = self.recent.as_ref().map(|recent| {
+                recent
+                    .iter()
+                    .filter(|f| !crate::settings::Settings::is_excluded_key(&f.path, &excluded))
+                    .count()
+            });
             self.section(HomePart::Recent, recent_folded, items, cx)
         });
         let recent = (show_recent && !recent_folded).then(|| self.render_recent(cx));

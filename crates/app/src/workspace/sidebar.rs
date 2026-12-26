@@ -233,6 +233,9 @@ pub(super) enum SidebarAction {
     /// "Expand to open folder" in the menu of the sidebar's empty space, checked while the tree
     /// follows the current folder (`true`): picked, it is turned off or on (#416).
     ToggleFollow(bool),
+    /// "Show drive space" in the same menu, checked while drives in the sidebar show their free
+    /// space and usage bar (`true`): picked, they are hidden or shown again.
+    ToggleDriveSpace(bool),
     /// Copy or move the shelf's items, or the selected ones, into the active tab's folder.
     ShelfToHere {
         is_move: bool,
