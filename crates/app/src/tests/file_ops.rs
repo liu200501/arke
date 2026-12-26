@@ -1583,8 +1583,8 @@ fn operations_in_a_wsl_folder_update_the_list_without_events(cx: &mut TestAppCon
     });
 }
 
-/// Where change notifications work, a finished operation does not read the folder again: the
-/// watcher shows the result (no extra work on local disks).
+/// A finished delete reads the folder again at once, so removed items disappear without waiting
+/// for a change notice (or F5).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn operations_in_a_local_folder_do_not_relist(cx: &mut TestAppContext) {
@@ -1609,5 +1609,5 @@ fn operations_in_a_local_folder_do_not_relist(cx: &mut TestAppContext) {
         );
     });
     wait_until(cx, &view, "delete shows", |v| names(v) == ["a.txt"]);
-    assert_eq!(fs.read_dir_calls(), reads, "the watcher did it, no relist");
+    assert!(fs.read_dir_calls() > reads, "the delete relists the folder at once");
 }

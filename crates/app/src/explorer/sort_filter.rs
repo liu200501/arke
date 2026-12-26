@@ -337,18 +337,49 @@ impl Explorer {
 
     // ───────────────────────── Filter and search ─────────────────────────
 
-    /// The displayed list: filter results when there's a query, otherwise the whole folder.
+    /// The displayed list: filter results when there's a query, otherwise the whole folder, with
+    /// the folders left out everywhere (`Settings::excluded_folders`) taken out.
     pub(crate) fn view(&self) -> Option<Arc<Vec<Entry>>> {
-        let model = self.model.as_ref()?;
-        if let Some(f) = self.shown_filter() {
+        let entries = if let Some(f) = self.shown_filter() {
             // Keep the previous result while the filter recomputes so the full list doesn't flash
             // back.
-            return Some(Arc::clone(&f.entries));
+            Arc::clone(&f.entries)
+        } else if let Some(tree) = self.tree_view() {
+            tree
+        } else {
+            Arc::clone(&self.model.as_ref()?.entries)
+        };
+        Some(self.without_excluded(entries))
+    }
+
+    /// Takes the excluded folders out of `entries`, caching the result while the same list and
+    /// exclusions are shown.
+    fn without_excluded(&self, entries: Arc<Vec<Entry>>) -> Arc<Vec<Entry>> {
+        let excluded = &self.display.excluded_folders;
+        if excluded.is_empty() {
+            return entries;
         }
-        if let Some(tree) = self.tree_view() {
-            return Some(tree);
+        let ptr = Arc::as_ptr(&entries) as usize;
+        let mut cache = self.excluded_view.borrow_mut();
+        if let Some((have_ptr, have_excluded, cached)) = cache.as_ref()
+            && *have_ptr == ptr
+            && *have_excluded == *excluded
+        {
+            return Arc::clone(cached);
         }
-        Some(Arc::clone(&model.entries))
+        let Some(root) = self.model.as_ref().map(|m| m.path.as_path()) else {
+            return entries;
+        };
+        let kept: Vec<Entry> = entries
+            .iter()
+            .filter(|e| {
+                !crate::settings::Settings::is_excluded_key(&root.join(&*e.name), excluded)
+            })
+            .cloned()
+            .collect();
+        let out = Arc::new(kept);
+        *cache = Some((ptr, excluded.clone(), Arc::clone(&out)));
+        out
     }
 
     /// No name and no filters to search for (blank, or `content:""` still being typed).

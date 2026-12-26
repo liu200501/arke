@@ -7,12 +7,17 @@
 //! preview programs (Integration). The page's own state here is those programs' command lines.
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
-use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, Window, prelude::*};
+use gpui::{
+    AnyElement, App, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div,
+    prelude::*,
+};
 use rust_i18n::t;
 
 use super::rows::{
-    card, choice, command_field, set, sub_row, sub_row_with, switch, text_button, two_controls,
+    card, card_min_h, choice, command_field, row_control, row_icon, row_path_text, set, sub_row,
+    sub_row_with, switch, text_button, two_controls,
 };
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
@@ -110,6 +115,82 @@ on_off_row!(
     "folder-sizes",
     folder_sizes
 );
+
+on_off_row!(
+    alternating_rows,
+    Icon::ViewList,
+    t!("settings.alternating_rows"),
+    Some(t!("settings.alternating_rows_desc")),
+    "alternating-rows",
+    alternating_rows
+);
+
+/// "Excluded folders": a folder picker and the folders left out of every view.
+pub(super) fn excluded_folders(
+    p: &Page<'_>,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    let add = text_button(
+        "excluded-folders-add",
+        t!("settings.excluded_folders_add"),
+        cx.listener(|this: &mut SettingsPanel, _: &ClickEvent, window, cx| {
+            let shell = Arc::clone(&this.shell);
+            let request = crate::shell::PickRequest {
+                folders: true,
+                title: t!("settings.excluded_folders_add").into_owned(),
+                filter_name: String::new(),
+                patterns: String::new(),
+                folder: None,
+            };
+            crate::pick_file::pick_file(&shell, request, window, cx, |_, path, cx| {
+                set(cx, move |st| st.set_excluded_path(&path, true));
+            });
+        }),
+    );
+    let mut rows = vec![card(
+        Icon::Folder,
+        t!("settings.excluded_folders"),
+        Some(t!("settings.excluded_folders_desc")),
+        add,
+    )];
+    for (ix, folder) in p.s.excluded_folders.iter().enumerate() {
+        let target = folder.clone();
+        let label = SharedString::from(folder.display().to_string());
+        let remove = crate::components::Button::new(
+            ("excluded-folders-remove", ix),
+            t!("settings.excluded_folders_remove").to_string(),
+        )
+        .in_row()
+        .key_stop()
+        .on_click(move |_: &ClickEvent, _, cx: &mut App| {
+            let target = target.clone();
+            set(cx, move |st| st.set_excluded_path(&target, false));
+        });
+        rows.push(
+            div()
+                .min_h(card_min_h())
+                .px(theme::s_16())
+                .py(theme::s_12())
+                .flex()
+                .items_center()
+                .gap(theme::s_16())
+                .child(row_icon(Icon::Folder, theme::text_muted()))
+                .child(row_path_text(
+                    gpui::ElementId::NamedInteger("excluded-folders-path".into(), ix as u64),
+                    label,
+                    None,
+                ))
+                .child(row_control(remove).flex_none())
+                .into_any_element(),
+        );
+    }
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_2())
+        .children(rows)
+        .into_any_element()
+}
 
 /// "Show thumbnails"; network locations have a line of their own under it.
 pub(super) fn thumbnails(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
@@ -437,13 +518,14 @@ impl SettingsPanel {
     /// The command lines and the download route follow the settings changed elsewhere (a
     /// reset, its undo, an import), while they don't have the keyboard.
     pub(super) fn sync_text_boxes(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let (copy, preview, switch, route) = {
+        let (copy, preview, switch, route, video) = {
             let s = &SettingsStore::global(cx).read(cx).settings;
             (
                 s.external_copy.clone(),
                 s.external_preview.clone(),
                 s.external_preview_switch.clone(),
                 s.update_route.clone(),
+                s.video_player.clone(),
             )
         };
         for (input, text) in [
@@ -451,6 +533,7 @@ impl SettingsPanel {
             (self.preview_input.clone(), preview),
             (self.switch_input.clone(), switch),
             (self.route_input.clone(), route),
+            (self.video_input.clone(), video),
         ] {
             if input.focus_handle(cx).is_focused(window) {
                 continue;

@@ -93,8 +93,18 @@ fn pack_documents(root: &Path) {
     ] {
         let path = root.join(name);
         println!("cargo:rerun-if-changed={}", path.display());
-        let text = std::fs::read_to_string(&path)
-            .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));
+        // Upstream documents dropped from this fork's repository are packed empty (the license
+        // file itself is still required).
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|err| {
+            if name == "LICENSE" {
+                panic!("cannot read {}: {err}", path.display());
+            }
+            if name == "THIRD_PARTY_LICENSES.md" {
+                "Third-party licenses are kept with their sources under third_party/.".to_owned()
+            } else {
+                String::new()
+            }
+        });
         pack(&format!("{name}.z"), &text);
     }
 }

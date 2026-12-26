@@ -49,23 +49,19 @@ impl StatusSaid {
 
 impl Workspace {
     /// "Open folders in Arke" from the palette or a key (#2491): the icon's menu shows a check, so
-    /// here a notice says which it is now. A portable copy never opens folders, and says why.
+    /// here a notice says which it is now.
     pub(super) fn toggle_takeover(
         &mut self,
         _: &super::ToggleTakeover,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let text = if crate::paths::is_portable() {
-            t!("settings.portable").into_owned()
+        let state = if crate::tray::toggle_takeover(cx) {
+            t!("onboarding.on")
         } else {
-            let state = if crate::tray::toggle_takeover(cx) {
-                t!("onboarding.on")
-            } else {
-                t!("onboarding.off")
-            };
-            t!("takeover.now", state = state).into_owned()
+            t!("onboarding.off")
         };
+        let text = t!("takeover.now", state = state).into_owned();
         self.say(text, cx);
     }
 

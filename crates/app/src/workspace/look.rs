@@ -78,6 +78,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     crate::system_look::set(look.file_icons == crate::settings::FileIcons::System, cx);
     theme::set_font(&look.font);
     theme::set_text_weight(look.font_weight);
+    theme::set_row_stripe(look.alternating_rows_strength);
     theme::set_text_size(look.text_size);
     theme::set_scale(look.ui_scale);
     theme::set_sidebar_base(look.sidebar_width);

@@ -1,338 +1,317 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Logo d'Arke"></p>
+<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke logo"></p>
 
 <h1 align="center">Arke</h1>
 
-<p align="center"><b>Un explorateur de fichiers pour Windows qui ne se fige jamais.</b><br>
-Rendu par GPU, écrit en Rust, un seul petit exe.</p>
+<p align="center"><b>A file explorer for Windows that never freezes.</b><br>
+GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center">
-  <a href="https://github.com/Koimsurai/Arke/releases"><img src="https://img.shields.io/github/v/release/Koimsurai/Arke?label=version&color=c2410c" alt="Dernière version"></a>
-  <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="Étoiles GitHub"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 et 11">
-  <a href="#préversion-pour-linux"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux (bêta)"></a>
+  <a href="https://github.com/Koimsurai/Arke/releases"><img src="https://img.shields.io/github/v/release/Koimsurai/Arke?label=version&color=c2410c" alt="Latest release"></a>
+  <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 and 11">
+  <a href="#linux-preview"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux beta"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/358399"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust&theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust" width="250" height="55" alt="Trendshift : dépôt Rust n° 1 du jour"></picture></a>
-  <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar, Windows : n° 1 des progressions de la semaine"></picture></a>
+  <a href="https://trendshift.io/repositories/358399"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust&theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust" width="250" height="55" alt="Trendshift: #1 Rust repository of the day"></picture></a>
+  <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar, Windows: #1 riser of the week"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <b>Français</b> · <a href="README.ko.md">한국어</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Arke affichant un dossier avec le volet d'aperçu et son menu contextuel">
+  <img src=".github/assets/hero.webp" alt="Arke showing a folder with the preview pane and its context menu">
 </picture>
 
 <div align="center">
 
-### Télécharger
+### Download
 
 | | x64 | ARM64 |
 | --- | --- | --- |
-| **Installateur** | [arke-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64-setup.exe) |
+| **Installer** | [arke-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64-setup.exe) |
 | **Portable** | [arke.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke.exe) | [arke-arm64.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64.exe) |
 
-Vous hésitez ? La plupart des PC sont en x64. Il faut Windows 10 version 1809, Windows Server 2019 ou une version ultérieure.
+Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Server 2019 or later.
 
-[Toutes les versions](https://github.com/Koimsurai/Arke/releases) · [Scoop](#installation) · [Préversion pour Linux](#préversion-pour-linux)
+[All releases](https://github.com/Koimsurai/Arke/releases) · [Scoop](#install) · [Linux preview](#linux-preview)
 
 </div>
 
 > [!IMPORTANT]
-> Arke n'est publié qu'ici, sur [GitHub Releases](https://github.com/Koimsurai/Arke/releases), et dans le [bucket Scoop](https://github.com/Koimsurai/scoop-bucket), avec un miroir sur [SourceForge](https://sourceforge.net/projects/arke/). Les autres sites de téléchargement ne sont pas gérés par moi et leurs fichiers ne correspondent pas aux versions officielles ; `arke-explorer.com` et `github.com/arke-file-explorer` [diffusent des logiciels malveillants](https://github.com/Koimsurai/Arke/issues/1034). Chaque version est accompagnée de sommes de contrôle SHA-256 pour vérifier, et Arke ne demande jamais les droits d'administrateur au premier lancement.
+> Arke is published only here on [GitHub Releases](https://github.com/Koimsurai/Arke/releases) and through the [Scoop bucket](https://github.com/Koimsurai/scoop-bucket), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/Koimsurai/Arke/issues/1034). Every release lists SHA-256 checksums to check against, and Arke never asks for administrator rights when it first starts.
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>22 s</h3>pour copier 20 000 petits fichiers<br><sub>Explorateur de fichiers : 3½ min</sub></td>
-    <td align="center" width="25%"><h3>0,2 s</h3>un dossier de 20 000 fichiers vers la Corbeille<br><sub>Explorateur de fichiers : 22 s</sub></td>
-    <td align="center" width="25%"><h3>3 s</h3>pour trouver un fichier n'importe où sur C:<br><sub>Explorateur de fichiers : rien après 90 s</sub></td>
-    <td align="center" width="25%"><h3>0</h3>télémétrie, compte<br>ou publicité<br><sub>gratuit et open source</sub></td>
+    <td align="center" width="25%"><h3>22 s</h3>to copy 20,000 small files<br><sub>File Explorer: 3½ min</sub></td>
+    <td align="center" width="25%"><h3>0.2 s</h3>a folder of 20,000 files to the Recycle Bin<br><sub>File Explorer: 22 s</sub></td>
+    <td align="center" width="25%"><h3>3 s</h3>to find a file anywhere on C:<br><sub>File Explorer: nothing after 90 s</sub></td>
+    <td align="center" width="25%"><h3>0</h3>telemetry, accounts<br>or ads<br><sub>free and open source</sub></td>
   </tr>
 </table>
 
-## Pourquoi Arke
+## Why Arke
 
-- **Il reste réactif.** L'affichage des listes, le tri, les miniatures, la recherche et les opérations
-  sur les fichiers s'exécutent tous hors du thread de l'interface. Un partage réseau hors ligne ou un
-  dossier de 100 000 fichiers ne vous empêche ni de faire défiler, ni de saisir du texte, ni de changer
-  d'onglet.
-- **Il est rapide avec les fichiers aussi.** Les copies traitent plusieurs fichiers à la fois, et un
-  dossier entier part dans la Corbeille en une seule étape, quel que soit le nombre de fichiers.
-- **Il trouve tout, instantanément.** Arke tient à jour un index des noms de fichiers de vos lecteurs
-  locaux, à jour dès que vous l'ouvrez.
-- **Il est conçu pour travailler dans de nombreux dossiers à la fois.** Des onglets dans une barre
-  latérale verticale, des espaces de travail, et deux volets qui naviguent de façon synchronisée ou
-  comparent leur contenu.
-- **Il respecte votre système.** Rien ne change dans Windows tant que vous ne le demandez pas
-  ([ce qui peut changer et comment l'annuler](docs/system-changes.md), en anglais). Les extensions de
-  shell d'autres programmes s'exécutent dans un processus séparé : une extension défectueuse ne peut
-  donc pas faire tomber Arke.
+- **It stays responsive.** Listing, sorting, thumbnails, search and file operations all run off the UI
+  thread. An offline network share or a folder with 100,000 files doesn't stop you from scrolling,
+  typing or switching tabs.
+- **It's quick with files too.** Copies run several files at once, and a whole folder goes to the
+  Recycle Bin in one step, however many files it holds.
+- **It finds anything, instantly.** Arke keeps a file name index of your local drives, current the
+  moment you open it.
+- **It's built for many folders at once.** Tabs in a vertical sidebar, workspaces, and two panes that
+  browse in sync or compare their contents.
+- **It's safe with your system.** Nothing in Windows changes unless you ask for it ([what can change,
+  and how it is undone](docs/system-changes.md)). Shell extensions from other programs run in a
+  separate process, so a buggy one can't take Arke down.
 
-Si Arke vous est utile, une ⭐ sur GitHub aide d'autres personnes à le trouver.
+If Arke is useful to you, a ⭐ on GitHub helps other people find it.
 
-## Fonctionnalités
+## Features
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="Le bouton Supprimer de la barre d'outils est glissé dans la corbeille de l'éditeur de disposition"></picture><br><b>Éditeur de disposition</b><br>Faites glisser les boutons de la barre d'outils et les sections de la barre latérale directement dans la fenêtre, et masquez ce que vous n'utilisez pas.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="Défilement dans l'affichage Photos, avec les mois et les années à côté"></picture><br><b>Affichage Photos</b><br>Les images gardent leur propre format, aucune n'est recadrée, avec les mois et les années à côté.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="Dragging the Delete button from the toolbar into the layout editor's bin"></picture><br><b>Layout editor</b><br>Drag the toolbar's buttons and the sidebar's sections right on the window, and hide what you don't use.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="Scrolling through the Photos view, the months and years beside it"></picture><br><b>Photos view</b><br>Pictures at their own shapes, none cropped, with the months and years beside them.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="Un onglet divisé en deux volets, détails à gauche et icônes à droite"></picture><br><b>Affichage divisé</b><br>Deux volets dans un onglet qui naviguent de façon synchronisée ou comparent leur contenu.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="L'aperçu rapide affichant un fichier Markdown"></picture><br><b>Aperçu rapide</b><br>La barre d'espace affiche un aperçu des images, des fichiers raw d'appareils photo, des PDF, des fichiers Office, du Markdown, du code, des archives, des vidéos et de l'audio.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="A tab split into two panes, details on the left and icons on the right"></picture><br><b>Split view</b><br>Two panes in a tab that browse in sync or compare their contents.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="Quick Look showing a Markdown file"></picture><br><b>Quick Look</b><br>Space previews images, camera raw files, PDF, Office, Markdown, code, archives, videos and audio.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Le menu contextuel d'Arke"></picture><br><b>Un menu contextuel rapide</b><br>Celui d'Arke, avec le menu Windows complet à un clic.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="Paramètres du thème et de la couleur d'accentuation, clair et sombre"></picture><br><b>Vos couleurs</b><br>Thèmes clair, sombre et gris foncé, couleurs d'accentuation, et une teinte ou une image d'arrière-plan.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Arke's context menu"></picture><br><b>A fast context menu</b><br>Arke's own, with the full Windows menu one click away.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="Theme and accent color settings, light and dark"></picture><br><b>Your colors</b><br>Light, dark and dark gray themes, accent colors, and a background tint or image.</td>
   </tr>
 </table>
 
-- **Recherche** : pendant la saisie, dans un dossier ou sur tout l'ordinateur, avec des filtres de
-  type, de taille et de date, et aussi dans les fichiers ([syntaxe de recherche](docs/search.md), en
-  anglais).
-- **Affichages** : Détails, Liste, icônes, colonnes et Photos. Chaque dossier retient son affichage, son
-  tri, ses groupes et ses colonnes.
-- **Fichiers** : des opérations que vous pouvez suspendre une par une, annuler et rétablir, le renommage
-  par lots, et une étagère pour rassembler des fichiers.
-- **Emplacements** : des partages réseau qui échouent vite quand ils sont hors ligne et reçoivent
-  beaucoup de petits fichiers à la fois, l'état de
-  OneDrive, les téléphones, SFTP et WebDAV (expérimental), et les archives zip, 7z, tar et RAR.
-- **Windows** : ouvre si vous le voulez les dossiers à la place de l'Explorateur de fichiers, et les
-  scripts et lanceurs peuvent dialoguer avec Arke ([intégration](docs/integration.md), en anglais).
-- **Clavier et lecteurs d'écran** : tout est accessible au clavier, chaque raccourci peut être modifié
-  ([guide du clavier](docs/keyboard.md), en anglais), et Arke fonctionne avec les lecteurs d'écran
-  (vérifié avec NVDA).
+- **Search**: as you type, in a folder or the whole computer, with filters for type, size and date, and
+  inside files ([search syntax](docs/search.md)).
+- **Views**: Details, List, icons, columns and Photos. Each folder remembers its view, sorting, grouping
+  and columns.
+- **Files**: jobs you can pause one by one, undo and redo, batch rename, and a shelf for collecting
+  files.
+- **Places**: network shares that fail fast when offline and take many small files at once, OneDrive
+  status, phones, SFTP, WebDAV and FTP (experimental), and zip, 7z, tar and RAR archives.
+- **Windows**: optionally opens folders instead of File Explorer, and scripts and launchers can talk to
+  it ([integration](docs/integration.md)).
+- **Keyboard and screen readers**: everything can be reached from the keyboard, every shortcut can be
+  changed ([keyboard guide](docs/keyboard.md)), and it works with screen readers (checked with NVDA).
 
-[Toutes les fonctionnalités](docs/features.md) (en anglais) · [Journal des modifications](CHANGELOG.md)
+[All features](docs/features.md) · [Questions and known limitations](docs/faq.md) · [All documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
-## Performances
+## Performance
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Arke sur un dossier de 100 000 fichiers : défilement, inversion du tri et ouverture de la recherche pendant que la liste se charge, puis signalement d'un serveur hors ligne pendant que la navigation continue (temps réel)"></p>
+<p align="center"><img src=".github/assets/responsive.gif" alt="Arke on a folder of 100,000 files: scrolling, reversing the sort and opening search while it lists them, then reporting an offline server while browsing goes on (real time)"></p>
 
-Côte à côte sur le même PC et avec les mêmes fichiers, chaque mesure démarrant à l'appui sur la touche
-(les chronomètres affichent des secondes réelles) :
+Side by side on the same PC and the same files, each timed from the key press (the timers show real
+seconds):
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copie d'un dossier de 20 011 fichiers (154 Mo) vers un autre dossier : Arke en 22,2 s, l'Explorateur de fichiers en 208,1 s (vitesse 8× ; les chronomètres affichent des secondes réelles)"><br><sub>Copie de 20 011 fichiers (154 Mo) vers un autre dossier · vitesse 8×</sub></p>
+<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copying a folder of 20,011 files (154 MB) into another folder: Arke in 22.2 s, File Explorer in 208.1 s (8× speed; the timers show real seconds)"><br><sub>Copying 20,011 files (154 MB) into another folder · 8× speed</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="Envoi d'un dossier de 20 011 fichiers dans la Corbeille : Arke en 0,2 s, l'Explorateur de fichiers en 22,0 s (vitesse 2× ; les chronomètres affichent des secondes réelles)"><br><sub>Envoi de ce dossier dans la Corbeille · vitesse 2×</sub></p>
+<p align="center"><img src=".github/assets/delete-compare.gif" alt="Sending a folder of 20,011 files to the Recycle Bin: Arke in 0.2 s, File Explorer in 22.0 s (2× speed; the timers show real seconds)"><br><sub>Sending that folder to the Recycle Bin · 2× speed</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="Recherche de mintty.exe sur tout C:, en dehors des dossiers indexés par la Recherche Windows : Arke le trouve en 3,4 s, l'Explorateur de fichiers n'a aucun résultat après 90 s (vitesse 6× ; les chronomètres affichent des secondes réelles)"><br><sub>Trouver un fichier n'importe où sur C: · vitesse 6×</sub></p>
+<p align="center"><img src=".github/assets/search-compare.gif" alt="Searching all of C: for mintty.exe, outside the folders Windows Search indexes: Arke finds it in 3.4 s, File Explorer has no result after 90 s (6× speed; the timers show real seconds)"><br><sub>Finding one file anywhere on C: · 6× speed</sub></p>
 
-| | Arke 0.14 | Pour comparaison |
+| | Arke 0.14 | For comparison |
 | --- | --- | --- |
-| Copier 20 011 fichiers (154 Mo) vers un autre dossier | 22,2 s | Explorateur de fichiers : 208,1 s |
-| Envoyer un dossier de 20 011 fichiers dans la Corbeille | 0,2 s | Explorateur de fichiers : 22,0 s |
-| Supprimer définitivement un dossier de 20 011 fichiers (Shift+Delete) | 9,1 s | Explorateur de fichiers : 35,3 s |
-| Déplacer 20 000 fichiers vers un autre dossier du même lecteur | 33,6 s | Explorateur de fichiers : 82,1 s |
-| Extraire 10 019 fichiers d'un ZIP | 7,7 s | Explorateur de fichiers : 120,2 s |
-| Copier 2 050 petits fichiers vers un partage réseau‡ | 21,8 s | Explorateur de fichiers : 85,5 s |
-| Copier un journal texte de 1 Go vers un partage réseau‡ | 15,8 s | Explorateur de fichiers : 46,0 s |
-| Trouver un fichier n'importe où sur C:\* | 3,4 s | Explorateur de fichiers : aucun résultat après 90 s |
-| Ouvrir un dossier de 1 000 000 fichiers† | 2,5 s, 319 Mo | File Pilot 0.8.5 : 3,1 s, 667 Mo · Explorateur de fichiers : 5,7 s |
-| Indexer un lecteur ReFS (1,3 million d'éléments) à partir de zéro | 10,2 s | Everything 1.4.1 : 118 s |
+| Copy 20,011 files (154 MB) into another folder | 22.2 s | File Explorer: 208.1 s |
+| Send a folder of 20,011 files to the Recycle Bin | 0.2 s | File Explorer: 22.0 s |
+| Delete a folder of 20,011 files permanently (Shift+Delete) | 9.1 s | File Explorer: 35.3 s |
+| Move 20,000 files into another folder on the same drive | 33.6 s | File Explorer: 82.1 s |
+| Extract 10,019 files from a ZIP | 7.7 s | File Explorer: 120.2 s |
+| Copy 2,050 small files to a network share‡ | 21.8 s | File Explorer: 85.5 s |
+| Copy a 1 GB text log to a network share‡ | 15.8 s | File Explorer: 46.0 s |
+| Find one file anywhere on C:\* | 3.4 s | File Explorer: no result after 90 s |
+| Open a folder with 1,000,000 files† | 2.5 s, 319 MB | File Pilot 0.8.5: 3.1 s, 667 MB · File Explorer: 5.7 s |
+| Index a ReFS drive (1.3 million items) from scratch | 10.2 s | Everything 1.4.1: 118 s |
 
-Le tout sur un seul PC doté d'un antivirus géré par l'entreprise, qui ralentit tous les programmes. Avec
-Microsoft Defender seul, les écarts sont plus faibles : [chiffres d'un autre PC](docs/benchmarks.md#with-microsoft-defender-alone) (en anglais).<br>
-\* En dehors des dossiers indexés par la Recherche Windows ; dans ceux-ci, l'Explorateur de fichiers
-est bien plus rapide.<br>
-† La fenêtre d'Arke mettait de 2 à 4 s à apparaître à chaque démarrage, le temps que l'antivirus la
-vérifie. De l'apparition de la fenêtre à la liste complète : Arke 0,3 s, File Pilot 2,7 s,
-Explorateur de fichiers 5,3 s.<br>
-‡ Un partage Windows sur un ordinateur portable en Wi-Fi (environ 20 Mo/s). Arke copie plusieurs
-fichiers à la fois et demande la compression SMB, qui aide surtout pour le texte ; les fichiers déjà
-compressés y gagnent moins.<br>
-[Comment cela a été mesuré](docs/benchmarks.md) (en anglais)
+All on one PC with company-managed antivirus, which slows every program down. With Microsoft Defender
+alone the gaps are smaller: [numbers from another PC](docs/benchmarks.md#with-microsoft-defender-alone).<br>
+\* Outside the folders Windows Search indexes; inside them, File Explorer is much faster.<br>
+† Arke's window took 2 to 4 s to appear at each start while the antivirus checked it. From the
+window appearing to the full list: Arke 0.3 s, File Pilot 2.7 s, File Explorer 5.3 s.<br>
+‡ A Windows share on a laptop over Wi-Fi (about 20 MB/s). Arke copies several files at once and asks
+for SMB compression, which helps text most; already compressed files gain less.<br>
+[How this was measured](docs/benchmarks.md)
 
-## Installation
+## Install
 
-Les deux téléchargements sont le même Arke, avec les mêmes fonctionnalités et mises à jour :
+Both downloads are the same Arke, with the same features and updates:
 
-- **Installateur** : ajoute Arke au menu Démarrer et à Paramètres › Applications, pour votre compte
-  sans approbation d'administrateur, ou pour tous les utilisateurs.
-- **Portable** : un seul exe qui s'exécute depuis n'importe quel dossier. Paramètres › À propos et
-  mises à jour › **Supprimer Arke de ce PC** le supprime.
+- **Installer**: adds Arke to the Start menu and to Settings › Apps, for your account without
+  administrator approval, or for all users.
+- **Portable**: a single exe that runs from any folder. Settings › About and updates › **Remove Arke
+  from this PC** removes it.
 
-Avec [Scoop](https://scoop.sh), qui le tient ensuite à jour :
+With [Scoop](https://scoop.sh), which then keeps it up to date:
 
 ```bash
 scoop bucket add arke https://github.com/Koimsurai/scoop-bucket
 scoop install arke/arke
 ```
 
-Arke consulte GitHub environ une fois par heure pour savoir s'il existe une nouvelle version et
-n'installe que des fichiers signés avec sa propre clé. Les exe n'ont pas de signature de code pour
-Windows : SmartScreen peut donc demander une confirmation la première fois.
+Arke checks GitHub for a new version about once an hour and installs only files signed with its own
+key. The exes aren't code-signed for Windows, so SmartScreen may ask for confirmation the first time.
 
-### Préversion pour Linux
+### Linux preview
 
-Arke fonctionne aussi sous Linux, pour l'instant comme préversion publiée avec les versions candidates
-(RC) : X11 et Wayland, x86_64 et ARM64. Cette commande l'installe dans votre dossier personnel, sans
-root :
+Arke runs on Linux too, as a preview that comes with the release candidates for now: X11 and Wayland,
+x86_64 and ARM64. This installs it in your home folder, without root:
 
 ```bash
 curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
 ```
 
-[Paquets, distributions et ce qui fonctionne déjà](https://github.com/Koimsurai/Arke/issues/65) (en
-anglais)
+[Packages, distributions and what works so far](https://github.com/Koimsurai/Arke/issues/65)
 
 ## FAQ
 
 <details>
-<summary><b>L'AGPL me concerne-t-elle si je l'utilise simplement, à la maison ou au travail ?</b></summary>
+<summary><b>Does AGPL affect me if I just use it, at home or at work?</b></summary>
 
-Non. La licence n'ajoute des obligations que si vous distribuez un Arke modifié (ou le proposez via un
-réseau) ; l'utiliser, y compris dans une entreprise, n'en entraîne aucune.
-
-</details>
-
-<details>
-<summary><b>Qu'est-ce que cela change sur mon système, et comment le supprimer ?</b></summary>
-
-Rien, sauf si vous le demandez. Le programme d'installation, le service de recherche optionnel et le
-paramètre facultatif « Ouvrir les dossiers dans Arke » écrivent dans le registre, et chacun est annulé
-quand vous le supprimez ou le désactivez.
-[What Arke changes on your system](docs/system-changes.md) (en anglais) liste chaque clé et chaque
-fichier. Paramètres › À propos et mises à jour › **Supprimer Arke de ce PC** supprime tout.
+No. The license only adds obligations when you distribute a modified Arke (or offer it over a
+network); using it, including inside a company, carries none.
 
 </details>
 
 <details>
-<summary><b>Pourquoi SmartScreen ou mon antivirus m'avertit-il ?</b></summary>
+<summary><b>What does it change on my system, and how do I remove it?</b></summary>
 
-Les exe n'ont pas de signature de code, et un nouvel exe non signé n'a aucune réputation auprès de
-SmartScreen. Chaque version est accompagnée de sommes de contrôle SHA-256 et d'une analyse VirusTotal,
-`gh attestation verify arke-<version>.exe -R Koimsurai/Arke` confirme qu'un exe a été compilé par le
-workflow de publication de ce dépôt, et vous pouvez aussi le compiler vous-même depuis les sources.
-
-Certains antivirus bloquent chaque nouvelle version jusqu'à ce que vous l'autorisiez. S'il bloque la
-nouvelle version après une mise à jour, Arke remet en place la version que vous aviez et vous le
-signale ; autorisez `arke.exe` et relancez la mise à jour.
+Nothing unless you ask. The installer, the optional search service and the optional "Open folders in
+Arke" setting write to the registry, and each is undone when you remove it or turn it off.
+[What Arke changes on your system](docs/system-changes.md) lists every key and file. Settings › About
+and updates › **Remove Arke from this PC** removes it all.
 
 </details>
 
 <details>
-<summary><b>Y aura-t-il une version pour Linux ou macOS ?</b></summary>
+<summary><b>Why does SmartScreen or my antivirus warn about it?</b></summary>
 
-Pour Linux, il existe une [préversion](#préversion-pour-linux). macOS viendra plus tard : une première
-étude montre qu'Arke peut y fonctionner, mais il n'y a pas encore de date
-([où en est le projet](https://github.com/Koimsurai/Arke/discussions/1314)).
+The exes aren't code-signed, and a new unsigned exe has no reputation with SmartScreen. Each release
+comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify arke-<version>.exe -R
+Koimsurai/Arke` confirms that an exe was built by this repository's release workflow, and you can
+build it from source yourself.
+
+Some antivirus software blocks each new version until you allow it. If it stops the new version after
+an update, Arke puts the version you had back and says so; allow `arke.exe` and update again.
 
 </details>
 
-## Ce qu'Arke ne fera pas
+<details>
+<summary><b>Will there be a Linux or macOS version?</b></summary>
 
-Ces demandes reviennent souvent et sont tranchées ; [les raisons et ce qu'il faut utiliser à la
-place](docs/what-arke-wont-do.md) (en anglais).
+Linux is in [preview](#linux-preview). macOS comes later: a first round of research shows Arke can run
+there, but there is no date yet ([where it stands](https://github.com/Koimsurai/Arke/discussions/1314)).
 
-- **Des plugins qui s'exécutent dans Arke.** Les autres programmes travaillent avec lui via l'
-  [API d'intégration](docs/integration.md).
-- **Injecter par défaut du code dans d'autres programmes.** Remplacer leurs boîtes de dialogue Ouvrir et
-  Enregistrer l'exigerait ; [où en est le sujet](https://github.com/Koimsurai/Arke/discussions/1288).
-- **S'exécuter seul en tant qu'administrateur.** Seule l'opération qui en a besoin le demande.
-- **Une prise en charge spéciale pour un seul programme.**
-- **Le menu contextuel de Windows** à la place de celui d'Arke. Les éléments des autres programmes sont
-  aussi dans le menu d'Arke, tous au premier niveau si vous le souhaitez.
-- **Un accès réseau que vous n'avez pas demandé**, ou de la télémétrie.
-- **Un navigateur web** dans Arke.
-- **Un paramètre pour chaque préférence**, ou **tout ce qui ralentit Arke**.
-- **Les pull requests**, jusque vers la 1.0.
+</details>
 
-## Retours
+## What Arke won't do
 
-**Paramètres › À propos et mises à jour › Signaler un problème** renseigne un ticket avec vos
-versions, les principaux paramètres et les dernières lignes du journal, sans vos noms de compte,
-d'ordinateur, de serveur et de fichiers. Il indique aussi comment Arke est installé (noms de
-dossiers masqués) et sa mémoire, les antivirus que liste Sécurité Windows et s'ils sont actifs, les
-filtres antivirus du système de fichiers, et pour chaque lecteur son type, son système de fichiers,
-Dev Drive, le verrouillage BitLocker et l'espace libre (noms de volume masqués). Vous voyez le texte
-exact avant tout envoi. Si Arke ne démarre pas, le journal se trouve dans
-`%LOCALAPPDATA%\Arke\arke.log` (sous Linux, `~/.local/state/arke/arke.log`). Les idées et les corrections de formulation sont aussi les bienvenues
-sous forme de [tickets](https://github.com/Koimsurai/Arke/issues).
+These come up often and are settled; [the reasons and what to use instead](docs/what-arke-wont-do.md).
 
-## Soutenir Arke
+- **Plugins that run inside Arke.** Other programs work with it through the
+  [integration API](docs/integration.md).
+- **Put code into other programs by default.** Replacing their Open and Save dialogs would need it;
+  [where that stands](https://github.com/Koimsurai/Arke/discussions/1288).
+- **Run as administrator on its own.** Only the operation that needs it asks.
+- **Special support for a single program.**
+- **Windows' own context menu** in place of Arke's. Other programs' items are in Arke's menu too, all in
+  the first level if you like.
+- **Network access you didn't ask for**, or telemetry.
+- **A web browser** inside Arke.
+- **A setting for every preference**, or **anything that makes Arke slower**.
+- **Pull requests**, until around 1.0.
 
-Arke est gratuit et open source, sans version payante, et toutes les fonctionnalités sont pour tout le
-monde. Pour dire merci, vous pouvez passer par [Ko-fi](https://ko-fi.com/koimsurai) ou par
-[爱发电 (Afdian)](https://afdian.com/a/koimsurai), qui accepte WeChat Pay et Alipay. L'argent sert uniquement aux outils d'IA utilisés pour développer Arke et aux
-machines de test. Il ne débloque rien, et ne rien donner ne pose aucun problème.
+## Feedback
 
-## Compiler depuis les sources
+**Settings › About and updates › Report a problem** fills in an issue with your versions, the main
+settings and the latest log lines, with your account, computer, server and file names taken out. On
+Windows it also says how Arke is installed (folder names hidden) and its memory use, the antivirus
+products Windows Security lists and whether they are on, the antivirus file system filters, and each
+drive's type, file system, Dev Drive, BitLocker lock and free space (labels hidden). You see the exact
+text before anything is sent. If Arke won't start, the log is `%LOCALAPPDATA%\Arke\arke.log` (on
+Linux, `~/.local/state/arke/arke.log`). Ideas and wording corrections are welcome as
+[issues](https://github.com/Koimsurai/Arke/issues) too.
 
-Il vous faut Windows 10 ou 11, les outils de build MSVC et rustup.
+## Supporting Arke
+
+Arke is free and open source, with no paid version, and every feature is for everyone. If you'd like to
+say thanks, you can on [Ko-fi](https://ko-fi.com/koimsurai) or, with WeChat Pay or Alipay, on
+[爱发电 (Afdian)](https://afdian.com/a/koimsurai).
+The money goes only to the AI tools Arke is built with and to machines to test it on. It unlocks nothing,
+and not supporting is completely fine.
+
+## Building from source
+
+You need Windows 10 or 11, the MSVC build tools and rustup.
 
 ```bash
 cargo arke                     # run
 cargo nextest run --workspace  # tests
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) décrit les conventions et le processus de publication,
-[docs/architecture.md](docs/architecture.md) l'organisation du code (tous deux en anglais).
+[CONTRIBUTING.md](CONTRIBUTING.md) has the conventions and the release process,
+[docs/architecture.md](docs/architecture.md) how the code is laid out.
 
-## Politique de signature du code
+## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/) (signature de code gratuite fournie par SignPath.io,
-certificat délivré par la SignPath Foundation). Commits, relecture et approbation :
-[Koimsurai](https://github.com/Koimsurai). Seuls les exe compilés par le workflow de publication de ce
-dépôt sur GitHub Actions à partir d'un commit étiqueté sont signés, et chaque version est approuvée à
-la main avant d'être signée.
+[SignPath Foundation](https://signpath.org/). Committers, reviewers and approvers:
+[Koimsurai](https://github.com/Koimsurai). Only exes built by this repository's release workflow on
+GitHub Actions from a tagged commit are signed, and each release is approved by hand before it is
+signed.
 
-## Confidentialité
+## Privacy
 
-Arke ne collecte ni n'envoie aucune donnée vous concernant ou concernant vos fichiers. Il ne se
-connecte à Internet que pour consulter GitHub à la recherche d'une nouvelle version (désactivable),
-pour en télécharger une, et pour atteindre les emplacements réseau que vous ouvrez vous-même
-([détails](docs/system-changes.md#network-access), en anglais).
+Arke doesn't collect or send any data about you or your files. It goes online only to check GitHub for
+a new version (can be turned off), to download one, and to reach the network locations you open
+yourself ([details](docs/system-changes.md#network-access)).
 
-## Remerciements
+## Acknowledgements
 
-Arke est construit sur [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), le
-framework d'interface de l'éditeur Zed. La syntaxe de recherche suit
-[Everything](https://www.voidtools.com/), l'apparence doit beaucoup à l'application
-[Files](https://files.community/), et la barre latérale d'onglets est un clin d'œil au navigateur Arc.
-Merci à la communauté [LINUX DO](https://linux.do).
+Arke is built on [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), the UI framework
+of the Zed editor. The search syntax follows [Everything](https://www.voidtools.com/), the look owes a
+lot to the [Files](https://files.community/) app, and the tab sidebar is a nod to the Arc browser.
+Thanks to the [LINUX DO](https://linux.do) community.
 
-Arke a été l'application recommandée de [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013)
-et a été présenté par [IT-Connect](https://www.it-connect.fr/arke-alternative-explorateur-fichiers-windows/),
-[Thurrott](https://www.thurrott.com/windows/windows-11/344630/tip-get-this-free-rust-based-file-explorer-replacement)
-(en anglais), [Neowin](https://www.neowin.net/news/all-new-windows-11-file-explorer-shows-insane-speed-feats-vs-official-microsoft-app/)
-(en anglais), [Wccftech](https://wccftech.com/this-free-rust-based-windows-11-file-explorer-alternative-sends-20000-files-to-the-recycle-bin-in-just-0-2-seconds-over-200x-faster-than-microsofts-own/)
-(en anglais), [WinFuture](https://winfuture.de/news,163197.html) (en allemand),
-[Mado no Mori](https://forest.watch.impress.co.jp/docs/review/2163895.html) (en japonais) et la
-[lettre technique hebdomadaire n° 420 de Ruan Yifeng](https://www.ruanyifeng.com/blog/2026/11/weekly-issue-420.html)
-(en chinois). Il figure dans [awesome-rust](https://github.com/rust-unofficial/awesome-rust),
-[awesome-gpui](https://github.com/zed-industries/awesome-gpui) et sur
+Arke was the app pick of [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013) and has
+been covered by [Thurrott](https://www.thurrott.com/windows/windows-11/344630/tip-get-this-free-rust-based-file-explorer-replacement),
+[Neowin](https://www.neowin.net/news/all-new-windows-11-file-explorer-shows-insane-speed-feats-vs-official-microsoft-app/),
+[Wccftech](https://wccftech.com/this-free-rust-based-windows-11-file-explorer-alternative-sends-20000-files-to-the-recycle-bin-in-just-0-2-seconds-over-200x-faster-than-microsofts-own/),
+[Mado no Mori](https://forest.watch.impress.co.jp/docs/review/2163895.html) (Japanese),
+[WinFuture](https://winfuture.de/news,163197.html) (German),
+[IT-Connect](https://www.it-connect.fr/arke-alternative-explorateur-fichiers-windows/) (French) and
+[Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.com/blog/2026/11/weekly-issue-420.html) (Chinese).
+It is listed in [awesome-rust](https://github.com/rust-unofficial/awesome-rust),
+[awesome-gpui](https://github.com/zed-industries/awesome-gpui) and on
 [AlternativeTo](https://alternativeto.net/software/arke/about/).
 
-## Le nom
+## The name
 
-Dans la mythologie grecque, Arke est la sœur jumelle d'Iris, déesse de l'arc-en-ciel et messagère des
-dieux. Au départ, je voulais l'appeler Iris : rapide, belle, et toujours en train de porter quelque chose
-d'un endroit à un autre. Mais Iris, tout le monde la connaît déjà. Arke avait elle aussi des ailes
-chatoyantes, jusqu'à ce qu'elle rejoigne le camp des Titans et que Zeus les lui retire. On dit parfois
-qu'elle est le second arc-en-ciel, plus pâle, à côté de celui de sa sœur : cherchez-la la prochaine fois
-que vous en verrez un double. Le nom est aussi un clin d'œil au navigateur Arc.
+Arke (AR-kee) is the twin sister of Iris, the Greek goddess of the rainbow and messenger of the gods.
+I first wanted to call it Iris: fast, beautiful, and always carrying things from one place to another.
+But everyone already knows Iris. Arke had shimmering wings too, until she sided with the Titans and
+Zeus took them away. Some say she is the second, fainter rainbow beside her sister's, so look for her
+next time you see a double one. The name is also a nod to the Arc browser.
 
-## Évolution des étoiles
+## Star history
 
 <a href="https://www.star-history.com/#Koimsurai/Arke&Date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Koimsurai/Arke&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=Koimsurai/Arke&type=Date" alt="Étoiles GitHub d'Arke au fil du temps">
+    <img src="https://api.star-history.com/svg?repos=Koimsurai/Arke&type=Date" alt="Arke's GitHub stars over time">
   </picture>
 </a>
 
-## Licence
+## License
 
-[AGPL-3.0](LICENSE). Les mentions relatives aux tiers sont dans
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), les textes des licences des dépendances dans
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+[AGPL-3.0](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the
+dependencies' license texts in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-Vous pouvez forker et modifier Arke. Si vous publiez une version modifiée, conservez la mention de
-copyright, indiquez qu'elle est modifiée et donnez-lui un nom et un logo qui lui sont propres : voir
-[NOTICE](NOTICE) et [TRADEMARK.md](TRADEMARK.md).
+You can fork and change Arke. If you publish a modified version, keep the copyright notice, say that
+it is modified, and give it its own name and logo: see [NOTICE](NOTICE) and
+[TRADEMARK.md](TRADEMARK.md).
 
 Copyright © 2026 Koimsurai ([NOTICE](NOTICE))

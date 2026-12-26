@@ -19,7 +19,7 @@ use rust_i18n::t;
 use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
-    own_commands, reset, search, search_page, shortcuts, sorting, startup, tabs_sidebar,
+    own_commands, reset, search, search_page, shortcuts, sorting, startup, tabs_sidebar, unique,
 };
 use crate::assets::Icon;
 use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
@@ -148,6 +148,7 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
+    Unique,
     AboutHead,
     AboutRows,
     AboutAdvanced,
@@ -326,6 +327,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Programs,
         PageId::Integration,
         Some("settings.group_programs"),
+    ),
+    GroupDef::boxed(
+        GroupId::Unique,
+        PageId::Integration,
+        Some("settings.group_unique"),
     ),
     GroupDef::bare(GroupId::AboutHead, PageId::About),
     GroupDef::boxed(GroupId::AboutRows, PageId::About, None),
@@ -813,6 +819,31 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(folder_sizes)),
     Row::new(
+        (P::Browsing, G::Shown, 72),
+        "excluded-folders",
+        "settings.excluded_folders",
+        files::excluded_folders,
+    )
+    .words(&["hide", "ignore", "skip", "exclude"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Browsing, G::Shown, 75),
+        "alternating-rows",
+        "settings.alternating_rows",
+        files::alternating_rows,
+    )
+    .words(&["zebra", "stripes", "background"])
+    .holds(on_off!(alternating_rows)),
+    Row::new(
+        (P::Browsing, G::Shown, 76),
+        "alternating-rows-strength",
+        "settings.unique_stripe",
+        unique::stripe_strength,
+    )
+    .sub()
+    .words(&["zebra", "stripes", "contrast", "strength"])
+    .holds(plain!(alternating_rows_strength, unique::stripe_words)),
+    Row::new(
         (P::Browsing, G::Clicking, 10),
         "single-click",
         "settings.single_click",
@@ -1167,6 +1198,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["this pc", "tree"])
     .holds(on_off!(sidebar_follow)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 30),
+        "sidebar-drive-space",
+        "settings.sidebar_drive_space",
+        tabs_sidebar::sidebar_drive_space,
+    )
+    .words(&["drives", "free space", "usage bar"])
+    .holds(on_off!(sidebar_drive_space)),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(
@@ -1495,6 +1534,61 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
+    // Integration › 独有改动: the controls this fork adds.
+    Row::new(
+        (P::Integration, G::Unique, 10),
+        "unique-stripe",
+        "settings.unique_stripe",
+        unique::stripe_strength,
+    )
+    .words(&["zebra", "stripes", "contrast", "strength"])
+    .holds(plain!(alternating_rows_strength, unique::stripe_words)),
+    Row::new(
+        (P::Integration, G::Unique, 20),
+        "unique-hover-preview",
+        "settings.unique_hover_preview",
+        unique::hover_preview,
+    )
+    .words(&["hover", "preview", "pane"])
+    .holds(on_off!(hover_preview)),
+    Row::new(
+        (P::Integration, G::Unique, 30),
+        "unique-folder-preview",
+        "settings.unique_folder_preview",
+        unique::folder_preview,
+    )
+    .words(&["folder", "preview", "double click", "ctrl"])
+    .holds(on_off!(folder_preview_enabled)),
+    Row::new(
+        (P::Integration, G::Unique, 40),
+        "unique-folder-open-mode",
+        "settings.unique_folder_open_mode",
+        unique::folder_open_mode,
+    )
+    .sub()
+    .holds(plain!(folder_preview_single_click, |s| label_of(
+        &unique::open_mode_options(),
+        &s.folder_preview_single_click
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 50),
+        "unique-folder-original",
+        "settings.unique_folder_original",
+        unique::folder_original_modifier,
+    )
+    .sub()
+    .holds(plain!(folder_preview_original_modifier, |s| label_of(
+        &unique::original_modifier_options(),
+        &s.folder_preview_original_modifier.min(2)
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 60),
+        "unique-video-player",
+        "settings.unique_video_player",
+        unique::video_player,
+    )
+    .words(&["video", "mpv", "player", "space"])
+    .holds(plain!(video_player, |s| command_words(&s.video_player))),
     // About and updates.
     Row::new(
         (P::About, G::AboutHead, 10),
@@ -1555,8 +1649,7 @@ pub(super) static ROWS: &[Row] = &[
         "uninstall.title",
         about::uninstall,
     )
-    // A portable copy has nothing to uninstall: deleting its folder removes it (#345).
-    .when(|_| cfg!(windows) && !crate::paths::is_portable()),
+    .when(|_| cfg!(windows)),
 ];
 
 thread_local! {

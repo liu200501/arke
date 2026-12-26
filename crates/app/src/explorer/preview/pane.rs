@@ -1300,13 +1300,41 @@ impl PreviewPane {
                     Some(cx) => {
                         let dir = dir.to_path_buf();
                         let name = Arc::clone(&entry.name);
+                        let is_dir = entry.is_dir_like();
+                        let in_pane = zoom.is_none();
                         row.cursor_pointer()
                             .hover(|s| s.bg(theme::wash()))
-                            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                                cx.emit(PreviewEvent::EnterSelecting {
-                                    dir: dir.clone(),
-                                    name: Arc::clone(&name),
-                                });
+                            .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                                let s = &crate::settings::SettingsStore::global(cx)
+                                    .read(cx)
+                                    .settings;
+                                let old = if !in_pane || !s.folder_preview_enabled {
+                                    true
+                                } else {
+                                    match s.folder_preview_original_modifier.min(2) {
+                                        1 => e.modifiers().alt,
+                                        2 => e.modifiers().shift,
+                                        _ => e.modifiers().control,
+                                    }
+                                };
+                                if old {
+                                    cx.emit(PreviewEvent::EnterSelecting {
+                                        dir: dir.clone(),
+                                        name: Arc::clone(&name),
+                                    });
+                                } else if s.folder_preview_single_click && e.click_count() == 1 {
+                                    cx.emit(PreviewEvent::Open {
+                                        path: dir.join(&*name),
+                                        is_dir,
+                                        close_look: false,
+                                    });
+                                } else if !s.folder_preview_single_click && e.click_count() == 2 {
+                                    cx.emit(PreviewEvent::Open {
+                                        path: dir.join(&*name),
+                                        is_dir,
+                                        close_look: false,
+                                    });
+                                }
                             }))
                             .into_any_element()
                     }

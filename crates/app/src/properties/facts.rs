@@ -75,7 +75,7 @@ impl Properties {
     }
 
     /// The lines under the name: what it is, how big, and what is worth knowing at a glance.
-    pub(super) fn summary(&self) -> Vec<String> {
+    pub(super) fn summary(&self, show_space: bool) -> Vec<String> {
         let Some(loaded) = self.loaded.as_ref() else {
             return Vec::new();
         };
@@ -86,7 +86,7 @@ impl Properties {
             if !drive.file_system.is_empty() {
                 parts.push(drive.file_system.clone());
             }
-            if drive.total > 0 {
+            if show_space && drive.total > 0 {
                 parts.push(
                     t!(
                         "props.used_of",

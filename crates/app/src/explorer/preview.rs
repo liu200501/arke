@@ -448,7 +448,7 @@ impl Explorer {
 
     /// [`preview_target`](Self::preview_target); `follow_cursor` takes the cursor item even when
     /// it isn't selected (Quick Look).
-    fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
+    pub(super) fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
         if self.search.mode {
             // The hit under the cursor, while it is selected (or asked for).
             let ix = self.current_cursor()?;
@@ -461,6 +461,14 @@ impl Explorer {
         }
         let model = self.model.as_ref()?;
         let view = self.view()?;
+        // Hover preview: while the side preview pane is shown, the item under the pointer wins.
+        if !follow_cursor
+            && self.display.hover_preview
+            && let Some(ix) = self.hover_row
+            && let Some(entry) = view.get(ix)
+        {
+            return Some((model.path.join(&*entry.name), entry.clone()));
+        }
         let at_cursor = self.current_cursor().and_then(|ix| view.get(ix));
         let entry = match at_cursor {
             Some(entry) if follow_cursor || self.selection.contains(&entry.name) => entry,
@@ -784,12 +792,51 @@ impl Explorer {
     /// (`external.rs`). When neither works (exe gone, a pipe that isn't there and no fallback, a
     /// setting it can't read), Arke's Quick Look opens instead.
     pub(super) fn space_preview(&mut self, cx: &mut Context<Self>) {
-        let program = crate::external::Preview::parse(
-            &crate::settings::SettingsStore::global(cx)
-                .read(cx)
-                .settings
-                .external_preview,
-        );
+        let settings = crate::settings::SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .clone();
+        let target = self.item_target(true);
+        // Space on a folder opens it (unless Quick Look is already open).
+        if !self.quick_look.open
+            && let Some((path, entry)) = &target
+            && entry.is_dir_like()
+            && arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Folder
+        {
+            let path = path.clone();
+            self.navigate(path, arke_core::NavKind::New, cx);
+            return;
+        }
+        // A video goes to the chosen player (mpv by default) when one is set.
+        let is_video = target.as_ref().is_some_and(|(_, entry)| {
+            arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Video
+        });
+        let player_line = || -> Option<String> {
+            let player = settings.video_player.trim();
+            if player.is_empty() {
+                return None;
+            }
+            let exe = if let Some(at) = player.find("{file}") {
+                player[..at].trim().trim_matches('"')
+            } else {
+                player.trim_matches('"')
+            };
+            // A player that isn't on disk falls back to the built-in Quick Look.
+            if !std::path::Path::new(exe).is_file() {
+                return None;
+            }
+            Some(if player.contains("{file}") {
+                player.to_owned()
+            } else {
+                format!("\"{}\" {{file}}", player.trim_matches('"'))
+            })
+        };
+        let line = if is_video {
+            player_line().unwrap_or_else(|| settings.external_preview.clone())
+        } else {
+            settings.external_preview.clone()
+        };
+        let program = crate::external::Preview::parse(&line);
         // Servers (SFTP, WebDAV) and archives are Arke's own; another program can't read them.
         let item = (program.is_some() && !self.quick_look.open)
             .then(|| self.item_target(true))

@@ -363,6 +363,7 @@ impl Explorer {
             is_selected,
             is_cursor,
             focused,
+            self.display.alternating_rows && ix % 2 == 1,
             drop_ok.as_ref().map(Rc::clone),
         )
         .group_drag_over::<TagDrag>(group.clone(), tag_over);
@@ -509,9 +510,28 @@ impl Explorer {
                 this.stick_stroke(ix, event, cx);
             }))
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                if !*hovered {
+                if *hovered {
+                    if this.hover_row != Some(ix) {
+                        this.hover_row = Some(ix);
+                        if this.display.hover_preview
+                            && this.display.preview_pane
+                            && !this.quick_look.open
+                        {
+                            cx.notify();
+                        }
+                    }
+                } else {
                     this.on_row_pointer_left(ix);
                     this.hover_info_left(Spot::List(ix), cx);
+                    if this.hover_row == Some(ix) {
+                        this.hover_row = None;
+                        if this.display.hover_preview
+                            && this.display.preview_pane
+                            && !this.quick_look.open
+                        {
+                            cx.notify();
+                        }
+                    }
                 }
             }))
             // Released on the item before the window-wide listener exists (a quick tap).
@@ -1069,7 +1089,8 @@ impl Explorer {
             .map(|r| (Arc::clone(&r.name), (r.input.clone(), r.problem)));
         let (left, gap) = (self.measured.grid_left, self.measured.grid_gap);
         rows.iter()
-            .map(|row| {
+            .enumerate()
+            .map(|(row_ix, row)| {
                 let tiles: Vec<AnyElement> = (row.start..row.end.min(entries.len()))
                     .map(|ix| {
                         let entry = &entries[ix];
@@ -1142,6 +1163,10 @@ impl Explorer {
                     .flex()
                     .pl(left)
                     .gap(gap)
+                    .when(
+                        self.display.alternating_rows && row_ix % 2 == 1,
+                        |d| d.bg(theme::row_stripe()),
+                    )
                     .children(tiles)
                     .into_any_element()
             })
@@ -2015,6 +2040,7 @@ impl Explorer {
             .on_action(cx.listener(Self::invert_selection))
             .on_action(cx.listener(Self::toggle_cursor))
             .on_action(cx.listener(Self::space_preview_action))
+            .on_action(cx.listener(Self::folder_preview_action))
             .on_action(cx.listener(Self::escape))
             .on_action(once(cx.listener(Self::open_selected)))
             .on_action(once(cx.listener(Self::open_in_new_tab)))

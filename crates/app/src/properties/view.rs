@@ -185,7 +185,11 @@ impl Properties {
                 .child(text)
                 .into_any_element()
         };
-        let lines = self.summary();
+        let show_space = crate::settings::SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .sidebar_drive_space;
+        let lines = self.summary(show_space);
         let actions = self.actions(cx);
         let height = (EST_NAME
             + lines.len() as f32 * EST_LINE

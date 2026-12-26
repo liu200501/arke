@@ -1875,6 +1875,31 @@ pub fn wash() -> Rgba {
 pub fn wash_strong() -> Rgba {
     alpha(p().ink, p().a_wash_strong)
 }
+/// Background of every other row of the file list when "Alternating row colors" is on: a faint
+/// wash, fainter than [`wash`] so hover and selection still stand out.
+static ROW_STRIPE: AtomicU32 = AtomicU32::new(5);
+
+/// Sets the zebra stripe contrast in percent (0-30). Returns whether it changed.
+pub fn set_row_stripe(percent: u8) -> bool {
+    let percent = u32::from(percent.min(30));
+    if ROW_STRIPE.swap(percent, Ordering::Relaxed) == percent {
+        return false;
+    }
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+pub fn row_stripe() -> Rgba {
+    let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
+    alpha(
+        p().ink,
+        if is_dark() {
+            percent * 0.7
+        } else {
+            percent * 0.56
+        },
+    )
+}
 
 // --- Semantic: signal ---
 

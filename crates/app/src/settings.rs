@@ -1101,6 +1101,16 @@ pub(crate) struct Settings {
     pub(crate) density: Density,
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
+    /// Show the item the pointer rests on in the side preview pane.
+    pub(crate) hover_preview: bool,
+    /// Video player launched by Space on a video (a command line with `{file}`, or a bare path).
+    pub(crate) video_player: String,
+    /// Folder contents shown in the preview pane: double-click (or single-click) opens the item
+    /// directly; the modifier + click keeps the old enter-and-select behavior.
+    pub(crate) folder_preview_enabled: bool,
+    pub(crate) folder_preview_single_click: bool,
+    /// 0 = Ctrl, 1 = Alt, 2 = Shift.
+    pub(crate) folder_preview_original_modifier: u8,
     /// External preview program: Space hands the item to this command line instead of opening
     /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
@@ -1142,6 +1152,8 @@ pub(crate) struct Settings {
     pub(crate) search_skipped_drives: Vec<PathBuf>,
     /// Folders global search does not index. The folder itself is still found, its contents are not.
     pub(crate) search_excluded: Vec<PathBuf>,
+    /// Folders left out everywhere: the list, the sidebar tree and every search (`is_excluded_path`).
+    pub(crate) excluded_folders: Vec<PathBuf>,
     /// The default exclusions the user added back to global search, by their ids
     /// ([`arke_core::index::DefaultRule::id`]).
     pub(crate) search_defaults_added_back: Vec<String>,
@@ -1181,6 +1193,9 @@ pub(crate) struct Settings {
     /// only opens where the user opens it (#299). Off for new installs, as in File Explorer
     /// (#416); a settings file that stores a value keeps it.
     pub(crate) sidebar_follow: bool,
+    /// Drives in the sidebar show their free space and usage bar (#000). On by default; off,
+    /// only their names are drawn.
+    pub(crate) sidebar_drive_space: bool,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     pub(crate) collapsed_sections: Vec<SidebarSection>,
@@ -1345,6 +1360,10 @@ pub(crate) struct Settings {
     /// #1749). Kept as the switch it was, so an older version reads it: on groups by the sort
     /// column there, whatever [`group_by`](Self::group_by) says. Off: no groups.
     pub(crate) group_rows: bool,
+    /// Every other row of the list gets a slightly different background (zebra stripes).
+    pub(crate) alternating_rows: bool,
+    /// Zebra stripe contrast, in percent (0-30; 5 is the old fixed strength).
+    pub(crate) alternating_rows_strength: u8,
     /// With [`group_rows`](Self::group_rows) on: the column the groups follow; `None` follows the
     /// sort's own column, as the switch always did. An older version ignores it and keeps it.
     pub(crate) group_by: Option<SortBy>,
@@ -1530,6 +1549,11 @@ impl Default for Settings {
             last_tab: LastTabAction::default(),
             density: Density::default(),
             preview_pane: false,
+            hover_preview: true,
+            video_player: r"D:\tools\mpv\mpv.exe".to_owned(),
+            folder_preview_enabled: true,
+            folder_preview_single_click: false,
+            folder_preview_original_modifier: 0,
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),
@@ -1539,6 +1563,7 @@ impl Default for Settings {
             search_network_excluded: Vec::new(),
             search_skipped_drives: Vec::new(),
             search_excluded: Vec::new(),
+            excluded_folders: Vec::new(),
             search_defaults_added_back: Vec::new(),
             search_skip_build_dirs: false,
             search_history: true,
@@ -1565,6 +1590,7 @@ impl Default for Settings {
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_follow: false,
+            sidebar_drive_space: true,
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             hidden_places: Vec::new(),
@@ -1680,6 +1706,8 @@ impl Default for Settings {
             show_checkboxes: false,
             status_chip: true,
             group_rows: false,
+            alternating_rows: false,
+            alternating_rows_strength: 5,
             group_by: None,
             group_folders_own: false,
             details_tree: false,
@@ -3075,6 +3103,32 @@ impl Settings {
         }
     }
 
+    /// Whether `path` was left out everywhere (the folder itself or one of its parents, see
+    /// [`Self::excluded_folders`]).
+    pub(crate) fn is_excluded_path(&self, path: &Path) -> bool {
+        self.excluded_folders
+            .iter()
+            .any(|e| arke_core::path::is_within(path, e))
+    }
+
+    /// [`Self::is_excluded_path`] for a list of path keys ([`arke_core::path::key`]).
+    pub(crate) fn is_excluded_key(path: &Path, excluded: &[String]) -> bool {
+        let key = arke_core::path::key(path);
+        excluded
+            .iter()
+            .any(|e| arke_core::path::key_within(&key, e))
+    }
+
+    /// Adds `path` to the excluded folders, or takes it out. A folder already inside an excluded
+    /// one stays excluded; a duplicate by path comparison is not added again.
+    pub(crate) fn set_excluded_path(&mut self, path: &Path, excluded: bool) {
+        self.excluded_folders
+            .retain(|p| !arke_core::path::same(p, path));
+        if excluded {
+            self.excluded_folders.push(path.to_path_buf());
+        }
+    }
+
     /// Whether the place at `path` (a drive, a folder of This PC) was taken off the sidebar.
     pub(crate) fn is_place_hidden(&self, path: &Path) -> bool {
         self.hidden_places
@@ -4079,6 +4133,48 @@ mod tests {
             read(&bytes).sidebar_follow,
             "written, so stored from then on"
         );
+    }
+
+    /// A drive's free space and usage bar show everywhere unless the switch is turned off.
+    #[test]
+    fn sidebar_drive_space_is_on_unless_the_file_says_otherwise() {
+        assert!(Settings::default().sidebar_drive_space);
+        let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
+        assert!(read(b"{}").sidebar_drive_space, "no value stored");
+        assert!(!read(br#"{"sidebar_drive_space": false}"#).sidebar_drive_space);
+        assert!(read(br#"{"sidebar_drive_space": true}"#).sidebar_drive_space);
+    }
+
+    #[test]
+    fn alternating_rows_is_off_unless_the_file_says_otherwise() {
+        assert!(!Settings::default().alternating_rows);
+        let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
+        assert!(!read(b"{}").alternating_rows, "no value stored");
+        assert!(read(br#"{"alternating_rows": true}"#).alternating_rows);
+        assert!(!read(br#"{"alternating_rows": false}"#).alternating_rows);
+    }
+
+    #[test]
+    #[cfg_attr(not(windows), ignore = "written with Windows paths")]
+    fn excluded_folders_hide_themselves_and_what_is_inside() {
+        let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
+        let mut s = read(br#"{"excluded_folders": ["D:\\tools\\temp"]}"#);
+        assert_eq!(s.excluded_folders, [PathBuf::from(r"D:\tools\temp")]);
+        assert!(s.is_excluded_path(Path::new(r"D:\tools\temp")));
+        assert!(s.is_excluded_path(Path::new(r"D:\tools\temp\a\b.txt")));
+        assert!(!s.is_excluded_path(Path::new(r"D:\tools\temporary")));
+        assert!(Settings::default().excluded_folders.is_empty());
+        let keys: Vec<String> = s
+            .excluded_folders
+            .iter()
+            .map(|p| arke_core::path::key(p))
+            .collect();
+        assert!(Settings::is_excluded_key(Path::new(r"D:\tools\temp\a"), &keys));
+        s.set_excluded_path(Path::new(r"D:\tools\temp"), false);
+        assert!(!s.is_excluded_path(Path::new(r"D:\tools\temp")));
+        s.set_excluded_path(Path::new(r"D:\tools\temp"), true);
+        s.set_excluded_path(Path::new(r"d:\tools\TEMP"), true);
+        assert_eq!(s.excluded_folders.len(), 1, "no duplicate by path key");
     }
 
     #[test]

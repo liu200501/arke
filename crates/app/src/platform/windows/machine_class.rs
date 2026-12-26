@@ -314,7 +314,7 @@ pub(crate) fn run_cli(args: &[String]) -> Option<std::process::ExitCode> {
         return None;
     }
     let code = match std::env::current_exe() {
-        Ok(own) => match parse(args, &own, crate::paths::is_portable()) {
+        Ok(own) => match parse(args, &own, false) {
             Ok(job) => perform(&super::registry::MachineRegistry, &job),
             Err(_) => REFUSED,
         },
