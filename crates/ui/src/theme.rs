@@ -1875,6 +1875,11 @@ pub fn wash() -> Rgba {
 pub fn wash_strong() -> Rgba {
     alpha(p().ink, p().a_wash_strong)
 }
+/// Background of every other row of the file list when "Alternating row colors" is on: a faint
+/// wash, fainter than [`wash`] so hover and selection still stand out.
+pub fn row_stripe() -> Rgba {
+    alpha(p().ink, if is_dark() { 0.035 } else { 0.028 })
+}
 
 // --- Semantic: signal ---
 

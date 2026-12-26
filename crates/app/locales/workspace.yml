@@ -1721,6 +1721,24 @@ sidebar.follow_folder:
   uk: Розгорнути до відкритої папки
   sk: Rozbaliť na otvorený priečinok
   cs: Rozbalit až k otevřené složce
+sidebar.show_drive_space:
+  en: Show drive space
+  zh-TW: 顯示磁碟空間
+  zh-CN: 显示磁盘空间
+  de: Speicherplatz der Laufwerke anzeigen
+  es: Mostrar espacio de las unidades
+  pt-BR: Mostrar espaço das unidades
+  ja: ドライブの空き容量を表示
+  ru: "Показывать свободное место на дисках"
+  fr: "Afficher l'espace des lecteurs"
+  ko: "드라이브 공간 표시"
+  th: "แสดงพื้นที่ของไดรฟ์"
+  vi: Hiển thị dung lượng ổ đĩa
+  it: Mostra spazio delle unità
+  pl: Pokaż miejsce na dyskach
+  uk: Показувати місце на дисках
+  sk: Zobraziť miesto na diskoch
+  cs: Zobrazit místo na discích
 # The section of the Windows folders that aren't favorites: Desktop, Downloads, Documents,
 # Pictures, Music, Videos (#1081).
 sidebar.add_back_defaults:

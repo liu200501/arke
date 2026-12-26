@@ -97,11 +97,13 @@ type Refused = (String, arke_core::net::FailKind);
 /// What the file list hides, read from the settings: the hidden attribute and dot names unless
 /// "Show hidden items" is on, and protected system items unless they are shown. The tree lists
 /// by the same function ([`arke_core::Entry::concealed_with`]), so it follows the setting (#1570).
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 struct Hiding {
     show_hidden: bool,
     dot_hidden: bool,
     show_protected: bool,
+    /// Path keys of the folders left out everywhere (Settings › Excluded folders).
+    excluded: Vec<String>,
 }
 
 impl Hiding {
@@ -110,11 +112,20 @@ impl Hiding {
             show_hidden: settings.show_hidden,
             dot_hidden: settings.hide_dotfiles,
             show_protected: settings.show_protected,
+            excluded: settings
+                .excluded_folders
+                .iter()
+                .map(|p| arke_core::path::key(p))
+                .collect(),
         }
     }
 
-    fn conceals(self, entry: &arke_core::Entry) -> bool {
+    fn conceals(&self, entry: &arke_core::Entry) -> bool {
         entry.concealed_with(self.show_hidden, self.dot_hidden, self.show_protected)
+    }
+
+    fn excludes(&self, path: &Path) -> bool {
+        crate::settings::Settings::is_excluded_key(path, &self.excluded)
     }
 }
 
@@ -914,7 +925,16 @@ impl Sidebar {
     ) {
         let marked = current.map(marked_in_tree);
         let current = marked.as_deref();
-        self.render_places(places, |kind| in_this_pc(kind, mapped), current, items, cx);
+        let drive_space = SettingsStore::try_global(cx)
+            .is_none_or(|s| s.read(cx).settings.sidebar_drive_space);
+        self.render_places(
+            places,
+            |kind| in_this_pc(kind, mapped),
+            current,
+            drive_space,
+            items,
+            cx,
+        );
     }
 
     /// The rows of the `places` that `belongs` lists in a section, in the order arranged (#1262),
@@ -925,6 +945,7 @@ impl Sidebar {
         places: &[Place],
         belongs: impl Fn(PlaceKind) -> bool,
         current: Option<&Path>,
+        drive_space: bool,
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
@@ -935,13 +956,14 @@ impl Sidebar {
             crate::layout::places::arranged(places, settings)
                 .into_iter()
                 .filter(|p| belongs(p.kind))
+                .filter(|p| editing || !settings.is_excluded_path(&p.path))
                 .map(|p| (p, settings.is_place_hidden(&p.path)))
                 .filter(|(_, hidden)| editing || !hidden)
                 .collect()
         };
         for (place, hidden) in shown {
             let row = out.len();
-            self.render_device(place, current, out, cx);
+            self.render_device(place, current, drive_space, out, cx);
             if !editing || row >= out.len() {
                 continue;
             }
@@ -984,10 +1006,13 @@ impl Sidebar {
             return;
         }
         let start = out.len();
+        let drive_space = SettingsStore::try_global(cx)
+            .is_none_or(|s| s.read(cx).settings.sidebar_drive_space);
         self.render_places(
             places,
             |kind| matches!(kind, PlaceKind::Drive { remote: true, .. }),
             current,
+            drive_space,
             out,
             cx,
         );
@@ -1063,6 +1088,7 @@ impl Sidebar {
         &self,
         place: &Place,
         current: Option<&Path>,
+        drive_space: bool,
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
@@ -1075,15 +1101,19 @@ impl Sidebar {
                 }),
             _ => None,
         };
-        // Drives get free space on the right and a thin usage bar under the label.
-        let space = space.map(|(free, total)| {
-            let used = 1. - free as f32 / total as f32;
-            DriveSpace {
-                free: arke_core::format::format_size(free),
-                used: used.clamp(0., 1.),
-                bytes: (free, total),
+        // Drives get free space on the right and a thin usage bar under the label, unless the
+        // user turned drive space off in the sidebar's menu.
+        let space = match (drive_space, space) {
+            (true, Some((free, total))) => {
+                let used = 1. - free as f32 / total as f32;
+                Some(DriveSpace {
+                    free: arke_core::format::format_size(free),
+                    used: used.clamp(0., 1.),
+                    bytes: (free, total),
+                })
             }
-        });
+            _ => None,
+        };
         let label = crate::place_names::place_label(
             &SettingsStore::global(cx).read(cx).settings.place_names,
             place,
@@ -1135,10 +1165,11 @@ fn marked_in_tree(here: &Path) -> Cow<'_, Path> {
 }
 
 /// Whether `dir` has at least one subfolder the file list would show. Stops at the first one.
-fn has_subfolder(fs: &dyn arke_core::Fs, dir: &Path, hiding: Hiding) -> bool {
+fn has_subfolder(fs: &dyn arke_core::Fs, dir: &Path, hiding: &Hiding) -> bool {
     fs.read_dir(dir).is_ok_and(|iter| {
-        iter.filter_map(Result::ok)
-            .any(|e| e.is_dir_like() && !hiding.conceals(&e))
+        iter.filter_map(Result::ok).any(|e| {
+            e.is_dir_like() && !hiding.conceals(&e) && !hiding.excludes(&dir.join(&*e.name))
+        })
     })
 }
 
@@ -1185,11 +1216,12 @@ fn list_subfolders(
     let dirs: Vec<PathBuf> = folders
         .iter()
         .map(|e| arke_core::site::canonical(dir.join(&*e.name)))
+        .filter(|d| !hiding.excludes(d))
         .collect();
     // Subfolders without nested folders get no chevron.
     let leaves = if local {
         dirs.iter()
-            .filter(|d| !has_subfolder(fs, d, hiding))
+            .filter(|d| !has_subfolder(fs, d, &hiding))
             .cloned()
             .collect()
     } else {
@@ -1506,7 +1538,7 @@ impl Workspace {
                     probe.as_deref(),
                     &dir,
                     local,
-                    hiding,
+                    hiding.clone(),
                 ));
             });
         if spawned.is_err() {
@@ -1588,7 +1620,8 @@ impl Workspace {
         };
         let off = settings.is_collapsed(section)
             || settings.is_hidden(section)
-            || !settings.sidebar_follow;
+            || !settings.sidebar_follow
+            || settings.is_excluded_path(&here);
         let Some(to_list) = self.sidebar.update(cx, |s, _| s.follow(here, &places, off)) else {
             return;
         };
@@ -1613,7 +1646,7 @@ impl Workspace {
                     }
                     let local = shell.is_local_disk(&dir);
                     let listed =
-                        list_subfolders(fs.as_ref(), probe.as_deref(), &dir, local, hiding);
+                        list_subfolders(fs.as_ref(), probe.as_deref(), &dir, local, hiding.clone());
                     // The pane opens the same folder and says why its drive can't be connected;
                     // nothing under it can be listed.
                     let refused = listed.is_err();
@@ -1629,7 +1662,7 @@ impl Workspace {
             while let Ok((dir, listed)) = rx.recv_async().await {
                 if this
                     .update(cx, |this, cx| {
-                        this.tree_listed(&dir, listed, hiding, cx);
+                        this.tree_listed(&dir, listed, hiding.clone(), cx);
                     })
                     .is_err()
                 {
@@ -1662,7 +1695,7 @@ impl Workspace {
         if pins.is_empty()
             || !self
                 .sidebar
-                .update(cx, |s, _| s.tree.wants_pin_check(&pins, hiding))
+                .update(cx, |s, _| s.tree.wants_pin_check(&pins, hiding.clone()))
         {
             return;
         }
@@ -1678,7 +1711,7 @@ impl Workspace {
                         // Network folders aren't read ahead: they can be slow, and say so when
                         // expanded.
                         let leaf =
-                            shell.is_local_disk(&dir) && !has_subfolder(fs.as_ref(), &dir, hiding);
+                            shell.is_local_disk(&dir) && !has_subfolder(fs.as_ref(), &dir, &hiding);
                         (dir, leaf)
                     })
                     .collect();

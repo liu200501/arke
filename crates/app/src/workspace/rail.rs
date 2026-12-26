@@ -1253,6 +1253,7 @@ impl Sidebar {
                 settings
                     .pinned
                     .iter()
+                    .filter(|path| !settings.is_excluded_path(path))
                     .map(|path| {
                         let label = favorite_label(settings, places, path);
                         let kind = places.iter().find(|p| p.path == *path).map(|p| p.kind);
@@ -1330,6 +1331,7 @@ impl Sidebar {
                     super::sidebar::in_this_pc(p.kind, true)
                         && !matches!(p.kind, PlaceKind::Folder(_))
                         && !settings.is_place_hidden(&p.path)
+                        && !settings.is_excluded_path(&p.path)
                 })
                 .map(|place| {
                     let label = crate::place_names::place_label(names, place);

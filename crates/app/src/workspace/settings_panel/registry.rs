@@ -813,6 +813,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(folder_sizes)),
     Row::new(
+        (P::Browsing, G::Shown, 72),
+        "excluded-folders",
+        "settings.excluded_folders",
+        files::excluded_folders,
+    )
+    .words(&["hide", "ignore", "skip", "exclude"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Browsing, G::Shown, 75),
+        "alternating-rows",
+        "settings.alternating_rows",
+        files::alternating_rows,
+    )
+    .words(&["zebra", "stripes", "background"])
+    .holds(on_off!(alternating_rows)),
+    Row::new(
         (P::Browsing, G::Clicking, 10),
         "single-click",
         "settings.single_click",
@@ -1167,6 +1183,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["this pc", "tree"])
     .holds(on_off!(sidebar_follow)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 30),
+        "sidebar-drive-space",
+        "settings.sidebar_drive_space",
+        tabs_sidebar::sidebar_drive_space,
+    )
+    .words(&["drives", "free space", "usage bar"])
+    .holds(on_off!(sidebar_drive_space)),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(

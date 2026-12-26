@@ -818,6 +818,63 @@ fn a_drives_usage_bar_stays_inside_its_row(cx: &mut TestAppContext) {
     }
 }
 
+/// Turning drive space off in the sidebar's menu hides the free space and usage bar of a drive's
+/// row; turning it back on brings them back.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "Windows drive letters")]
+fn drive_space_toggles_from_the_sidebar_menu(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    shell.extra_places.lock().push(Place {
+        label: "Local Disk (C:)".into(),
+        path: PathBuf::from(r"C:\"),
+        kind: PlaceKind::Drive {
+            remote: false,
+            space: Some((40, 100)),
+        },
+    });
+    let (ws, cx) = setup_workspace_with(cx, fs(), shell, r"C:\work");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", |v| {
+        loaded(r"C:\work")(v) && v.places.len() > 1
+    });
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
+    refresh(cx);
+    let what = t!("sidebar.show_drive_space").into_owned();
+
+    assert!(
+        cx.debug_bounds("drive usage bar").is_some(),
+        "space shown by default"
+    );
+    let at = cx
+        .debug_bounds("tab-list-end")
+        .expect("the end of the tab list is drawn")
+        .center();
+    right_click(cx, at);
+    side_menus::pick(cx, &what);
+    refresh(cx);
+    assert!(
+        cx.debug_bounds("drive usage bar").is_none(),
+        "the bar is hidden"
+    );
+    assert!(
+        shows(cx, "Local Disk (C:)"),
+        "the drive's row stays"
+    );
+    assert!(
+        !cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.sidebar_drive_space),
+        "the switch is remembered"
+    );
+
+    right_click(cx, at);
+    side_menus::pick(cx, &what);
+    refresh(cx);
+    assert!(
+        cx.debug_bounds("drive usage bar").is_some(),
+        "the bar is back"
+    );
+    assert!(cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.sidebar_drive_space));
+}
+
 /// Opens `work` and, under it, `reports` in the tree (`reports` has `2026` in it).
 fn open_work_and_reports(ws: &Entity<Workspace>, cx: &mut VisualTestContext) {
     settle(cx, "the drive opens to work", |cx| {

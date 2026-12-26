@@ -363,6 +363,7 @@ impl Explorer {
             is_selected,
             is_cursor,
             focused,
+            self.display.alternating_rows && ix % 2 == 1,
             drop_ok.as_ref().map(Rc::clone),
         )
         .group_drag_over::<TagDrag>(group.clone(), tag_over);
@@ -1069,7 +1070,8 @@ impl Explorer {
             .map(|r| (Arc::clone(&r.name), (r.input.clone(), r.problem)));
         let (left, gap) = (self.measured.grid_left, self.measured.grid_gap);
         rows.iter()
-            .map(|row| {
+            .enumerate()
+            .map(|(row_ix, row)| {
                 let tiles: Vec<AnyElement> = (row.start..row.end.min(entries.len()))
                     .map(|ix| {
                         let entry = &entries[ix];
@@ -1142,6 +1144,10 @@ impl Explorer {
                     .flex()
                     .pl(left)
                     .gap(gap)
+                    .when(
+                        self.display.alternating_rows && row_ix % 2 == 1,
+                        |d| d.bg(theme::row_stripe()),
+                    )
                     .children(tiles)
                     .into_any_element()
             })

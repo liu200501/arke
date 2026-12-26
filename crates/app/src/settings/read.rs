@@ -212,7 +212,7 @@ settings! {
         search_history remember_folders remember_commands home_recent_files
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
-        sidebar_peek sidebar_follow
+        sidebar_peek sidebar_follow sidebar_drive_space alternating_rows
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         tags_on tag_names
@@ -238,7 +238,7 @@ settings! {
     lists:
         pinned favorite_groups favorite_files search_network search_network_excluded
         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
-        remote_places insecure_http hidden_places place_order tags column_order
+        remote_places insecure_http hidden_places place_order tags column_order excluded_folders
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
         home_hidden home_folded
         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra;

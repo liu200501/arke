@@ -803,6 +803,7 @@ fn sections_hide_from_their_heading_and_come_back(cx: &mut TestAppContext) {
             t!("layout.reset_sidebar").into_owned(),
             "-".to_owned(),
             t!("sidebar.follow_folder").into_owned(),
+            t!("sidebar.show_drive_space").into_owned(),
             "-".to_owned(),
             t!("layout.edit_menu").into_owned(),
         ])

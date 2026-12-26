@@ -176,6 +176,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::OpenSettings | A::HomeSettings => Icon::Settings,
         A::SetSidebarPeek(_) => Icon::Sidebar,
         A::ToggleFollow(true)
+        | A::ToggleDriveSpace(true)
         | A::FavoritesAsList(true)
         | A::WorkspaceAuto { on: true, .. }
         | A::WorkspaceFirst { on: true, .. } => Icon::Check,
@@ -202,6 +203,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         | A::OpenAsFolder(_)
         | A::RevealFile(_)
         | A::ToggleFollow(false)
+        | A::ToggleDriveSpace(false)
         | A::FavoritesAsList(false)
         | A::CloseOtherTabs(_)
         | A::CloseAllTabs
@@ -313,6 +315,7 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::RemoveRecent(_)
         | A::SetSidebarPeek(_)
         | A::ToggleFollow(_)
+        | A::ToggleDriveSpace(_)
         | A::FavoritesAsList(_)
         | A::ShelfToHere { .. }
         | A::ShelfClear
@@ -434,6 +437,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::HistoryJump { .. } | A::TimelineStep { .. } => 11,
         A::SetSidebarPeek(_) => 12,
         A::ToggleFollow(_) => 14,
+        A::ToggleDriveSpace(_) => 14,
         A::FavoritesAsList(_) => 15,
         // The "All tabs" list: the tabs, then what the title row had no room for.
         A::SwitchToTab(_) => 16,
@@ -459,6 +463,7 @@ pub(super) const fn menu_checked(action: &SidebarAction) -> bool {
     matches!(
         action,
         SidebarAction::ToggleFollow(true)
+            | SidebarAction::ToggleDriveSpace(true)
             | SidebarAction::FavoritesAsList(true)
             | SidebarAction::WorkspaceAuto { on: true, .. }
             | SidebarAction::WorkspaceFirst { on: true, .. }

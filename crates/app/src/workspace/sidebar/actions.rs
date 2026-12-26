@@ -189,6 +189,11 @@ impl Workspace {
             }
             SidebarAction::HomeSettings => self.open_settings_for_home(window, cx),
             SidebarAction::ToggleFollow(on) => self.set_follow(!on, cx),
+            SidebarAction::ToggleDriveSpace(on) => {
+                SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(|st| st.sidebar_drive_space = !on, cx);
+                });
+            }
             SidebarAction::OpenFile(path) => self.open_with_shell(path, cx),
             SidebarAction::OpenAsFolder(folder) => {
                 self.run_home_event(&crate::home::HomeEvent::OpenFolder(folder), window, cx);

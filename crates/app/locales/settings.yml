@@ -3497,6 +3497,132 @@ settings.sidebar_follow:
   uk: Розгортати «Цей ПК» до поточної папки
   sk: Rozbaliť Tento počítač až po aktuálny priečinok
   cs: Rozbalit Tento počítač až k aktuální složce
+settings.sidebar_drive_space:
+  en: Show drives' free space and usage bar
+  zh-TW: 顯示磁碟剩餘空間與使用量條
+  zh-CN: 显示磁盘剩余空间与使用条
+  de: Freien Speicherplatz und Auslastungsbalken der Laufwerke anzeigen
+  es: Mostrar el espacio libre y la barra de uso de las unidades
+  pt-BR: Mostrar espaço livre e barra de uso das unidades
+  ja: ドライブの空き容量と使用量バーを表示する
+  ru: "Показывать свободное место и полосу заполнения дисков"
+  fr: "Afficher l'espace libre et la barre d'utilisation des lecteurs"
+  ko: "드라이브의 남은 공간과 사용량 막대 표시"
+  th: "แสดงพื้นที่ว่างและแถบการใช้งานของไดรฟ์"
+  vi: Hiển thị dung lượng còn trống và thanh sử dụng của ổ đĩa
+  it: Mostra spazio libero e barra di utilizzo delle unità
+  pl: Pokazuj wolne miejsce i pasek zajętości dysków
+  uk: Показувати вільне місце та смугу заповнення дисків
+  sk: Zobrazovať voľné miesto a pruh zaplnenia diskov
+  cs: Zobrazovat volné místo a pruh zaplnění disků
+settings.alternating_rows:
+  en: Alternating row colors
+  zh-TW: 交錯列顏色
+  zh-CN: 交错行颜色
+  de: Abwechselnde Zeilenfarben
+  es: Colores alternos de filas
+  pt-BR: Cores alternadas de linhas
+  ja: 交互行の色分け
+  ru: "Чередование цветов строк"
+  fr: "Couleurs alternées des lignes"
+  ko: "교대 행 색상"
+  th: "สีแถบสลับ"
+  vi: Màu dòng xen kẽ
+  it: Colori alternati delle righe
+  pl: Przeplatane kolory wierszy
+  uk: Чергування кольорів рядків
+  sk: Striedavé farby riadkov
+  cs: Střídavé barvy řádků
+settings.alternating_rows_desc:
+  en: Give every other row a different background color.
+  zh-TW: 每個交替列顯示不同的背景顏色。
+  zh-CN: 每个交替行显示不同的背景颜色。
+  de: Jede zweite Zeile erhält eine andere Hintergrundfarbe.
+  es: Dar a cada fila alterna un color de fondo distinto.
+  pt-BR: Dar a cada linha alternada uma cor de fundo diferente.
+  ja: 1行おきに異なる背景色を表示する。
+  ru: "Каждая вторая строка получает другой цвет фона"
+  fr: "Chaque autre ligne reçoit une couleur de fond différente"
+  ko: "한 줄 건너 다른 배경색 표시"
+  th: "แสดงสีพื้นหลังต่างกันทุกแถบสลับ"
+  vi: Mỗi dòng xen kẽ có màu nền khác nhau.
+  it: Ogni seconda riga ha un colore di sfondo diverso.
+  pl: Co drugi wiersz ma inny kolor tła.
+  uk: Кожен другий рядок має інший колір тла.
+  sk: Každý druhý riadok má inú farbu pozadia.
+  cs: Každý druhý řádek má jinou barvu pozadí.
+settings.excluded_folders:
+  en: Excluded folders
+  zh-TW: 排除的資料夾
+  zh-CN: 排除文件夹
+  de: Ausgeschlossene Ordner
+  es: Carpetas excluidas
+  pt-BR: Pastas excluídas
+  ja: 除外するフォルダー
+  ru: "Исключённые папки"
+  fr: "Dossiers exclus"
+  ko: "제외된 폴더"
+  th: "โฟลเดอร์ที่ยกเว้น"
+  vi: Thư mục bị loại trừ
+  it: Cartelle escluse
+  pl: Wykluczone foldery
+  uk: Вилучені теки
+  sk: Vylúčené priečinky
+  cs: Vyloučené složky
+settings.excluded_folders_desc:
+  en: Folders added here are not shown anywhere.
+  zh-TW: 加入的資料夾在任何地方都不顯示。
+  zh-CN: 加进来的文件夹在任何地方都不显示。
+  de: Hinzugefügte Ordner werden nirgends angezeigt.
+  es: Las carpetas añadidas no se muestran en ningún lugar.
+  pt-BR: Pastas adicionadas não aparecem em nenhum lugar.
+  ja: 追加したフォルダーはどこにも表示されません。
+  ru: "Добавленные папки нигде не показываются"
+  fr: "Les dossiers ajoutés ne sont affichés nulle part"
+  ko: "추가한 폴더는 어디에도 표시되지 않습니다"
+  th: "โฟลเดอร์ที่เพิ่มจะไม่แสดงที่ใดเลย"
+  vi: Các thư mục đã thêm không hiển thị ở bất kỳ đâu.
+  it: Le cartelle aggiunte non vengono mostrate da nessuna parte.
+  pl: Dodane foldery nie są pokazywane nigdzie.
+  uk: Додані теки ніде не показуються.
+  sk: Pridané priečinky sa nikde nezobrazujú.
+  cs: Přidané složky se nikde nezobrazují.
+settings.excluded_folders_add:
+  en: Add folder…
+  zh-TW: 新增資料夾…
+  zh-CN: 添加文件夹…
+  de: Ordner hinzufügen…
+  es: Añadir carpeta…
+  pt-BR: Adicionar pasta…
+  ja: フォルダーを追加…
+  ru: "Добавить папку…"
+  fr: "Ajouter un dossier…"
+  ko: "폴더 추가…"
+  th: "เพิ่มโฟลเดอร์…"
+  vi: Thêm thư mục…
+  it: Aggiungi cartella…
+  pl: Dodaj folder…
+  uk: Додати теку…
+  sk: Pridať priečinok…
+  cs: Přidat složku…
+settings.excluded_folders_remove:
+  en: Remove
+  zh-TW: 移除
+  zh-CN: 移除
+  de: Entfernen
+  es: Quitar
+  pt-BR: Remover
+  ja: 削除
+  ru: "Удалить"
+  fr: "Retirer"
+  ko: "제거"
+  th: "ลบออก"
+  vi: Xóa
+  it: Rimuovi
+  pl: Usuń
+  uk: Вилучити
+  sk: Odstrániť
+  cs: Odebrat
 settings.list:
   en: List
   zh-TW: 清單
