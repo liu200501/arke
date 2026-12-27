@@ -1767,7 +1767,7 @@ impl PreviewPane {
             return;
         }
         let wanted = self.preview.as_ref().is_some_and(|p| {
-            matches!(&p.body, PreviewBody::Pdf(view) => is_wanted_page(view.pending, request))
+            matches!(&p.body, PreviewBody::Pdf(view) if is_wanted_page(view.pending, request))
         });
         if !wanted {
             // Keep the page for paging back, but never let a late result undo a newer turn.
