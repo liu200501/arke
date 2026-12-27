@@ -61,8 +61,8 @@ use arke_core::format::format_size;
 use arke_core::highlight::Token;
 use arke_core::text::TextEncoding;
 use gpui::{
-    AnyElement, Context, Entity, Modifiers, MouseDownEvent, MouseMoveEvent, Pixels, RenderImage,
-    ScrollStrategy, SharedString, Window, div, point, prelude::*, px,
+    AnyElement, Context, Entity, Focusable, Modifiers, MouseDownEvent, MouseMoveEvent, Pixels,
+    RenderImage, SharedString, Window, div, point, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -81,7 +81,6 @@ mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::explorer::ops::OpFollowUp;
-use crate::shell::FileOp;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
@@ -777,7 +776,7 @@ impl Explorer {
                 split.selected = selected;
                 split.cursor = at;
                 if let Some(row) = at {
-                    split.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+                    split.scroll.scroll_to_item(row);
                 }
             }
             if let Some(entry) = entries.iter().find(|e| e.name == *name) {
@@ -843,7 +842,7 @@ impl Explorer {
                 }
                 split.cursor = at;
                 if let Some(row) = at {
-                    split.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+                    split.scroll.scroll_to_item(row);
                 }
             }
             p.show_hovered(dir.join(&**name), entry, cx);
@@ -927,7 +926,7 @@ impl Explorer {
                 if let Some(split) = p.previewer.folder_split.as_mut() {
                     split.cursor = Some(next);
                     split.selected = vec![Arc::clone(&name)];
-                    split.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
+                    split.scroll.scroll_to_item(next);
                 }
                 p.show_hovered(dir.join(&*name), entry, cx);
                 cx.notify();
@@ -1005,7 +1004,7 @@ impl Explorer {
             let Some(name) = split.selected.first().cloned() else {
                 return;
             };
-            let Some(entry) = split.entries.iter().find(|e| e.name == *name) else {
+            let Some(entry) = split.entries.iter().find(|e| e.name.as_ref() == name.as_ref()) else {
                 return;
             };
             let ext_len = if entry.is_dir_like() {

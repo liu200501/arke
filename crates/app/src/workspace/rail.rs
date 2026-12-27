@@ -107,7 +107,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::explorer::drop_policy::Role;
 use crate::explorer::enter::into_zip;
-use crate::explorer::{DropPlace, Explorer, TakesDrops, file_icon, path_icon};
+use crate::explorer::{DropPlace, TakesDrops, file_icon, path_icon};
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::PlaceKind;
 use crate::theme;
@@ -614,8 +614,9 @@ impl Sidebar {
         let (can_back, can_forward, can_refresh) = view.read(cx).nav_state();
         // With animations off, a refresh that just landed tints the button instead (#612).
         let refreshed = view.read(cx).refresh_tinted();
+        let nav_view = view.clone();
         let nav = move |back: bool| {
-            let view = view.clone();
+            let view = nav_view.clone();
             move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                 view.update(cx, |_, cx| cx.emit(ExplorerEvent::HistoryNav { back }));
             }

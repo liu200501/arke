@@ -262,7 +262,7 @@ impl PreviewPane {
             if let Some(ix) = ix {
                 split
                     .scroll
-                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+                    .scroll_to_item(ix);
             }
         }
         if let Some(split) = &previewer.archive_split {
@@ -273,7 +273,7 @@ impl PreviewPane {
             if let Some(ix) = ix {
                 split
                     .scroll
-                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+                    .scroll_to_item(ix);
             }
         }
         if let Some(name) = &previewer.pane_list_selected {
@@ -289,7 +289,7 @@ impl PreviewPane {
             if let Some(ix) = ix {
                 previewer
                     .scroll
-                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+                    .scroll_to_item(ix);
             }
         }
     }
@@ -562,7 +562,7 @@ pub(crate) struct Previewer {
     /// A folder shown in Quick Look, with the split hover preview on the right.
     pub(crate) folder_split: Option<FolderSplit>,
     /// An inline rename box open on a row of the F1 folder preview's left list.
-    pub(super) folder_look_rename: Option<(Arc<str>, Entity<crate::text_input::TextInput>)>,
+    pub(super) folder_look_rename: Option<(Arc<str>, gpui::Entity<crate::text_input::TextInput>)>,
     /// The Explorer tab that runs drops onto the F1 folder preview's left list.
     pub(super) drop_tab: Option<crate::spring::Target>,
     /// Recently decoded images, so reversing through a folder is instant.

@@ -215,7 +215,7 @@ impl Explorer {
         self.show_menu(menu, window, cx);
     }
 
-    fn open_context_menu_with(
+    pub(in crate::explorer) fn open_context_menu_with(
         &mut self,
         position: Point<Pixels>,
         extended: bool,
