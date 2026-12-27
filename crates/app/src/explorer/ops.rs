@@ -4660,13 +4660,15 @@ impl Explorer {
         }
         // Pasted or moved-in items should stay selected even when the immediate relist reloads
         // the folder before the watcher reports them.
-        let arrived_here = matches!(result, Ok(OpOutcome::Done))
-            && !follow.handed_off
-            && follow
+        let arrived_here = if matches!(result, Ok(OpOutcome::Done)) && !follow.handed_off {
+            follow
                 .arrive
                 .as_ref()
                 .filter(|(dir, _)| self.current_path() == Some(dir.as_path()))
-                .map(|(_, names)| names.clone());
+                .map(|(_, names)| names.clone())
+        } else {
+            None
+        };
         // Every operation that finished in the main list takes effect at once, without F5: the
         // watcher can be late or silent, so relist any folder this operation changed as soon as
         // its result is handled. `reload` only lists the folder; it starts no new operation.
