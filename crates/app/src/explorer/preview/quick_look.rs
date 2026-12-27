@@ -1042,6 +1042,7 @@ impl PreviewPane {
                         cx.emit(PreviewEvent::FolderLookSelect {
                             name: Arc::clone(&name),
                             modifiers: e.modifiers(),
+                            click_count: e.click_count(),
                         });
                     }))
                     .on_mouse_down(
