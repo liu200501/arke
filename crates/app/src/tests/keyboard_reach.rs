@@ -486,7 +486,7 @@ const SURFACES: &[Surface] = &[
             settings_category(cx, &t!("settings.page_integration"));
             cx.run_until_parked();
             // Unique changes is grouped now; scroll until its Column order button is in view.
-            let window_h = cx.update(|_, window, _| window.bounds().size.height);
+            let window_h = cx.update(|window, _| window.bounds().size.height);
             for _ in 0..60 {
                 if let Some(bounds) = cx.debug_bounds("open-column-order-dialog")
                     && bounds.origin.y >= gpui::px(0.)
