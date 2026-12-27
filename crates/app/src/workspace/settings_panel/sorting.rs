@@ -9,16 +9,18 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, SharedString, WeakEntity, Window, div, prelude::*,
+    AnyElement, App, ClickEvent, Context, MouseDownEvent, SharedString, WeakEntity, Window, div,
+    prelude::*,
 };
 use rust_i18n::t;
 
 use super::rows::{
     Flag, card, choice, choice_flagged, readable, set, sub_row, switch, text_button, two_controls,
 };
-use super::{Page, SettingsPanel};
+use super::{CancelColumnOrder, COLUMN_ORDER_CONTEXT, Page, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
+use crate::components::{Button, Dialog, DialogButtons, DialogWidth};
 use crate::explorer::{GroupPick, IconSize, SORT_COLUMNS, ViewMode, group_picks};
 use crate::keynav::KeyStop as _;
 use crate::prefs::Col;
@@ -521,8 +523,106 @@ fn column_colors<E: Styled>(el: E, on: bool) -> E {
 /// keyboard, Alt or Shift+Alt with the arrows, Home or End moves it, its new place told. The
 /// header's right-click menu flips the same settings, and the header follows a move at once.
 fn column_toggles(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let s = p.s;
-    let moves = &p.panel.column_moves;
+    column_toggles_with(p.s, &p.panel.column_moves, cx)
+}
+
+/// The same draggable labels, for the column order popup; `p` is not needed here because the
+/// labels only read the settings and the panel's drag state.
+pub(super) fn column_order_list(
+    s: &crate::settings::Settings,
+    moves: &ColumnMoves,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    column_toggles_with(s, moves, cx)
+}
+
+/// The column order popup opened from Integration › Unique changes: drag the column names to
+/// reorder the global default, or put the current folder back on it.
+pub(super) fn column_order_dialog(
+    panel: &SettingsPanel,
+    s: &Settings,
+    cx: &mut Context<SettingsPanel>,
+) -> Option<AnyElement> {
+    if !panel.column_order_open {
+        return None;
+    }
+    let workspace = panel.workspace.clone();
+    let weak = cx.entity().downgrade();
+    let close = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+        if let Some(panel) = weak.upgrade() {
+            panel.update(cx, |panel, cx| {
+                panel.column_order_open = false;
+                cx.notify();
+            });
+        }
+    };
+    let reset_current = {
+        let workspace = workspace.clone();
+        move |_: &ClickEvent, _, cx: &mut App| {
+            if let Some(workspace) = workspace.upgrade()
+                && workspace.update(cx, |workspace, cx| {
+                    workspace.reset_current_folder_column_order(cx)
+                })
+            {
+                cx.notify();
+            }
+        }
+    };
+    let reset_global = |_: &ClickEvent, _, cx: &mut App| {
+        set(cx, |st| st.column_order.clear());
+    };
+    let dialog = Dialog::new(
+        "settings-column-order-dialog",
+        t!("settings.unique_column_order").into_owned(),
+    )
+    .width(DialogWidth::Form)
+    .message(t!("settings.unique_column_order_dialog_desc").into_owned())
+    .key_context(COLUMN_ORDER_CONTEXT)
+    .focus_scope(&panel.column_order_focus)
+    .on_action(cx.listener(SettingsPanel::close_column_order))
+    .on_dismiss(cx.listener(|this, _: &MouseDownEvent, window, cx| {
+        this.close_column_order(&CancelColumnOrder, window, cx);
+    }))
+    .buttons(
+        DialogButtons::new(
+            Button::new(
+                "settings-column-order-done",
+                t!("settings.unique_column_order_done").into_owned(),
+            )
+                .on_click(close),
+        )
+        .child(
+            Button::new(
+                "settings-column-order-reset-current",
+                t!("settings.unique_column_order_reset").into_owned(),
+            )
+            .key_stop()
+            .on_click(reset_current),
+        )
+        .child(
+            Button::new(
+                "settings-column-order-reset-global",
+                t!("settings.unique_column_order_global_reset").into_owned(),
+            )
+            .key_stop()
+            .on_click(reset_global),
+        ),
+    )
+    .child(
+        div()
+            .pl(theme::s_16())
+            .pr(theme::s_16())
+            .pb(theme::s_12())
+            .child(column_order_list(s, &panel.column_moves, cx)),
+    );
+    Some(dialog.into_any_element())
+}
+
+fn column_toggles_with(
+    s: &crate::settings::Settings,
+    moves: &ColumnMoves,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
     let weak = cx.entity().downgrade();
     let dragging = cx.has_active_drag();
     let lifted = moves.lifted.filter(|_| dragging);

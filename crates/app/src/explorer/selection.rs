@@ -25,6 +25,13 @@ use crate::press_guard::is_double_click;
 use crate::settings::Density;
 use crate::theme;
 
+/// A video in the list: Space previews it in the configured player, double click opens it with
+/// the system's default app, and a plain click only selects it.
+fn is_video_entry(entry: &Entry) -> bool {
+    !entry.is_dir_like()
+        && arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Video
+}
+
 /// What letting go of a press on a selected item does to the selection, unless it was dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OnRelease {
@@ -644,7 +651,7 @@ impl Explorer {
         // Space over a playing video pauses it instead of opening Quick Look.
         if self
             .preview
-            .update(cx, preview::PreviewPane::video_hover_pause)
+            .update(cx, |preview, cx| preview.video_hover_pause(window, cx))
         {
             return;
         }
@@ -1068,10 +1075,13 @@ impl Explorer {
         // Double-click opens. In single-click mode, opening happens on release (`on_row_click`), so
         // don't open again here: the second click would land on whatever is under the cursor in
         // the new folder. Only the even clicks of a quick run are double-clicks.
+        let video = self
+            .path_at(ix)
+            .is_some_and(|(_, entry)| is_video_entry(&entry));
         if is_double_click(event.click_count)
             && !m.control
             && !m.shift
-            && !crate::prefs::single_click()
+            && (!crate::prefs::single_click() || video)
         {
             if m.alt {
                 // Alt+double-click: Properties of the selection it is in, as in File Explorer
@@ -1308,6 +1318,14 @@ impl Explorer {
             return true;
         }
         if !crate::prefs::single_click() || m.control || m.shift || m.alt || self.renaming.is_some()
+        {
+            return false;
+        }
+        // A video opens only on a double click, even in single-click mode: Space previews it in
+        // the configured player.
+        if self
+            .path_at(ix)
+            .is_some_and(|(_, entry)| is_video_entry(&entry))
         {
             return false;
         }

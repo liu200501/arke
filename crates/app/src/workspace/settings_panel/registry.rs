@@ -1577,6 +1577,18 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["shortcut", "key", "f1", "folder", "preview"])
     .holds(Holds::UserData),
     Row::new(
+        (P::Integration, G::Unique, 16),
+        "unique-wheel-nav",
+        "settings.unique_wheel_nav",
+        unique::wheel_nav_modifier,
+    )
+    .sub()
+    .words(&["wheel", "scroll", "alt", "ctrl", "shift", "back", "forward", "everything"])
+    .holds(plain!(wheel_nav_modifier, |s| label_of(
+        &unique::wheel_nav_modifier_options(),
+        &s.wheel_nav_modifier.min(3)
+    ))),
+    Row::new(
         (P::Integration, G::Unique, 20),
         "unique-hover-preview",
         "settings.unique_hover_preview",
@@ -1634,15 +1646,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["columns", "order", "header", "drag", "reset"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 56),
-        "unique-column-order-status",
-        "settings.unique_column_order_current",
-        unique::column_order_status,
-    )
-    .sub()
-    .words(&["columns", "order", "folder", "global", "default"])
-    .holds(Holds::Nothing),
-    Row::new(
         (P::Integration, G::Unique, 60),
         "unique-video-section",
         "settings.unique_video_section",
@@ -1659,15 +1662,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["video", "mpv", "player", "space"])
     .holds(plain!(video_player, |s| command_words(&s.video_player))),
-    Row::new(
-        (P::Integration, G::Unique, 62),
-        "unique-video-mpv-adapt",
-        "settings.unique_video_mpv_adapt",
-        unique::video_mpv_adapt,
-    )
-    .sub()
-    .words(&["video", "mpv", "adapt", "force window"])
-    .holds(on_off!(video_mpv_adapt)),
     Row::new(
         (P::Integration, G::Unique, 63),
         "unique-video-pane-player",

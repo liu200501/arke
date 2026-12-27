@@ -214,7 +214,7 @@ settings! {
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow sidebar_drive_space alternating_rows alternating_rows_strength
         starred_favorite_names starred_favorites_on
-        hover_preview video_player video_mpv_adapt video_pane_player video_autoplay
+        hover_preview video_player video_pane_player video_autoplay
         video_wheel_seek video_ctrl_wheel_volume video_space_pause
         folder_preview_enabled folder_preview_single_click
         folder_preview_original_modifier archive_hover_preview archive_preview_ratio
@@ -229,7 +229,7 @@ settings! {
         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
         status_chip group_rows group_folders_own details_tree full_dates show_modified show_created column_widths
         preview_width preview_room preview_split preview_info_hidden look_width look_height video_volume
-        video_muted column_view_widths
+        video_muted column_view_widths wheel_nav_modifier
         show_type show_size show_extension show_attributes show_link_target show_dimensions
         show_length show_bitrate decimal_sizes kb_sizes tray_icon
         menu_pin_owners menu_pin_verbs

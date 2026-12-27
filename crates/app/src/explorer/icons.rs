@@ -22,7 +22,11 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::{Explorer, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall, ViewMode};
+use super::{
+    Explorer, GoBack, GoForward, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall,
+    ViewMode,
+};
+use crate::settings::SettingsStore;
 use crate::theme;
 
 /// Icon size of the Icons view: the edge of a tile's image area in logical pixels, a multiple of
@@ -435,6 +439,44 @@ impl Explorer {
         self.zoom_by_notches(wheel_notches(event.delta, lines_per_notch()), cx)
     }
 
+    /// Everything-style wheel navigation over the file list: the configured modifier plus wheel up
+    /// goes Back, wheel down goes Forward. Returns whether the event was used. On Ctrl this runs
+    /// before zoom, so choosing Ctrl for navigation beats Ctrl+wheel zoom in the list.
+    fn on_wheel_nav(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let modifier = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .wheel_nav_modifier;
+        let m = &event.modifiers;
+        if m.number_of_modifiers() != 1
+            || !match modifier {
+                1 => m.control,
+                2 => m.shift,
+                3 => m.platform,
+                _ => m.alt,
+            }
+        {
+            return false;
+        }
+        let dy = match event.delta {
+            ScrollDelta::Lines(p) => p.y,
+            ScrollDelta::Pixels(p) => f32::from(p.y),
+        };
+        if dy > 0. {
+            self.go_back(&GoBack, window, cx);
+        } else if dy < 0. {
+            self.go_forward(&GoForward, window, cx);
+        } else {
+            return false;
+        }
+        true
+    }
+
     /// A pinch on a precision touchpad (Direct Manipulation reports it as a pinch, not as a
     /// wheel): its scale changes add up to the same notches as Ctrl+wheel. Returns whether the
     /// event was used.
@@ -499,15 +541,18 @@ impl Explorer {
                 });
                 window.on_mouse_event(move |e: &ScrollEvent, phase, window, cx| {
                     if phase != DispatchPhase::Capture
-                        || !e.modifiers.control
-                        || e.modifiers.alt
-                        || e.modifiers.shift
                         || !hitbox.contains(&e.position)
                         || !hitbox.should_handle_scroll(window)
                     {
                         return;
                     }
-                    if target.update(cx, |this, cx| this.on_zoom_wheel(e, cx)) {
+                    let used = target.update(cx, |this, cx| this.on_wheel_nav(e, window, cx))
+                        || (e.modifiers.control
+                            && !e.modifiers.alt
+                            && !e.modifiers.shift
+                            && !e.modifiers.platform
+                            && target.update(cx, |this, cx| this.on_zoom_wheel(e, cx)));
+                    if used {
                         cx.stop_propagation();
                     }
                 });

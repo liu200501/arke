@@ -1583,8 +1583,8 @@ fn operations_in_a_wsl_folder_update_the_list_without_events(cx: &mut TestAppCon
     });
 }
 
-/// A finished delete reads the folder again at once, so removed items disappear without waiting
-/// for a change notice (or F5).
+/// Finished operations in the folder shown read it again at once, so their results appear without
+/// waiting for a change notice (or F5).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn operations_in_a_local_folder_do_not_relist(cx: &mut TestAppContext) {
@@ -1610,4 +1610,42 @@ fn operations_in_a_local_folder_do_not_relist(cx: &mut TestAppContext) {
     });
     wait_until(cx, &view, "delete shows", |v| names(v) == ["a.txt"]);
     assert!(fs.read_dir_calls() > reads, "the delete relists the folder at once");
+
+    let reads = fs.read_dir_calls();
+    view.update(cx, |v, cx| {
+        v.run_op(
+            FileOp::NewFolder {
+                parent: PathBuf::from(r"C:\w"),
+                name: "made".to_owned(),
+            },
+            crate::explorer::ops::OpFollowUp::default(),
+            cx,
+        );
+    });
+    wait_until(cx, &view, "new folder shows", |v| {
+        names(v) == ["made", "a.txt"]
+    });
+    assert!(
+        fs.read_dir_calls() > reads,
+        "creating a folder relists the folder at once"
+    );
+
+    let reads = fs.read_dir_calls();
+    view.update(cx, |v, cx| {
+        v.run_op(
+            FileOp::Rename {
+                path: PathBuf::from(r"C:\w\a.txt"),
+                new_name: "renamed.txt".to_owned(),
+            },
+            crate::explorer::ops::OpFollowUp::default(),
+            cx,
+        );
+    });
+    wait_until(cx, &view, "rename shows", |v| {
+        names(v) == ["made", "renamed.txt"]
+    });
+    assert!(
+        fs.read_dir_calls() > reads,
+        "renaming relists the folder at once"
+    );
 }

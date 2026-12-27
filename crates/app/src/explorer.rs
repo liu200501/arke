@@ -1195,6 +1195,9 @@ pub(crate) struct Explorer {
     pub(crate) pending_drop: Option<PendingDrop>,
     /// Right button down on an item, not yet a drag (see `explorer/dnd.rs`).
     pub(crate) right_press: Option<dnd::RightPress>,
+    /// A right click on a row of the side preview pane's list: the menu is for this item, not
+    /// necessarily the main list's selection.
+    pub(crate) context_menu_target: Option<(PathBuf, bool)>,
     /// The list's sections: which are collapsed, and their layouts (`groups.rs` keeps them).
     sections: groups::Sections,
     /// What the list's order was made with and the sort running now (`ensure_sorted`).
@@ -1716,6 +1719,7 @@ impl Explorer {
             column_view: columns::ColumnView::new(),
             pending_drop: None,
             right_press: None,
+            context_menu_target: None,
             sections: groups::Sections::new(),
             resort: Resort::default(),
             hidden_count: 0,

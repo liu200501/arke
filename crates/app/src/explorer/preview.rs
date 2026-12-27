@@ -685,6 +685,13 @@ impl Explorer {
             PreviewEvent::TextMenu { position } => {
                 self.open_preview_text_menu(*position, window, cx);
             }
+            PreviewEvent::ContextMenu {
+                path,
+                is_dir,
+                position,
+            } => {
+                self.open_item_context_menu(path.clone(), *is_dir, *position, window, cx);
+            }
         }
     }
 
@@ -874,7 +881,7 @@ impl Explorer {
         });
         let program = if is_video
             && let Some(player) =
-                video::resolve_video_player(&settings.video_player, settings.video_mpv_adapt)
+                video::resolve_video_player(&settings.video_player)
         {
             Some(Ok(player))
         } else {

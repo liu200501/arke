@@ -10059,23 +10059,23 @@ settings.unique_column_order:
   sk: Poradie stĺpcov
   cs: Pořadí sloupců
 settings.unique_column_order_desc:
-  en: "Drag the main window's column headers to adjust the order. Once a folder is adjusted, the change applies to that folder only."
-  zh-TW: "拖動主介面欄標題即可調整；某個資料夾調整後只作用於該資料夾。"
-  zh-CN: "拖动主界面表头即可调整；某个文件夹调整后只作用于该文件夹。"
-  de: "Ziehen Sie die Spaltenköpfe im Hauptfenster, um die Reihenfolge anzupassen. Eine Änderung in einem Ordner gilt nur für diesen Ordner."
-  es: "Arrastra los encabezados del panel principal para ajustar el orden. Un cambio en una carpeta solo se aplica a esa carpeta."
-  pt-BR: "Arraste os cabeçalhos da janela principal para ajustar a ordem. Depois de ajustar uma pasta, a alteração vale só para ela."
-  ja: "メイン画面の列ヘッダーをドラッグして並べ替えられます。フォルダーで調整した場合は、そのフォルダーにだけ適用されます。"
-  ru: "Перетаскивайте заголовки столбцов в главном окне, чтобы изменить порядок. Настройка для папки действует только на эту папку."
-  fr: "Faites glisser les en-têtes du panneau principal pour ajuster l'ordre. Une modification dans un dossier ne s'applique qu'à ce dossier."
-  ko: "기본 화면의 열 머리글을 끌어 순서를 바꿀 수 있습니다. 폴더에서 조정한 순서는 해당 폴더에만 적용됩니다."
-  th: "ลากหัวคอลัมน์ในหน้าต่างหลักเพื่อปรับลำดับ เมื่อปรับในโฟลเดอร์ใดแล้วจะมีผลเฉพาะโฟลเดอร์นั้น"
-  vi: "Kéo tiêu đề cột ở cửa sổ chính để điều chỉnh thứ tự. Sau khi điều chỉnh trong một thư mục, thay đổi chỉ áp dụng cho thư mục đó."
-  it: "Trascina le intestazioni della finestra principale per regolare l'ordine. Una modifica in una cartella vale solo per quella cartella."
-  pl: "Przeciągnij nagłówki kolumn w głównym oknie, aby zmienić kolejność. Zmiana w folderze działa tylko na ten folder."
-  uk: "Перетягуйте заголовки стовпців у головному вікні, щоб змінити порядок. Зміна в папці діє лише для цієї папки."
-  sk: "Potiahnutím hlavičiek stĺpcov v hlavnom okne upravíte poradie. Úprava v priečinku platí len pre tento priečinok."
-  cs: "Přetažením záhlaví sloupců v hlavním okně upravíte pořadí. Změna ve složce platí jen pro tuto složku."
+  en: "Open the popup to drag column names into the global default order. Dragging a header in the main window still changes only that folder."
+  zh-TW: "開啟彈出視窗拖曳欄名稱，調整全域預設順序；拖曳主介面欄標題仍只作用於該資料夾。"
+  zh-CN: "打开弹窗拖动列名调整全局默认顺序；拖动主界面表头仍只作用于该文件夹。"
+  de: "Öffnen Sie das Popup, um Spaltennamen in die globale Standardreihenfolge zu ziehen. Das Ziehen eines Spaltenkopfs im Hauptfenster gilt weiterhin nur für diesen Ordner."
+  es: "Abra la ventana emergente para arrastrar los nombres de columna al orden global predeterminado. Arrastrar un encabezado en la ventana principal sigue afectando solo a esa carpeta."
+  pt-BR: "Abra a janela flutuante para arrastar os nomes das colunas até a ordem padrão global. Arrastar um cabeçalho na janela principal ainda altera só essa pasta."
+  ja: "ポップアップを開いて列名をドラッグし、グローバル既定の順序を設定します。メイン画面のヘッダーをドラッグした場合は、そのフォルダーにだけ適用されます。"
+  ru: "Откройте всплывающее окно и перетащите названия столбцов, чтобы задать глобальный порядок. Перетаскивание заголовка в главном окне по-прежнему меняет порядок только этой папки."
+  fr: "Ouvrez la fenêtre contextuelle pour faire glisser les noms de colonnes dans l'ordre global par défaut. Glisser un en-tête dans la fenêtre principale ne concerne toujours que ce dossier."
+  ko: "팝업을 열어 열 이름을 끌어 전역 기본 순서를 정합니다. 기본 화면에서 머리글을 끄는 것은 계속 해당 폴더에만 적용됩니다."
+  th: "เปิดหน้าต่างป๊อปอัปแล้วลากชื่อคอลัมน์เพื่อจัดลำดับเริ่มต้นส่วนกลาง การลากหัวคอลัมน์ในหน้าต่างหลักยังมีผลเฉพาะโฟลเดอร์นั้น"
+  vi: "Mở cửa sổ bật lên để kéo tên cột vào thứ tự mặc định toàn cục. Kéo tiêu đề cột ở cửa sổ chính vẫn chỉ áp dụng cho thư mục đó."
+  it: "Apri la finestra a comparsa per trascinare i nomi delle colonne nell'ordine predefinito globale. Trascinare un'intestazione nella finestra principale continua a valere solo per quella cartella."
+  pl: "Otwórz okno podręczne, aby przeciągnąć nazwy kolumn do globalnej kolejności domyślnej. Przeciąganie nagłówka w głównym oknie nadal zmienia tylko ten folder."
+  uk: "Відкрийте спливне вікно й перетягніть назви стовпців для глобального порядку за замовчуванням.Перетягування заголовка в головному вікні й надалі діє лише для цієї папки."
+  sk: "Otvorte kontextové okno a potiahnutím názvov stĺpcov nastavte globálne predvolené poradie. Ťahanie hlavičky v hlavnom okne sa naďalej týka len tohto priečinka."
+  cs: "Otevřete vyskakovací okno a přetažením názvů sloupců nastavte globální výchozí pořadí. Přetahování záhlaví v hlavním okně se nadále vztahuje jen na tuto složku."
 settings.unique_column_order_reset:
   en: Reset current folder to global default
   zh-TW: 將目前資料夾重設為全域預設
@@ -10148,3 +10148,129 @@ settings.unique_column_order_global:
   uk: Відповідає глобальному значенню за замовчуванням
   sk: Podľa globálneho predvoleného nastavenia
   cs: Podle globálního výchozího nastavení
+settings.unique_mod_win:
+  en: Win + click
+  zh-TW: Win + 單擊
+  zh-CN: Win + 单击
+  de: Win + Klick
+  es: Win + clic
+  pt-BR: Win + clique
+  ja: Win + クリック
+  ru: Win + щелчок
+  fr: Win + clic
+  ko: Win + 클릭
+  th: Win + คลิก
+  vi: Win + nhấp
+  it: Win + clic
+  pl: Win + kliknięcie
+  uk: Win + клік
+  sk: Win + klik
+  cs: Win + klik
+settings.unique_wheel_nav:
+  en: Modifier + wheel navigation
+  zh-TW: 修飾鍵 + 滾輪導覽
+  zh-CN: 修饰键 + 滚轮导航
+  de: Modifikator + Mausrad-Navigation
+  es: Navegación con modificador + rueda
+  pt-BR: Navegação com modificador + roda
+  ja: 修飾キー + ホイール移動
+  ru: Навигация клавишей-модификатором и колесом
+  fr: Navigation par modificateur + molette
+  ko: 수정키 + 휠 탐색
+  th: นำทางด้วยปุ่มดัดแปลง + ล้อเมาส์
+  vi: Điều hướng bằng phím sửa đổi + con lăn
+  it: Navigazione con modificatore + rotella
+  pl: Nawigacja modyfikatorem + kółkiem
+  uk: Навігація модифікатором + колесом
+  sk: Navigácia modifikátorom + kolieskom
+  cs: Navigace modifikátorem + kolečkem
+settings.unique_wheel_nav_desc:
+  en: "Over the file list: modifier + wheel up goes Back, modifier + wheel down goes Forward (Everything style)."
+  zh-TW: "在檔案清單中：修飾鍵 + 滾輪向上為後退，向下為前進（Everything 風格）。"
+  zh-CN: "在文件列表中：修饰键 + 滚轮向上为后退，向下为前进（Everything 风格）。"
+  de: "In der Dateiliste: Modifikator + Mausrad nach oben geht zurück, nach unten vorwärts (Everything-Stil)."
+  es: "En la lista de archivos: modificador + rueda arriba atrás, abajo adelante (estilo Everything)."
+  pt-BR: "Na lista de arquivos: modificador + roda para cima volta, para baixo avança (estilo Everything)."
+  ja: "ファイル一覧で、修飾キー + ホイール上で戻る、下で進む（Everything 風）。"
+  ru: "В списке файлов: модификатор + колесо вверх — назад, вниз — вперёд (как в Everything)."
+  fr: "Dans la liste de fichiers : modificateur + molette vers le haut pour Précédent, vers le bas pour Suivant (style Everything)."
+  ko: "파일 목록에서 수정키 + 휠 위로는 뒤로, 아래로는 앞으로 이동합니다(Everything 방식)."
+  th: "ในรายการไฟล์: ปุ่มดัดแปลง + ล้อขึ้นย้อนกลับ ลงไปข้างหน้า (แบบ Everything)"
+  vi: "Trong danh sách tệp: phím sửa đổi + lăn lên để Quay lại, lăn xuống để Tiến tới (kiểu Everything)."
+  it: "Nell'elenco file: modificatore + rotella su torna indietro, giù va avanti (stile Everything)."
+  pl: "Na liście plików: modyfikator + kółko w górę cofa, w dół przechodzi dalej (styl Everything)."
+  uk: "У списку файлів: модифікатор + колесо вгору — назад, вниз — вперед (як в Everything)."
+  sk: "V zozname súborov: modifikátor + koliesko hore späť, dole dopredu (štýl Everything)."
+  cs: "V seznamu souborů: modifikátor + kolečko nahoru zpět, dolů vpřed (styl Everything)."
+settings.unique_column_order_open:
+  en: Open column order popup
+  zh-TW: 開啟欄順序彈出視窗
+  zh-CN: 打开列顺序弹窗
+  de: Popup für Spaltenreihenfolge öffnen
+  es: Abrir ventana de orden de columnas
+  pt-BR: Abrir janela de ordem das colunas
+  ja: 列の順序ポップアップを開く
+  ru: Открыть окно порядка столбцов
+  fr: Ouvrir la fenêtre d'ordre des colonnes
+  ko: 열 순서 팝업 열기
+  th: เปิดหน้าต่างป๊อปอัปลำดับคอลัมน์
+  vi: Mở cửa sổ thứ tự cột
+  it: Apri la finestra dell'ordine delle colonne
+  pl: Otwórz okno kolejności kolumn
+  uk: Відкрити вікно порядку стовпців
+  sk: Otvoriť okno poradia stĺpcov
+  cs: Otevřít okno pořadí sloupců
+settings.unique_column_order_done:
+  en: Done
+  zh-TW: 完成
+  zh-CN: 完成
+  de: Fertig
+  es: Listo
+  pt-BR: Concluído
+  ja: 完了
+  ru: Готово
+  fr: Terminé
+  ko: 완료
+  th: เสร็จสิ้น
+  vi: Xong
+  it: Fatto
+  pl: Gotowe
+  uk: Готово
+  sk: Hotovo
+  cs: Hotovo
+settings.unique_column_order_global_reset:
+  en: Restore global default column order
+  zh-TW: 還原全域預設欄順序
+  zh-CN: 恢复全局默认列顺序
+  de: Globale Standard-Spaltenreihenfolge wiederherstellen
+  es: Restablecer el orden global predeterminado de columnas
+  pt-BR: Restaurar a ordem padrão global das colunas
+  ja: グローバル既定の列順序に戻す
+  ru: Восстановить глобальный порядок столбцов по умолчанию
+  fr: Rétablir l'ordre global par défaut des colonnes
+  ko: 전역 기본 열 순서로 복원
+  th: คืนค่าลำดับคอลัมน์เริ่มต้นส่วนกลาง
+  vi: Khôi phục thứ tự cột mặc định toàn cục
+  it: Ripristina l'ordine predefinito globale delle colonne
+  pl: Przywróć globalną domyślną kolejność kolumn
+  uk: Відновити глобальний порядок стовпців за замовчуванням
+  sk: Obnoviť globálne predvolené poradie stĺpcov
+  cs: Obnovit globální výchozí pořadí sloupců
+settings.unique_column_order_dialog_desc:
+  en: "Drag column names to change the global default order. Click a name to show or hide it."
+  zh-TW: "拖曳欄名稱可調整全域預設順序，單擊名稱可顯示或隱藏該欄。"
+  zh-CN: "拖动列名可调整全局默认顺序，单击名称可显示或隐藏该列。"
+  de: "Ziehen Sie Spaltennamen, um die globale Standardreihenfolge zu ändern. Ein Klick zeigt oder verbirgt eine Spalte."
+  es: "Arrastra los nombres de columna para cambiar el orden global predeterminado. Haz clic para mostrar u ocultar una columna."
+  pt-BR: "Arraste os nomes das colunas para mudar a ordem padrão global. Clique para mostrar ou ocultar uma coluna."
+  ja: "列名をドラッグしてグローバル既定の順序を変更できます。クリックで表示・非表示を切り替えます。"
+  ru: "Перетаскивайте названия столбцов, чтобы изменить глобальный порядок. Щелчок показывает или скрывает столбец."
+  fr: "Faites glisser les noms de colonnes pour modifier l'ordre global par défaut. Cliquez pour afficher ou masquer une colonne."
+  ko: "열 이름을 끌어 전역 기본 순서를 바꿀 수 있습니다. 클릭하면 해당 열을 표시하거나 숨깁니다."
+  th: "ลากชื่อคอลัมน์เพื่อเปลี่ยนลำดับเริ่มต้นส่วนกลาง คลิกเพื่อแสดงหรือซ่อนคอลัมน์"
+  vi: "Kéo tên cột để đổi thứ tự mặc định toàn cục. Nhấp để hiện hoặc ẩn cột."
+  it: "Trascina i nomi delle colonne per cambiare l'ordine predefinito globale. Fai clic per mostrare o nascondere una colonna."
+  pl: "Przeciągnij nazwy kolumn, aby zmienić globalną kolejność domyślną. Kliknięcie pokazuje lub ukrywa kolumnę."
+  uk: "Перетягуйте назви стовпців, щоб змінити глобальний порядок. Клік показує або приховує стовпець."
+  sk: "Potiahnutím názvov stĺpcov zmeníte globálne predvolené poradie. Kliknutím stĺpec zobrazíte alebo skryjete."
+  cs: "Přetažením názvů sloupců změníte globální výchozí pořadí. Kliknutím sloupec zobrazíte nebo skryjete."

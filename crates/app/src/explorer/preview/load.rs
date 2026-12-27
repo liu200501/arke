@@ -1046,11 +1046,17 @@ impl PreviewPane {
             return;
         }
         self.previewer.hover_read = hovered;
+        if hovered
+            && let Some(place) = arke_core::archive_path::ArchivePath::from_path(&path)
+        {
+            self.previewer.archive_selected = Some(place.inner().to_owned());
+        }
         // Moving off the archive shown in Quick Look ends its split preview.
         if let Some(split) = &self.previewer.archive_split
             && !super::belongs_to_archive(&path, &split.archive)
         {
             self.previewer.archive_split = None;
+            self.previewer.archive_selected = None;
         }
         if let Some(split) = &self.previewer.folder_split
             && path != split.dir
@@ -1329,8 +1335,10 @@ impl PreviewPane {
         if preview.is_none() {
             self.previewer.stop_unpacking();
             self.previewer.archive_split = None;
+            self.previewer.archive_selected = None;
             self.previewer.folder_split = None;
             self.previewer.video_hover = false;
+            self.previewer.video_bounds.set(None);
             self.previewer.hover_read = false;
         }
         // A picture going while the next item loads stays for Quick Look to draw meanwhile

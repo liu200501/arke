@@ -19,8 +19,8 @@ use arke_core::filetype::{FileKind, known_kind};
 use arke_core::format::{format_size, type_label};
 use arke_core::text::TextEncoding;
 use gpui::{
-    AnyElement, Bounds, ClickEvent, Context, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels,
-    Point, ScrollEvent, SharedString, Window, div, img, prelude::*, px,
+    AnyElement, Bounds, ClickEvent, Context, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit,
+    Pixels, Point, ScrollEvent, SharedString, Window, div, img, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -152,6 +152,13 @@ pub(crate) enum PreviewEvent {
     /// A right click on the previewed text, at `position` (window coordinates): the menu with
     /// Copy and Select all.
     TextMenu { position: Point<Pixels> },
+    /// A right click on a row of the side preview pane's folder or archive list, at `position`
+    /// (window coordinates): open the full file/folder context menu for `path`.
+    ContextMenu {
+        path: PathBuf,
+        is_dir: bool,
+        position: Point<Pixels>,
+    },
 }
 
 /// The preview of one pane: the item on screen, its reads, scrolling, zoom and video. It redraws
@@ -243,8 +250,10 @@ impl PreviewPane {
             }
             if closed {
                 self.previewer.archive_split = None;
+                self.previewer.archive_selected = None;
                 self.previewer.folder_split = None;
                 self.previewer.video_hover = false;
+                self.previewer.video_bounds.set(None);
                 self.previewer.hover_read = false;
             }
             // A folder's contents are listed again, as the list itself is.
@@ -302,8 +311,10 @@ impl PreviewPane {
     pub(in crate::explorer) fn after_look(&mut self, keep: bool, cx: &mut Context<Self>) {
         self.previewer.look_select.clear();
         self.previewer.archive_split = None;
+        self.previewer.archive_selected = None;
         self.previewer.folder_split = None;
         self.previewer.video_hover = false;
+        self.previewer.video_bounds.set(None);
         self.reset_zoom(cx);
         self.previewer.zoom.doc = DOC_ZOOM_NORMAL;
         self.previewer.zoom.wheel = 0.;
@@ -378,8 +389,16 @@ pub(crate) struct Previewer {
     pub(super) full: super::video::FullScreen,
     /// The pointer is over the video picture (Space pauses instead of previewing).
     pub(super) video_hover: bool,
+    /// Window bounds of the video picture at its last paint, so Space can check the pointer
+    /// position against the picture even when a hover event was missed after a re-render.
+    pub(super) video_bounds: Rc<Cell<Option<gpui::Bounds<Pixels>>>>,
     /// An archive shown in Quick Look, with the split hover preview on the right.
     pub(super) archive_split: Option<ArchiveSplit>,
+    /// The archive entry currently previewed in Quick Look's split (its path in the archive),
+    /// highlighted in the split's left list.
+    pub(super) archive_selected: Option<String>,
+    /// The row selected by a plain click in the side preview pane's folder or archive list.
+    pub(super) pane_list_selected: Option<Arc<str>>,
     /// The read in flight previews an entry hovered in Quick Look's split, not the Quick Look
     /// target: an archive inside the split is shown on the right without replacing the split.
     pub(super) hover_read: bool,
@@ -433,7 +452,10 @@ impl Previewer {
             sound_save: None,
             full: super::video::FullScreen::default(),
             video_hover: false,
+            video_bounds: Rc::default(),
             archive_split: None,
+            archive_selected: None,
+            pane_list_selected: None,
             hover_read: false,
             folder_split: None,
             frame_h: Rc::default(),
@@ -1213,7 +1235,7 @@ impl PreviewPane {
             PreviewBody::Text { doc, .. } => {
                 super::text::code_view(doc, None, !Self::is_table_text(preview), scroll, select)
             }
-            PreviewBody::Archive(listing) => Self::archive_list(listing, scroll),
+            PreviewBody::Archive(listing) => Self::archive_list(listing, scroll, None, None, None),
             PreviewBody::Gzip(inner) => div()
                 .size_full()
                 .flex()
@@ -1239,7 +1261,7 @@ impl PreviewPane {
                 ))
                 .into_any_element(),
             PreviewBody::Folder { entries, total } => {
-                Self::folder_list(&preview.path, entries, *total, scroll, None)
+                Self::folder_list(&preview.path, entries, *total, scroll, None, None)
             }
             PreviewBody::Document(doc) => super::office::document_body(doc, false, scroll, select),
             PreviewBody::Workbook(view) => {
@@ -1355,9 +1377,10 @@ impl PreviewPane {
         entries: &Arc<Vec<Entry>>,
         total: usize,
         scroll: &gpui::ScrollHandle,
+        selected: Option<Arc<str>>,
         cx: Option<&mut Context<Self>>,
     ) -> AnyElement {
-        Self::folder_list_at(dir, entries, total, None, scroll, cx)
+        Self::folder_list_at(dir, entries, total, None, scroll, selected, cx)
     }
 
     /// [`folder_list`](Self::folder_list); `zoom` is Quick Look's text scale (`None` in the
@@ -1368,6 +1391,7 @@ impl PreviewPane {
         total: usize,
         zoom: Option<f32>,
         scroll: &gpui::ScrollHandle,
+        selected: Option<Arc<str>>,
         mut cx: Option<&mut Context<Self>>,
     ) -> AnyElement {
         let scale = zoom.unwrap_or(1.);
@@ -1411,43 +1435,60 @@ impl PreviewPane {
                         let name = Arc::clone(&entry.name);
                         let is_dir = entry.is_dir_like();
                         let in_pane = zoom.is_none();
-                        row.cursor_pointer()
+                        let active = in_pane
+                            && selected.as_deref() == Some(entry.name.as_ref());
+                        row.when(active, |d| {
+                            d.bg(theme::row_selected_bg())
+                                .text_color(theme::row_selected_text())
+                        })
+                            .cursor_pointer()
                             .hover(|s| s.bg(theme::wash()))
-                            .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                            .on_mouse_down(
+                                MouseButton::Right,
+                                cx.listener({
+                                    let dir = dir.clone();
+                                    let name = Arc::clone(&name);
+                                    move |_, e: &MouseDownEvent, _, cx| {
+                                        cx.stop_propagation();
+                                        cx.emit(PreviewEvent::ContextMenu {
+                                            path: dir.join(&*name),
+                                            is_dir,
+                                            position: e.position,
+                                        });
+                                    }
+                                }),
+                            )
+                            .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
                                 let s = &crate::settings::SettingsStore::global(cx)
                                     .read(cx)
                                     .settings;
-                                let old = if !in_pane || !s.folder_preview_enabled {
-                                    true
-                                } else {
+                                let original_modifier =
                                     match s.folder_preview_original_modifier.min(2) {
                                         1 => e.modifiers().alt,
                                         2 => e.modifiers().shift,
                                         _ => e.modifiers().control,
-                                    }
-                                };
+                                    };
+                                let old = !in_pane || !s.folder_preview_enabled || original_modifier;
                                 // GPUI keeps counting across a quick run of clicks (1, 2, 3...);
                                 // Windows' double-clicks are the even ones, so a double click
                                 // doesn't fire a second open or enter-and-select.
                                 let double = crate::press_guard::is_double_click(e.click_count());
                                 if old {
-                                    if double {
-                                        return;
+                                    if !double {
+                                        cx.emit(PreviewEvent::EnterSelecting {
+                                            dir: dir.clone(),
+                                            name: Arc::clone(&name),
+                                        });
                                     }
-                                    cx.emit(PreviewEvent::EnterSelecting {
-                                        dir: dir.clone(),
-                                        name: Arc::clone(&name),
-                                    });
-                                } else if s.folder_preview_single_click {
-                                    if double {
-                                        return;
+                                } else if !double {
+                                    // A plain click in the side preview pane only selects and
+                                    // highlights the row; a double click opens it.
+                                    if in_pane {
+                                        this.previewer.pane_list_selected =
+                                            Some(Arc::clone(&name));
+                                        cx.notify();
                                     }
-                                    cx.emit(PreviewEvent::Open {
-                                        path: dir.join(&*name),
-                                        is_dir,
-                                        close_look: false,
-                                    });
-                                } else if double {
+                                } else {
                                     cx.emit(PreviewEvent::Open {
                                         path: dir.join(&*name),
                                         is_dir,
@@ -1494,8 +1535,11 @@ impl PreviewPane {
     pub(super) fn archive_list(
         listing: &ArchiveListing,
         scroll: &gpui::ScrollHandle,
+        selected: Option<Arc<str>>,
+        archive: Option<PathBuf>,
+        cx: Option<&mut Context<Self>>,
     ) -> AnyElement {
-        Self::archive_list_at(listing, None, scroll)
+        Self::archive_list_at(listing, None, scroll, selected, archive, cx)
     }
 
     /// [`archive_list`](Self::archive_list); `zoom` is Quick Look's text scale (`None` in the
@@ -1504,6 +1548,9 @@ impl PreviewPane {
         listing: &ArchiveListing,
         zoom: Option<f32>,
         scroll: &gpui::ScrollHandle,
+        selected: Option<Arc<str>>,
+        archive: Option<PathBuf>,
+        mut cx: Option<&mut Context<Self>>,
     ) -> AnyElement {
         let scale = zoom.unwrap_or(1.);
         let rows: Vec<AnyElement> = listing
@@ -1525,7 +1572,7 @@ impl PreviewPane {
                 } else {
                     super::super::path_icon(Path::new(&name), side)
                 };
-                div()
+                let row = div()
                     .id(("archive-row", ix))
                     .h((theme::s_24() + theme::s_4()) * scale)
                     .px(theme::s_8())
@@ -1533,6 +1580,7 @@ impl PreviewPane {
                     .flex_none()
                     .items_center()
                     .gap(theme::s_8())
+                    .rounded(theme::r_8())
                     .child(icon)
                     .child(
                         div()
@@ -1560,8 +1608,49 @@ impl PreviewPane {
                                 .text_color(theme::text_subtle())
                                 .child(format_size(item.size)),
                         )
-                    })
-                    .into_any_element()
+                    });
+                match (cx.as_deref_mut(), &archive) {
+                    (Some(cx), Some(archive)) => {
+                        let active = selected.as_deref() == Some(item.path.as_str());
+                        let archive = archive.clone();
+                        let inner = item.path.clone();
+                        let is_dir = item.is_dir;
+                        row.when(active, |d| {
+                            d.bg(theme::row_selected_bg())
+                                .text_color(theme::row_selected_text())
+                        })
+                        .cursor_pointer()
+                        .hover(|s| s.bg(theme::wash()))
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener({
+                                let archive = archive.clone();
+                                let inner = inner.clone();
+                                move |_, e: &MouseDownEvent, _, cx| {
+                                    cx.stop_propagation();
+                                    if let Some(place) =
+                                        arke_core::archive_path::ArchivePath::new(&archive, &inner)
+                                    {
+                                        cx.emit(PreviewEvent::ContextMenu {
+                                            path: place.to_path(),
+                                            is_dir,
+                                            position: e.position,
+                                        });
+                                    }
+                                }
+                            }),
+                        )
+                        .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                            if crate::press_guard::is_double_click(e.click_count()) {
+                                return;
+                            }
+                            this.previewer.pane_list_selected = Some(Arc::from(inner.as_str()));
+                            cx.notify();
+                        }))
+                        .into_any_element()
+                    }
+                    _ => row.into_any_element(),
+                }
             })
             .collect();
         let shown = listing.items.len();
@@ -1758,12 +1847,25 @@ impl PreviewPane {
             );
             let list = match &preview.body {
                 PreviewBody::Archive(listing) => Self::with_preview_scrollbar(
-                    Self::archive_list(listing, &scroll),
+                    Self::archive_list(
+                        listing,
+                        &scroll,
+                        self.previewer.pane_list_selected.clone(),
+                        Some(preview.path.clone()),
+                        Some(cx),
+                    ),
                     &scroll,
                     &drag,
                 ),
                 PreviewBody::Folder { entries, total } => Self::with_preview_scrollbar(
-                    Self::folder_list(&preview.path, entries, *total, &scroll, Some(cx)),
+                    Self::folder_list(
+                        &preview.path,
+                        entries,
+                        *total,
+                        &scroll,
+                        self.previewer.pane_list_selected.clone(),
+                        Some(cx),
+                    ),
                     &scroll,
                     &drag,
                 ),
