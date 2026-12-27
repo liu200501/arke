@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "发布标签（留空用 package.json 版本；填写须与 package.json 版本或 [版本]-re 一致）"
+        description: "发布标签（留空用 package.json 版本；填写须为 package.json 版本或 [版本]-re / [版本]-re数字）"
         type: string
         required: false
-        default: "1.1.2-re"
+        default: "1.1.2-re2"
 
 permissions:
   contents: write
@@ -30,10 +30,14 @@ jobs:
           tag=${TAG_INPUT#v}
           tag=$(printf '%s' "$tag" | tr -d '[:space:]')
           tag=${tag:-$version}
-          if [ "$tag" != "$version" ] && [ "$tag" != "${version}-re" ]; then
-            echo "tag（$TAG_INPUT）必须与 package.json 的版本（$version）或 ${version}-re 一致。" >&2
-            exit 1
-          fi
+          case "$tag" in
+            "$version"|"${version}-re"|"${version}-re"[0-9]*)
+              ;;
+            *)
+              echo "tag（$TAG_INPUT）必须与 package.json 的版本（$version）或 ${version}-re / ${version}-re数字 一致。" >&2
+              exit 1
+              ;;
+          esac
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "TAG=$tag" >> "$GITHUB_ENV"
           echo "ARKE_VERSION=$version" >> "$GITHUB_ENV"
