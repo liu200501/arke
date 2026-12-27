@@ -108,7 +108,9 @@ fn quick_look_pdf_turns_stay_in_sync(cx: &mut TestAppContext) {
     // A failed render keeps the current page and clears the pending request; the next key retries.
     *shell.pdf_fails_with.lock() = Some(-2_147_024_891);
     cx.simulate_keystrokes("right");
-    cx.run_until_parked();
+    wait_until(cx, &view, "the failed turn clears pending", |v| {
+        v.pdf_page_request_for_test(cx).is_none()
+    });
     assert_eq!(view.update(cx, |v, cx| pdf_page(v, cx)), Some((3, 5)));
     assert_eq!(view.update(cx, |v, cx| v.pdf_page_request_for_test(cx)), None);
     *shell.pdf_fails_with.lock() = None;

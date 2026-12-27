@@ -756,18 +756,14 @@ pub(super) fn font_words(value: &str) -> Cow<'static, str> {
 /// "列顺序": opens the column order popup, where all details columns can be dragged into the
 /// global default order and the current folder can be put back on it.
 pub(super) fn column_order(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let panel = cx.entity().downgrade();
     let open = text_button(
         "open-column-order-dialog",
         t!("settings.unique_column_order_open"),
-        move |_: &gpui::ClickEvent, _, cx: &mut App| {
-            if let Some(panel) = panel.upgrade() {
-                panel.update(cx, |panel, cx| {
-                    panel.column_order_open = true;
-                    cx.notify();
-                });
-            }
-        },
+        cx.listener(|panel, _: &gpui::ClickEvent, window, cx| {
+            panel.column_order_open = true;
+            window.focus(&panel.column_order_focus, cx);
+            cx.notify();
+        }),
     );
     card(
         Icon::ViewColumns,
