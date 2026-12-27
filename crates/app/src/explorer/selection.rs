@@ -1077,8 +1077,7 @@ impl Explorer {
         // the new folder. Only the even clicks of a quick run are double-clicks.
         let video = self
             .view()
-            .and_then(|view| view.get(ix))
-            .is_some_and(is_video_entry);
+            .is_some_and(|view| view.get(ix).is_some_and(is_video_entry));
         if is_double_click(event.click_count)
             && !m.control
             && !m.shift
@@ -1326,8 +1325,7 @@ impl Explorer {
         // the configured player.
         if self
             .view()
-            .and_then(|view| view.get(ix))
-            .is_some_and(is_video_entry)
+            .is_some_and(|view| view.get(ix).is_some_and(is_video_entry))
         {
             return false;
         }

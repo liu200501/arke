@@ -548,8 +548,9 @@ pub(super) fn column_order_dialog(
     }
     let workspace = panel.workspace.clone();
     let weak = cx.entity().downgrade();
-    let close = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-        if let Some(panel) = weak.upgrade() {
+    let close_panel = weak.clone();
+    let close = move |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
+        if let Some(panel) = close_panel.upgrade() {
             panel.update(cx, |panel, cx| {
                 panel.column_order_open = false;
                 cx.notify();
@@ -559,7 +560,7 @@ pub(super) fn column_order_dialog(
     let reset_current = {
         let workspace = workspace.clone();
         let panel = weak.clone();
-        move |_: &ClickEvent, _, cx: &mut App| {
+        move |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
             if let Some(workspace) = workspace.upgrade()
                 && workspace.update(cx, |workspace, cx| {
                     workspace.reset_current_folder_column_order(cx)
@@ -570,7 +571,7 @@ pub(super) fn column_order_dialog(
             }
         }
     };
-    let reset_global = |_: &ClickEvent, _, cx: &mut App| {
+    let reset_global = |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
         set(cx, |st| st.column_order.clear());
     };
     let dialog = Dialog::new(
