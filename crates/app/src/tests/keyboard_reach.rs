@@ -487,10 +487,11 @@ const SURFACES: &[Surface] = &[
             cx.run_until_parked();
             // Unique changes is at the bottom of the Integration page.
             for _ in 0..6 {
-                cx.simulate_scroll(
-                    gpui::point(gpui::px(800.), gpui::px(500.)),
-                    gpui::point(gpui::px(0.), gpui::px(-600.)),
-                );
+                cx.simulate_event(gpui::ScrollEvent {
+                    position: gpui::point(gpui::px(800.), gpui::px(500.)),
+                    delta: gpui::ScrollDelta::Lines(gpui::point(0., -6.)),
+                    ..gpui::ScrollEvent::default()
+                });
                 cx.run_until_parked();
             }
             let at = cx
