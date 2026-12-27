@@ -4658,6 +4658,15 @@ impl Explorer {
             // Nor does the other pane on this folder hear of it: the window has it relist.
             cx.emit(super::ExplorerEvent::RemoteChanged(folder));
         }
+        // Pasted or moved-in items should stay selected even when the immediate relist reloads
+        // the folder before the watcher reports them.
+        let arrived_here = matches!(result, Ok(OpOutcome::Done))
+            && !follow.handed_off
+            && follow
+                .arrive
+                .as_ref()
+                .filter(|(dir, _)| self.current_path() == Some(dir.as_path()))
+                .map(|(_, names)| names.clone());
         // Every operation that finished in the main list takes effect at once, without F5: the
         // watcher can be late or silent, so relist any folder this operation changed as soon as
         // its result is handled. `reload` only lists the folder; it starts no new operation.
@@ -4859,7 +4868,12 @@ impl Explorer {
         if relist_now {
             let view = cx.entity().downgrade();
             cx.defer(move |cx| {
-                let _ = view.update(cx, |this, cx| this.reload(cx));
+                let _ = view.update(cx, |this, cx| {
+                    this.reload(cx);
+                    if let Some(names) = arrived_here {
+                        this.select_arrived(names, cx);
+                    }
+                });
             });
         }
         cx.notify();

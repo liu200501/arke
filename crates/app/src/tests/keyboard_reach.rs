@@ -478,6 +478,22 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog-role:palette.rs", "list:palette.rs"],
     },
     Surface {
+        name: "column order dialog",
+        kind: Kind::Dialog,
+        open: |_, cx| {
+            cx.dispatch_action(crate::workspace::OpenSettings);
+            cx.run_until_parked();
+            settings_category(cx, &t!("settings.page_integration"));
+            cx.run_until_parked();
+            let at = cx
+                .debug_bounds("open-column-order-dialog")
+                .expect("Unique shows Column order")
+                .center();
+            cx.simulate_click(at, gpui::Modifiers::none());
+        },
+        sources: &["dialog:settings-column-order-dialog"],
+    },
+    Surface {
         name: "list of tags",
         kind: Kind::Dialog,
         // As F6 opens it, from the list of files.
@@ -1446,6 +1462,7 @@ keyboard_reach_tests! {
     #[cfg_attr(not(windows), ignore = "the uninstaller is Windows only")]
     remove_arke_by_keyboard => "remove Arke",
     reset_settings_by_keyboard => "reset settings",
+    column_order_dialog_by_keyboard => "column order dialog",
     command_palette_by_keyboard => "command palette",
     highlights_by_keyboard => "highlights",
     tag_list_by_keyboard => "list of tags",
