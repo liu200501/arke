@@ -635,6 +635,16 @@ pub(crate) struct OpFollowUp {
 }
 
 impl OpFollowUp {
+    /// Follow-up of an inline rename from the F1 folder preview's left list: select the new name
+    /// once it appears in `dest`.
+    pub(in crate::explorer) fn for_rename(dest: PathBuf, select: Arc<str>) -> Self {
+        Self {
+            dest: Some(dest),
+            select: vec![select],
+            ..Self::default()
+        }
+    }
+
     /// This follow-up of `op` and `op` itself, with the items of a rename of several named around
     /// what the list doesn't show ([`BatchRename::names_around_unlisted`]). Background thread.
     fn around_unlisted(mut self, op: FileOp, fs: &dyn arke_core::Fs) -> (Self, FileOp) {

@@ -1099,11 +1099,7 @@ impl Explorer {
             return;
         }
         self.cancel_folder_look_rename(window, cx);
-        let follow = OpFollowUp {
-            dest: Some(dir.clone()),
-            select: vec![Arc::from(new_name.as_str())],
-            ..OpFollowUp::default()
-        };
+        let follow = OpFollowUp::for_rename(dir.clone(), Arc::from(new_name.as_str()));
         self.send_rename(dir.join(&*old), new_name, follow, cx);
         window.focus(&focus, cx);
     }
