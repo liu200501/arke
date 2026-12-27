@@ -558,13 +558,15 @@ pub(super) fn column_order_dialog(
     };
     let reset_current = {
         let workspace = workspace.clone();
+        let panel = weak.clone();
         move |_: &ClickEvent, _, cx: &mut App| {
             if let Some(workspace) = workspace.upgrade()
                 && workspace.update(cx, |workspace, cx| {
                     workspace.reset_current_folder_column_order(cx)
                 })
+                && let Some(panel) = panel.upgrade()
             {
-                cx.notify();
+                let _ = panel.update(cx, |_, cx| cx.notify());
             }
         }
     };
@@ -586,18 +588,15 @@ pub(super) fn column_order_dialog(
     .buttons(
         DialogButtons::new(
             Button::new(
+                "settings-column-order-reset-current",
+                t!("settings.unique_column_order_reset").into_owned(),
+            )
+                .on_click(reset_current),
+            Button::new(
                 "settings-column-order-done",
                 t!("settings.unique_column_order_done").into_owned(),
             )
                 .on_click(close),
-        )
-        .child(
-            Button::new(
-                "settings-column-order-reset-current",
-                t!("settings.unique_column_order_reset").into_owned(),
-            )
-            .key_stop()
-            .on_click(reset_current),
         )
         .child(
             Button::new(

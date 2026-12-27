@@ -1670,6 +1670,17 @@ impl SettingsPanel {
         let focused = self.search.input.focus_handle(cx).is_focused(window);
         vec![self.search.results(&query, found, &pages, focused, cx)]
     }
+
+    /// The column order popup was dismissed (Esc or its veil).
+    pub(super) fn close_column_order(
+        &mut self,
+        _: &CancelColumnOrder,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.column_order_open = false;
+        cx.notify();
+    }
 }
 
 impl Render for SettingsPanel {
@@ -1819,17 +1830,6 @@ impl Render for SettingsPanel {
                     .children(reset_dialog)
                     .children(column_order_dialog),
             )
-    }
-
-    /// The column order popup was dismissed (Esc or its veil).
-    pub(super) fn close_column_order(
-        &mut self,
-        _: &CancelColumnOrder,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.column_order_open = false;
-        cx.notify();
     }
 }
 

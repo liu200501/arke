@@ -1238,7 +1238,7 @@ impl PreviewPane {
             return false;
         }
         let ratio = crate::settings::archive_preview_share(&self.props.archive_preview_ratio);
-        let left = bounds.left() + bounds.width() * (f32::from(100 - ratio) / 100.);
+        let left = bounds.origin.x + bounds.size.width * (f32::from(100 - ratio) / 100.);
         bounds.contains(&at) && at.x >= left
     }
 

@@ -4646,6 +4646,7 @@ impl Explorer {
         };
         if !renamed.is_empty() {
             // Later: this pane is one of those that may follow.
+            let renamed = renamed.clone();
             cx.defer(move |cx| crate::workspace::follow_own_renames(&renamed, cx));
         }
         let here = follow.dest.is_none() || follow.dest.as_deref() == self.current_path();

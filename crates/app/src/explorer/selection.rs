@@ -1076,8 +1076,9 @@ impl Explorer {
         // don't open again here: the second click would land on whatever is under the cursor in
         // the new folder. Only the even clicks of a quick run are double-clicks.
         let video = self
-            .path_at(ix)
-            .is_some_and(|(_, entry)| is_video_entry(&entry));
+            .view()
+            .and_then(|view| view.get(ix))
+            .is_some_and(is_video_entry);
         if is_double_click(event.click_count)
             && !m.control
             && !m.shift
@@ -1324,8 +1325,9 @@ impl Explorer {
         // A video opens only on a double click, even in single-click mode: Space previews it in
         // the configured player.
         if self
-            .path_at(ix)
-            .is_some_and(|(_, entry)| is_video_entry(&entry))
+            .view()
+            .and_then(|view| view.get(ix))
+            .is_some_and(is_video_entry)
         {
             return false;
         }
