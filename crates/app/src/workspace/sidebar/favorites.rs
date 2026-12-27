@@ -278,7 +278,7 @@ impl Sidebar {
                 ));
             }
         }
-        let place = Workspace::starred_drop_place(&self.workspace);
+        let place = Workspace::starred_drop_place(self.workspace.clone());
         vec![div()
             .id("starred-favorites-block")
             .debug_selector(|| "starred-favorites-block".to_owned())
@@ -1132,7 +1132,7 @@ impl Workspace {
 
     /// The starred Favorites list at the top of the sidebar as a place that takes file drags:
     /// files and folders join it.
-    pub(super) fn starred_drop_place(ws: &gpui::WeakEntity<Self>) -> DropPlace {
+    pub(super) fn starred_drop_place(ws: gpui::WeakEntity<Self>) -> DropPlace {
         DropPlace::new(DropTarget::StarredFavorites, Self::tab_target(ws))
             .key("starred-favorites")
             .on_add(move |added, _, cx| {

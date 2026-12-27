@@ -838,7 +838,7 @@ impl Explorer {
                     Col::Extension => text_cell(col, width, shown_extension(entry), selected),
                     // In the UI font a dash is narrow, and `rw-------` reads as a short smudge.
                     Col::Attributes if entry.mode != 0 => {
-                        text_div(col, width, entry.attributes_shown())
+                        text_div(col, width, entry.attributes_shown(), selected)
                             .text_color(theme::row_text_muted(selected))
                             .font_family(theme::mono_font())
                             .into_any_element()
