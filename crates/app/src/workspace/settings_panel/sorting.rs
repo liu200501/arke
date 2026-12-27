@@ -561,18 +561,31 @@ pub(super) fn column_order_dialog(
         let workspace = workspace.clone();
         let panel = weak.clone();
         move |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
-            if let Some(workspace) = workspace.upgrade()
-                && workspace.update(cx, |workspace, cx| {
+            if let Some(workspace) = workspace.upgrade() {
+                workspace.update(cx, |workspace, cx| {
                     workspace.reset_current_folder_column_order(cx)
-                })
-                && let Some(panel) = panel.upgrade()
-            {
-                let _ = panel.update(cx, |_, cx| cx.notify());
+                });
+            }
+            // Closing the dialog moves the keyboard back, so the press is heard.
+            if let Some(panel) = panel.upgrade() {
+                let _ = panel.update(cx, |panel, cx| {
+                    panel.column_order_open = false;
+                    cx.notify();
+                });
             }
         }
     };
-    let reset_global = |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
-        set(cx, |st| st.column_order.clear());
+    let reset_global = {
+        let panel = weak.clone();
+        move |_: &ClickEvent, _: &mut gpui::Window, cx: &mut App| {
+            set(cx, |st| st.column_order.clear());
+            if let Some(panel) = panel.upgrade() {
+                let _ = panel.update(cx, |panel, cx| {
+                    panel.column_order_open = false;
+                    cx.notify();
+                });
+            }
+        }
     };
     let dialog = Dialog::new(
         "settings-column-order-dialog",
