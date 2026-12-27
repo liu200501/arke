@@ -402,6 +402,28 @@ impl FolderViews {
         self.slots.get(&folder_key(path)).map(|s| s.view)
     }
 
+    /// The remembered view for `path`, its own or that of the nearest folder above it with
+    /// "Also apply to subfolders" checked, without counting it as a use.
+    fn lookup(&self, path: &Path) -> Option<FolderView> {
+        for (depth, dir) in path.ancestors().enumerate() {
+            if dir.as_os_str().is_empty() {
+                break;
+            }
+            if let Some(slot) = self.slots.get(&folder_key(dir))
+                && (depth == 0 || slot.subfolders)
+            {
+                return Some(slot.view);
+            }
+        }
+        None
+    }
+
+    /// The columns `path` is shown with: its own, or those of a folder above it that applies to
+    /// its subfolders. Doesn't count as a use.
+    pub(crate) fn columns_for(&self, path: &Path) -> Option<FolderColumns> {
+        self.lookup(path).and_then(|view| view.picked.columns)
+    }
+
     /// Remember `view` for `path`, whether it applies to its subfolders staying as it was.
     pub(crate) fn insert(&mut self, path: &Path, view: FolderView) {
         self.put(path.into(), view, None);
@@ -599,6 +621,35 @@ impl FolderViewStore {
     #[cfg(test)]
     pub(crate) fn peek(&self, path: &Path) -> Option<FolderView> {
         self.views.peek(path)
+    }
+
+    /// The columns `path` is shown with right now (its own, or handed down by a folder above it),
+    /// for Settings › 独有改动's "current folder" status.
+    pub(crate) fn columns_for(&self, path: &Path) -> Option<FolderColumns> {
+        self.views.columns_for(path)
+    }
+
+    /// Forgets the columns `path` has of its own, or those a folder above it hands down: it goes
+    /// back to the app-wide columns. Returns whether there was something to forget.
+    pub(crate) fn clear_columns(&mut self, path: &Path, cx: &mut Context<Self>) -> bool {
+        let key = folder_key(path);
+        if let Some(slot) = self.views.slots.get_mut(&key) {
+            if slot.view.picked.columns.take().is_none() {
+                return false;
+            }
+        } else {
+            let Some(mut view) = self.views.lookup(path) else {
+                return false;
+            };
+            if view.picked.columns.is_none() {
+                return false;
+            }
+            view.picked.columns = None;
+            self.views.insert(path, view);
+        }
+        json_store::changed(self, cx);
+        cx.notify();
+        true
     }
 
     /// Remember `view` for `path` and save soon. Doesn't notify: open tabs don't change because

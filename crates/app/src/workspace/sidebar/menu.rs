@@ -136,6 +136,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::HidePlace(_) | A::HideHomePart(_) => Icon::EyeOff,
         A::RenamePlace(_)
         | A::RenameFavorite(_)
+        | A::RenameStarredFavorite(_)
         | A::RenameTab(_)
         | A::RenameWorkspace(_)
         | A::RenameGroup(_) => Icon::Rename,
@@ -160,7 +161,8 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         | A::ShelfClear
         | A::CloseTab(_)
         | A::CloseSide(_)
-        | A::DeleteGroup(_) => Icon::Close,
+        | A::DeleteGroup(_)
+        | A::RemoveStarredFavorite(_) => Icon::Close,
         A::DuplicateTab(_) => Icon::TabNew,
         A::NewTab | A::SaveWorkspace | A::NewGroup(_) => Icon::Plus,
         A::WorkspaceWindow(_) => Icon::External,
@@ -261,6 +263,8 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         A::RenamePlace(_) | A::RenameFavorite(_) | A::RenameWorkspace(_) | A::RenameGroup(_) => {
             "rename"
         }
+        A::RenameStarredFavorite(_) => "rename",
+        A::RemoveStarredFavorite(_) => "fav_remove",
         A::DisconnectDrive(_) => "disconnect",
         A::EjectDrive(_) => "eject",
         A::FormatDrive(_) => "format",
@@ -388,6 +392,8 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         | A::MoveToGroup { .. }
         | A::RenamePlace(_)
         | A::RenameFavorite(_)
+        | A::RenameStarredFavorite(_)
+        | A::RemoveStarredFavorite(_)
         | A::ChooseIcon(_)
         | A::ResetIcon(_)
         | A::HidePlace(_)

@@ -166,6 +166,7 @@ icons![
     Terminal => "terminal",
     Phone => "phone",
     Pin => "pin",
+    Star => "star",
     External => "external",
     Open => "open",
     // "Open with" / "Open with <editor>" when the app's own icon can't be read

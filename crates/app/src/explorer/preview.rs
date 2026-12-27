@@ -117,6 +117,14 @@ const FOLDER_ITEMS: usize = 500;
 /// Max archive preview entries
 const ARCHIVE_ITEMS: usize = 300;
 
+/// Whether `path` is `archive` itself or a place inside it, including a place inside an archive
+/// nested in it.
+pub(super) fn belongs_to_archive(path: &Path, archive: &Path) -> bool {
+    path == archive
+        || arke_core::archive_path::ArchivePath::from_path(path)
+            .is_some_and(|place| place.archive() == archive)
+}
+
 /// One text preview line: the text and its highlight ranges (byte offsets within the line).
 pub(crate) struct CodeLine {
     pub(crate) text: SharedString,
@@ -328,16 +336,26 @@ pub(crate) struct PdfView {
     /// Box (device pixels) the page was rendered for
     target: (u32, u32),
     /// A page (and box) being rendered to replace this one
-    pending: Option<(u32, (u32, u32))>,
+    pending: Option<PdfPageRequest>,
     /// The pane's own pages, scrolled through
     pane: pdf_pane::PanePages,
+}
+
+/// One background render of a Quick Look PDF page. Its id identifies the exact request, so a
+/// result that arrives late, out of order, or for a box that has since changed cannot replace or
+/// clear a newer turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct PdfPageRequest {
+    pub(crate) id: u64,
+    pub(crate) page: u32,
+    pub(crate) target: (u32, u32),
 }
 
 #[cfg(test)]
 impl PdfView {
     /// The page being turned to while it renders, else the one on screen.
     pub(crate) fn turning_to(&self) -> u32 {
-        self.pending.map_or(self.page, |(page, _)| page)
+        self.pending.map_or(self.page, |r| r.page)
     }
 }
 
@@ -446,6 +464,18 @@ impl Explorer {
         self.item_target(self.quick_look.open)
     }
 
+    /// Whether the side preview pane shows the row under the pointer rather than the selection:
+    /// hover preview on, the pane shown, Quick Look closed, and the pointer on a row of the list.
+    fn hover_preview_active(&self) -> bool {
+        self.display.hover_preview
+            && self.display.preview_pane
+            && !self.quick_look.open
+            && !self.search.mode
+            && self
+                .hover_row
+                .is_some_and(|ix| self.view().is_some_and(|v| ix < v.len()))
+    }
+
     /// [`preview_target`](Self::preview_target); `follow_cursor` takes the cursor item even when
     /// it isn't selected (Quick Look).
     pub(super) fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
@@ -482,7 +512,19 @@ impl Explorer {
     }
 
     /// What the preview draws from this pane's state.
-    fn preview_props(&self) -> PreviewProps {
+    fn preview_props(&self, cx: &mut Context<Self>) -> PreviewProps {
+        let (archive_hover_preview, archive_preview_ratio, folder_preview_ratio) =
+            match crate::settings::SettingsStore::try_global(cx) {
+                Some(store) => {
+                    let settings = &store.read(cx).settings;
+                    (
+                        settings.archive_hover_preview,
+                        settings.archive_preview_ratio.clone(),
+                        settings.folder_preview_ratio.clone(),
+                    )
+                }
+                None => (true, "55".to_owned(), "55".to_owned()),
+            };
         PreviewProps {
             look_open: self.quick_look.open,
             look_leaving: self
@@ -501,13 +543,16 @@ impl Explorer {
             side_by_side: self.side_by_side(),
             icon: PreviewIcon::default(),
             side_pane: self.preview_shown(),
+            archive_hover_preview,
+            archive_preview_ratio,
+            folder_preview_ratio,
         }
     }
 
     /// Hands the preview this pane's state; it redraws only if that changed. The item's icon is
     /// asked for while drawing ([`Self::sync_preview`]): here the one handed over last stays.
     pub(super) fn push_preview_props(&mut self, cx: &mut Context<Self>) {
-        let mut props = self.preview_props();
+        let mut props = self.preview_props(cx);
         props.icon = self.preview.read(cx).props.icon.clone();
         self.preview.update(cx, |p, cx| p.set_props(props, cx));
     }
@@ -568,7 +613,7 @@ impl Explorer {
     /// Called on every render: when the preview is open and the cursor moved to another item,
     /// the preview reads it.
     pub(super) fn sync_preview(&mut self, cx: &mut Context<Self>) {
-        let mut props = self.preview_props();
+        let mut props = self.preview_props(cx);
         // Asked of the media cache while drawing, with the list's own pictures.
         props.icon = self.preview_icon(cx);
         self.preview.update(cx, |p, cx| p.set_props(props, cx));
@@ -691,6 +736,11 @@ impl Explorer {
         }
         self.preview.update(cx, |p, cx| match event {
             AppEvent::Preview { generation, data } => p.handle_preview(generation, data, cx),
+            AppEvent::PdfPage {
+                generation,
+                request,
+                data,
+            } => p.handle_pdf_page(generation, request, data, cx),
             AppEvent::PreviewUnpacked { generation, copy } => p.unpacked(generation, copy),
             AppEvent::PanePdfPage(page) => p.handle_pane_pdf_page(page, cx),
             AppEvent::PreviewText { generation, update } => {
@@ -736,6 +786,15 @@ impl Explorer {
     pub(crate) fn preview_landed_for_test(&mut self, data: PreviewData, cx: &mut Context<Self>) {
         let generation = self.preview.read(cx).previewer.generation;
         self.preview_result(AppEvent::Preview { generation, data }, cx);
+    }
+
+    /// Tests: the pending Quick Look PDF page request, if any.
+    #[cfg(test)]
+    pub(crate) fn pdf_page_request_for_test(&self, cx: &gpui::App) -> Option<PdfPageRequest> {
+        match self.preview.read(cx).shown().map(|p| &p.body) {
+            Some(PreviewBody::Pdf(view)) => view.pending,
+            _ => None,
+        }
     }
 
     /// Quick Look turns a PDF's pages or a presentation's slides (see
@@ -808,36 +867,19 @@ impl Explorer {
             self.navigate(path, arke_core::NavKind::New, cx);
             return;
         }
-        // A video goes to the chosen player (mpv by default) when one is set.
+        // A video goes to the chosen player (mpv by default) when one is set and exists on disk;
+        // otherwise the generic external preview program or Arke's built-in Quick Look is used.
         let is_video = target.as_ref().is_some_and(|(_, entry)| {
             arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Video
         });
-        let player_line = || -> Option<String> {
-            let player = settings.video_player.trim();
-            if player.is_empty() {
-                return None;
-            }
-            let exe = if let Some(at) = player.find("{file}") {
-                player[..at].trim().trim_matches('"')
-            } else {
-                player.trim_matches('"')
-            };
-            // A player that isn't on disk falls back to the built-in Quick Look.
-            if !std::path::Path::new(exe).is_file() {
-                return None;
-            }
-            Some(if player.contains("{file}") {
-                player.to_owned()
-            } else {
-                format!("\"{}\" {{file}}", player.trim_matches('"'))
-            })
-        };
-        let line = if is_video {
-            player_line().unwrap_or_else(|| settings.external_preview.clone())
+        let program = if is_video
+            && let Some(player) =
+                video::resolve_video_player(&settings.video_player, settings.video_mpv_adapt)
+        {
+            Some(Ok(player))
         } else {
-            settings.external_preview.clone()
+            crate::external::Preview::parse(&settings.external_preview)
         };
-        let program = crate::external::Preview::parse(&line);
         // Servers (SFTP, WebDAV) and archives are Arke's own; another program can't read them.
         let item = (program.is_some() && !self.quick_look.open)
             .then(|| self.item_target(true))
@@ -1159,7 +1201,7 @@ impl Explorer {
     /// Side preview pane (inside the paper, right of the list).
     /// What the preview pane shows, for screen readers: the item's name and details.
     pub(super) fn preview_a11y_description(&self, cx: &gpui::App) -> Option<String> {
-        if self.selection.len() > 1 && !self.search.mode {
+        if self.selection.len() > 1 && !self.search.mode && !self.hover_preview_active() {
             return Some(tn!("preview.selected", self.selection.len()).into_owned());
         }
         self.preview.read(cx).a11y_description(cx)
@@ -1188,7 +1230,7 @@ impl Explorer {
     /// props (`sync_preview` hands them over before this is drawn). Drawn as its own view, the
     /// preview redraws without this pane when a read lands.
     pub(super) fn side_preview(&self, frame: impl FnOnce() -> gpui::Div) -> AnyElement {
-        if self.selection.len() > 1 && !self.search.mode {
+        if self.selection.len() > 1 && !self.search.mode && !self.hover_preview_active() {
             return self.selection_summary(frame());
         }
         self.preview.clone().into_any_element()
@@ -1465,6 +1507,42 @@ let
         assert_eq!(lines[0].marks, [(0..4, Token::Comment)]);
         assert_eq!(lines[1].text.as_ref(), "let");
         assert_eq!(lines[1].marks, [(0..3, Token::Keyword)]);
+    }
+
+    /// The archive split keeps its listing while the preview shows the archive or an entry in it,
+    /// including an entry in an archive nested in it.
+    #[test]
+    #[cfg_attr(not(windows), ignore = "written with Windows paths")]
+    fn archive_split_matches_its_archive_and_nested_entries() {
+        let pack = Path::new(r"C:\docs\pack.zip");
+        assert!(belongs_to_archive(pack, pack));
+        assert!(belongs_to_archive(
+            Path::new("archive://C:/docs/pack.zip!/docs/notes.txt"),
+            pack
+        ));
+        assert!(!belongs_to_archive(Path::new(r"C:\docs\other.zip"), pack));
+
+        let inner = Path::new("archive://C:/docs/outer.zip!/in/inner.zip");
+        let entry = Path::new("archive://archive://C:/docs/outer.zip!/in/inner.zip!/a.txt");
+        assert!(belongs_to_archive(inner, inner));
+        assert!(belongs_to_archive(entry, inner));
+        assert!(!belongs_to_archive(
+            entry,
+            Path::new("archive://C:/docs/outer.zip!/in/other.zip")
+        ));
+        // An archive file inside another archive is still an entry of the outer one.
+        assert!(belongs_to_archive(inner, Path::new(r"C:\docs\outer.zip")));
+    }
+
+    #[test]
+    fn archive_preview_share_is_bounded_percent() {
+        use crate::settings::archive_preview_share;
+        assert_eq!(archive_preview_share("55"), 55);
+        assert_eq!(archive_preview_share(" 40% "), 40);
+        assert_eq!(archive_preview_share("5"), 10);
+        assert_eq!(archive_preview_share("200"), 85);
+        assert_eq!(archive_preview_share(""), 55);
+        assert_eq!(archive_preview_share("wide"), 55);
     }
 }
 

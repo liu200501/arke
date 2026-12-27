@@ -433,7 +433,7 @@ impl Explorer {
             None if pictured => Some(hover_name(decor.name_on_picture(), &group)),
             None => {
                 let lines = if decor.shows_own_icon() { 1 } else { 2 };
-                Some(tile_name(decor.name_text(), lines))
+                Some(tile_name(decor.name_text(state.selected), lines))
             }
         };
         let play = (video && picture.is_some()).then(play_mark);
@@ -455,7 +455,7 @@ impl Explorer {
             .when(!renaming, Styled::overflow_hidden)
             .rounded(radius)
             .bg(theme::wash())
-            .map(|tile| decor.dress(tile))
+            .map(|tile| decor.dress(tile, state.selected))
             .child(body)
             .children(arrow)
             .child(selection_layer(state, radius, &group))
@@ -770,37 +770,34 @@ fn tile_picture(image: Arc<RenderImage>, (w, h): (f32, f32)) -> gpui::Img {
     img(image).absolute().top_0().left_0().w(px(w)).h(px(h))
 }
 
-/// Over the picture: the selection's ring and wash, the keyboard's ring, or the hover's wash.
-///
-/// A ring is kept off the picture by a line of the list's own color inside it, so it reads on any
-/// picture, one in the accent's own colors too.
+/// Over the picture: the selection's bright wash, 2 px outline and glow, the keyboard's ring, or
+/// the hover's lighter wash and outline.
 fn selection_layer(state: TileState, radius: Pixels, group: &SharedString) -> AnyElement {
-    let layer = div().absolute().inset_0().rounded(radius);
-    let ring = |layer: gpui::Div, color| {
-        layer.border_2().border_color(color).child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded(radius - px(2.))
-                .border_2()
-                .border_color(theme::surface()),
-        )
-    };
+    let layer = div()
+        .absolute()
+        .inset_0()
+        .rounded(radius)
+        .border_1()
+        .border_color(theme::clear());
     if state.selected {
-        let color = if state.focused {
-            theme::signal()
-        } else {
-            theme::line_strong()
-        };
-        return ring(layer, color)
-            .bg(theme::list_selection(state.focused))
+        return layer
+            .border_2()
+            .border_color(theme::row_selected_border())
+            .bg(theme::row_selected_bg())
+            .shadow(theme::row_selected_glow())
             .into_any_element();
     }
     if state.cursor && state.focused {
-        return ring(layer, theme::signal_line()).into_any_element();
+        return layer
+            .border_2()
+            .border_color(theme::signal_line())
+            .into_any_element();
     }
     layer
-        .group_hover(group.clone(), |s| s.bg(theme::wash()))
+        .group_hover(group.clone(), |s| {
+            s.bg(theme::row_hover_bg())
+                .border_color(theme::row_hover_border())
+        })
         .into_any_element()
 }
 

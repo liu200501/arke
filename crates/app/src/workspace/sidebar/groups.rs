@@ -53,6 +53,7 @@ struct GroupPreview(SharedString);
 
 impl Render for GroupPreview {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Sidebar);
         div().flex().child(
             div()
                 .debug_selector(|| "fav-group-lifted".to_owned())

@@ -1766,6 +1766,133 @@ pub fn list_selection(focused: bool) -> Rgba {
     }
 }
 
+/// The selected row's bright translucent fill: a lift off the paper that reads at a glance, with
+/// the zebra stripe showing through only around it. Kept dark enough in the dark theme that the
+/// white bold text ([`row_selected_text`]) still clears 4.5:1 with the outer glow over it, in
+/// every dark style.
+pub fn row_selected_bg() -> Rgba {
+    if is_dark() {
+        alpha(hex(0xb9c5d7), 0.40)
+    } else {
+        alpha(hex(0x8eaedb), 0.42)
+    }
+}
+
+/// The selected row's 2 px outline: crisp white in the dark theme, ink in the light one, as in
+/// the v3 reference.
+pub fn row_selected_border() -> Rgba {
+    if is_dark() {
+        alpha(hex(0xffffff), 0.96)
+    } else {
+        alpha(p().ink, 0.85)
+    }
+}
+
+/// The lighter 1 px outline on an unselected row under the pointer, well below the selection's.
+pub fn row_hover_border() -> Rgba {
+    if is_dark() {
+        alpha(hex(0xffffff), 0.45)
+    } else {
+        alpha(p().ink, 0.25)
+    }
+}
+
+/// The wash under the pointer on an unselected row.
+pub fn row_hover_bg() -> Rgba {
+    if is_dark() {
+        alpha(hex(0xbec8d7), 0.18)
+    } else {
+        alpha(p().ink, 0.06)
+    }
+}
+
+/// Text on a hovered unselected row: white on the lifted wash in the dark theme, ink in the
+/// light one.
+pub fn row_hover_text() -> Rgba {
+    if is_dark() { hex(0xffffff) } else { p().ink }
+}
+
+/// Text on a selected row: white in the dark theme (as in the reference), ink in the light one
+/// where white would be unreadable on the bright fill.
+pub fn row_selected_text() -> Rgba {
+    row_hover_text()
+}
+
+/// Secondary text on a selected row (dates, sizes, locations): the same white in the dark theme
+/// so it keeps its contrast, slightly softer ink in the light one.
+pub fn row_selected_text_muted() -> Rgba {
+    if is_dark() {
+        hex(0xffffff)
+    } else {
+        alpha(p().ink, 0.85)
+    }
+}
+
+/// Secondary cell text, selected or not.
+pub fn row_text_muted(selected: bool) -> Rgba {
+    if selected {
+        row_selected_text_muted()
+    } else {
+        text_muted()
+    }
+}
+
+/// Tertiary cell text, selected or not.
+pub fn row_text_subtle(selected: bool) -> Rgba {
+    if selected {
+        row_selected_text_muted()
+    } else {
+        text_subtle()
+    }
+}
+
+/// The weight of a selected row's text: bold, as in the reference.
+pub fn row_selected_weight() -> FontWeight {
+    FontWeight::BOLD
+}
+
+/// Inner and outer glow of a selected row: a lit inner hairline just inside the 2 px outline and
+/// a soft halo around it. The outer shadow stays faint because a drop shadow fills the area under
+/// a translucent row too; more would wash out the white text.
+pub fn row_selected_glow() -> Vec<BoxShadow> {
+    let outer = if is_dark() {
+        alpha(hex(0xffffff), 0.10)
+    } else {
+        alpha(hex(0x2b5797), 0.12)
+    };
+    let inner = if is_dark() {
+        alpha(hex(0xffffff), 0.55)
+    } else {
+        alpha(hex(0xffffff), 0.75)
+    };
+    vec![
+        BoxShadow {
+            color: outer.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(6.),
+            spread_radius: px(0.),
+            inset: false,
+        },
+        BoxShadow {
+            color: inner.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(1.),
+            inset: true,
+        },
+    ]
+}
+
+/// Behind the words a search found in a selected row's name: darkens the bright fill in the dark
+/// theme so white text stays legible, an accent wash in the light one.
+pub fn row_found_wash() -> Rgba {
+    if is_dark() {
+        alpha(hex(0x000000), 0.30)
+    } else {
+        alpha(signal(), 0.30)
+    }
+}
+
 /// Settings cards: on the paper, slightly lighter (like Windows 11 Settings cards). Border uses `line()`.
 /// The page a text, Markdown or document preview sits on in the preview pane: a card with a hairline
 /// edge, so it reads as a sheet rather than a hole in the pane.

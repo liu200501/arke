@@ -213,8 +213,12 @@ settings! {
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow sidebar_drive_space alternating_rows alternating_rows_strength
-        hover_preview video_player folder_preview_enabled folder_preview_single_click
+        starred_favorite_names starred_favorites_on
+        hover_preview video_player video_mpv_adapt video_pane_player video_autoplay
+        video_wheel_seek video_ctrl_wheel_volume video_space_pause
+        folder_preview_enabled folder_preview_single_click
         folder_preview_original_modifier archive_hover_preview archive_preview_ratio
+        folder_preview_ratio
         font_list font_sidebar font_preview font_tabs font_dialog
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
@@ -244,7 +248,8 @@ settings! {
         remote_places insecure_http hidden_places place_order tags column_order excluded_folders
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
         home_hidden home_folded
-        menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra;
+        menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
+        starred_favorites;
     unset_or_lists:
         favorites quick_access_seen sidebar_foot;
     sections:

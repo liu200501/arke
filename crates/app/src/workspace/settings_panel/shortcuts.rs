@@ -78,6 +78,10 @@ struct Recording {
     /// The keys it would get that others have, each with the command that has it: the one just
     /// pressed, or the default ones. A choice is waited for once there are any.
     taken: Vec<(String, &'static str)>,
+    /// Started from a shortcut row of the "Unique changes" page: any single key is taken, Space
+    /// included, and a key another command has swaps places with it at once (there are no choice
+    /// buttons there).
+    any_key: bool,
     /// Takes the key presses while recording (it is dropped when recording ends).
     _keys: Subscription,
 }
@@ -114,7 +118,7 @@ pub(super) fn draw(p: &super::Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyE
 impl SettingsPanel {
     /// Starts recording a key for `slot` of `id`, instead of any recording before.
     fn record_shortcut(&mut self, id: &'static str, slot: Slot, cx: &mut Context<Self>) {
-        self.choose_shortcut(id, slot, Vec::new(), cx);
+        self.choose_shortcut(id, slot, Vec::new(), false, cx);
     }
 
     /// Waits for a key for `slot` of `id`, or for the choice about the keys `taken`.
@@ -123,6 +127,7 @@ impl SettingsPanel {
         id: &'static str,
         slot: Slot,
         taken: Vec<(String, &'static str)>,
+        any_key: bool,
         cx: &mut Context<Self>,
     ) {
         let this = cx.entity().downgrade();
@@ -138,6 +143,7 @@ impl SettingsPanel {
             id,
             slot,
             taken,
+            any_key,
             _keys: keys,
         });
         cx.notify();
@@ -168,12 +174,17 @@ impl SettingsPanel {
             Slot::Defaults => return false,
         };
         let id = recording.id;
+        let any_key = recording.any_key;
         let m = key.modifiers;
         let moves = key.key == "tab" && !(m.control || m.alt || m.platform);
         if moves && !recording.taken.is_empty() {
             return false;
         }
-        if !commands::find(id).is_some_and(|c| commands::assignable_to(c, key)) {
+        let assignable = commands::find(id).is_some_and(|c| commands::assignable_to(c, key));
+        // A row of the "Unique changes" page takes any single key, Space included, since that is
+        // the default there and a text box would otherwise keep it.
+        let single_key = !key.is_modifier_key() && !moves;
+        if !assignable && !(any_key && single_key) {
             return recording.taken.is_empty();
         }
         let Some(chord) = commands::chord_of(key) else {
@@ -181,7 +192,15 @@ impl SettingsPanel {
         };
         let overrides = &SettingsStore::global(cx).read(cx).settings.shortcuts;
         if let Some(other) = commands::holder(&chord, id, overrides) {
-            recording.taken = vec![(chord, other.id)];
+            let other = other.id;
+            if any_key {
+                // The two shortcut rows sit together: a key the other one has swaps them, as the
+                // "Swap" choice of the Keyboard shortcuts page does.
+                self.stop_recording(cx);
+                change_keys(cx, |keys| commands::assign(keys, id, at, &chord, true));
+                return true;
+            }
+            recording.taken = vec![(chord, other)];
             cx.notify();
             return true;
         }
@@ -203,7 +222,7 @@ impl SettingsPanel {
             self.stop_recording(cx);
             change_keys(cx, |keys| commands::reset(keys, id));
         } else {
-            self.choose_shortcut(id, Slot::Defaults, taken, cx);
+            self.choose_shortcut(id, Slot::Defaults, taken, false, cx);
         }
     }
 
@@ -227,6 +246,29 @@ impl SettingsPanel {
         for (chord, _) in taken {
             change_keys(cx, |keys| commands::assign(keys, id, at, &chord, true));
         }
+    }
+}
+
+impl SettingsPanel {
+    /// Starts recording the first key of `id` from a shortcut row of the "Unique changes" page:
+    /// any single key is taken (Space included), Esc cancels, and a key another command has swaps
+    /// places with it.
+    pub(super) fn record_unique_key(&mut self, id: &'static str, cx: &mut Context<Self>) {
+        self.choose_shortcut(id, Slot::Key(0), Vec::new(), true, cx);
+    }
+
+    /// Whether `id` is waiting for its new key from the "Unique changes" page.
+    pub(super) fn unique_key_recording(&self, id: &str) -> bool {
+        self.shortcuts
+            .recording
+            .as_ref()
+            .is_some_and(|r| r.any_key && r.id == id)
+    }
+
+    /// Gives `id` its default keys back from the "Unique changes" page.
+    pub(super) fn reset_unique_key(&mut self, id: &'static str, cx: &mut Context<Self>) {
+        self.stop_recording(cx);
+        change_keys(cx, |keys| commands::reset(keys, id));
     }
 }
 

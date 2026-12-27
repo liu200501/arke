@@ -103,6 +103,7 @@ struct HeaderGhost(SharedString);
 
 impl Render for HeaderGhost {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::List);
         div()
             .ui_font()
             .px(theme::s_8())
@@ -815,7 +816,7 @@ impl Explorer {
     // ───────────────────────── Cells ─────────────────────────
 
     /// A Details row's cells after Name, in the header's order.
-    pub(super) fn detail_cells(&self, entry: &Entry) -> Vec<AnyElement> {
+    pub(super) fn detail_cells(&self, entry: &Entry, selected: bool) -> Vec<AnyElement> {
         self.detail_columns()
             .map(|col| {
                 let width = self.col_width(col);
@@ -827,26 +828,28 @@ impl Explorer {
                             entry.created
                         };
                         let text = self.date_text(time, crate::prefs::full_dates());
-                        date_cell(text, width).into_any_element()
+                        date_cell(text, width, selected).into_any_element()
                     }
                     Col::Size => {
-                        size_cell(entry, self.folder_size(&entry.name), width).into_any_element()
+                        size_cell(entry, self.folder_size(&entry.name), width, selected)
+                            .into_any_element()
                     }
-                    Col::Type => text_cell(col, width, arke_core::format::type_label(entry)),
-                    Col::Extension => text_cell(col, width, shown_extension(entry)),
+                    Col::Type => text_cell(col, width, arke_core::format::type_label(entry), selected),
+                    Col::Extension => text_cell(col, width, shown_extension(entry), selected),
                     // In the UI font a dash is narrow, and `rw-------` reads as a short smudge.
                     Col::Attributes if entry.mode != 0 => {
-                        text_div(col, width, entry.attributes_shown())
+                        text_div(col, width, entry.attributes_shown(), selected)
+                            .text_color(theme::row_text_muted(selected))
                             .font_family(theme::mono_font())
                             .into_any_element()
                     }
-                    Col::Attributes => text_cell(col, width, entry.attributes_shown()),
-                    Col::LinkTarget => self.link_target_cell(entry, width),
-                    Col::Dimensions => text_cell(col, width, self.dimensions_text(entry)),
-                    Col::Length => text_cell(col, width, self.length_text(entry)),
-                    Col::Bitrate => number_cell(col, width, self.bitrate_text(entry)),
-                    Col::Packed => number_cell(col, width, self.packed_text(entry)),
-                    Col::Ratio => number_cell(col, width, self.ratio_text(entry)),
+                    Col::Attributes => text_cell(col, width, entry.attributes_shown(), selected),
+                    Col::LinkTarget => self.link_target_cell(entry, width, selected),
+                    Col::Dimensions => text_cell(col, width, self.dimensions_text(entry), selected),
+                    Col::Length => text_cell(col, width, self.length_text(entry), selected),
+                    Col::Bitrate => number_cell(col, width, self.bitrate_text(entry), selected),
+                    Col::Packed => number_cell(col, width, self.packed_text(entry), selected),
+                    Col::Ratio => number_cell(col, width, self.ratio_text(entry), selected),
                     // Never listed after Name (Location only exists in search results).
                     Col::Name | Col::Location => div().into_any_element(),
                 }
@@ -854,21 +857,23 @@ impl Explorer {
             .collect()
     }
 
-    fn link_target_cell(&self, entry: &Entry, width: Pixels) -> AnyElement {
+    fn link_target_cell(&self, entry: &Entry, width: Pixels, selected: bool) -> AnyElement {
         let state = entry
             .is_link()
             .then(|| self.details.link_targets.targets.get(&entry.name))
             .flatten();
         match state {
-            Some(LinkState::Known(target)) => text_cell(Col::LinkTarget, width, target.clone()),
+            Some(LinkState::Known(target)) => {
+                text_cell(Col::LinkTarget, width, target.clone(), selected)
+            }
             Some(LinkState::Reading) => div()
                 .w(width)
                 .flex_none()
                 .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
+                .text_color(theme::row_text_subtle(selected))
                 .child("…")
                 .into_any_element(),
-            Some(LinkState::Unreadable) | None => text_cell(Col::LinkTarget, width, ""),
+            Some(LinkState::Unreadable) | None => text_cell(Col::LinkTarget, width, "", selected),
         }
     }
 
@@ -1059,24 +1064,39 @@ impl DateTexts {
 }
 
 /// Small muted text in a column `width` wide.
-fn text_cell(col: Col, width: Pixels, text: impl Into<SharedString>) -> AnyElement {
-    text_div(col, width, text).into_any_element()
+fn text_cell(
+    col: Col,
+    width: Pixels,
+    text: impl Into<SharedString>,
+    selected: bool,
+) -> AnyElement {
+    text_div(col, width, text, selected).into_any_element()
 }
 
 /// A cell that reads like the Size column's: numbers, at its right edge.
-fn number_cell(col: Col, width: Pixels, text: impl Into<SharedString>) -> AnyElement {
-    text_div(col, width, text).text_right().into_any_element()
+fn number_cell(
+    col: Col,
+    width: Pixels,
+    text: impl Into<SharedString>,
+    selected: bool,
+) -> AnyElement {
+    text_div(col, width, text, selected).text_right().into_any_element()
 }
 
 /// [`text_cell`] before it is drawn, for a cell styled further.
-fn text_div(col: Col, width: Pixels, text: impl Into<SharedString>) -> gpui::Div {
+fn text_div(
+    col: Col,
+    width: Pixels,
+    text: impl Into<SharedString>,
+    selected: bool,
+) -> gpui::Div {
     div()
         .debug_selector(move || format!("cell-{}", col.key()))
         .w(width)
         .flex_none()
         .truncate()
         .text_size(theme::fs_12())
-        .text_color(theme::text_muted())
+        .text_color(theme::row_text_muted(selected))
         .child(text.into())
 }
 

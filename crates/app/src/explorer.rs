@@ -634,6 +634,12 @@ pub(crate) enum AppEvent {
         generation: u64,
         data: preview::PreviewData,
     },
+    /// A Quick Look PDF page rendered in the background, answering one [`preview::PdfPageRequest`].
+    PdfPage {
+        generation: u64,
+        request: preview::PdfPageRequest,
+        data: preview::PreviewData,
+    },
     /// A page rendered for the preview pane's page list
     PanePdfPage(preview::RenderedPage),
     /// More of a previewed text file: its index, or lines read as they come into view.
@@ -1997,6 +2003,11 @@ impl Explorer {
             if self.search.mode {
                 self.drop_excluded_hits();
             }
+        }
+        // Hover preview off (or the pane hidden): drop the row under the pointer so turning it
+        // back on doesn't show an item the pointer left long ago.
+        if !self.display.hover_preview || !self.display.preview_pane {
+            self.hover_row = None;
         }
         cx.notify();
     }

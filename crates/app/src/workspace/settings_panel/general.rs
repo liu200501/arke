@@ -44,8 +44,8 @@ pub(super) fn language(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
     )
 }
 
-/// A portable copy writes nothing outside its folder: this says why what would is off (#345).
-/// Only drawn in a portable copy (`registry.rs`).
+/// Where a portable copy keeps its data and that its Windows integrations can still be turned on
+/// by hand. Only drawn in a portable copy (`registry.rs`).
 pub(super) fn portable_note(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     div()
         .px(theme::s_4())

@@ -20,7 +20,7 @@ use arke_core::format::{format_size, type_label};
 use arke_core::text::TextEncoding;
 use gpui::{
     AnyElement, Bounds, ClickEvent, Context, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels,
-    Point, SharedString, Window, div, img, prelude::*, px,
+    Point, ScrollEvent, SharedString, Window, div, img, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -30,12 +30,12 @@ use super::super::{AppEvent, Services, entry_icon, kind_icon, typed_icon};
 use super::load::{PdfCache, gzip_summary, shows_pixel_size};
 use super::quick_look::media_loading;
 use super::select::TextSelect;
-use super::zoom::{DOC_ZOOM_NORMAL, Zoom, actual_size, fit_rect, shown_rect};
+use super::zoom::{DOC_ZOOM_NORMAL, Zoom, actual_size, fit_rect, shown_rect, wheel_notches};
 use super::{LOADING_GRACE, PdfPage, Preview, PreviewBody, SKELETON_PULSE};
 use crate::a11y::A11yExt as _;
 use crate::scrollbar::ScrollbarDrag;
 use crate::splitter::{DragEnd, Splitter};
-use crate::theme;
+use crate::theme::{self, UiFont as _};
 
 /// What the preview draws from its pane's state, which the pane keeps current
 /// ([`PreviewPane::set_props`]).
@@ -71,6 +71,13 @@ pub(crate) struct PreviewProps {
     pub(crate) icon: PreviewIcon,
     /// The side preview pane is shown (not only Quick Look).
     pub(crate) side_pane: bool,
+    /// Archive Quick Look: the split hover preview on the right is on, and the share of the
+    /// stage its preview holds (percent, as typed in the settings).
+    pub(crate) archive_hover_preview: bool,
+    pub(crate) archive_preview_ratio: String,
+    /// F1 folder preview: the share of the card the hover preview on the right holds (percent,
+    /// as typed in the settings).
+    pub(crate) folder_preview_ratio: String,
 }
 
 /// What the side preview shows for an item it has nothing else to show of (#1138): the icon the
@@ -201,10 +208,45 @@ impl PreviewPane {
         if !props.look_open {
             self.look_first.get_mut().take();
         }
+        let opened = props.look_open && !self.props.look_open;
+        let closed = !props.look_open && self.props.look_open;
         if self.props != props {
             let hides = |p: &PreviewProps| (p.show_hidden, p.hidden_rules);
             let hiding_changed = hides(&self.props) != hides(&props);
             self.props = props;
+            if opened {
+                // Quick Look opens on what the preview already read: an archive listing at hand
+                // becomes the split's left list.
+                let split = self.preview.as_ref().and_then(|preview| match &preview.body {
+                    PreviewBody::Archive(listing) => Some(ArchiveSplit {
+                        archive: preview.path.clone(),
+                        listing: Arc::clone(listing),
+                    }),
+                    _ => None,
+                });
+                self.previewer.archive_split = split;
+                // The same for a folder already read in the side preview: its entries become the
+                // F1 split's left list; a hovered file inside it previews on the right.
+                self.previewer.folder_split = self.preview.as_ref().and_then(|preview| {
+                    if arke_core::archive_path::in_archive(&preview.path) {
+                        return None;
+                    }
+                    match &preview.body {
+                        PreviewBody::Folder { entries, total } => Some(FolderSplit {
+                            dir: preview.path.clone(),
+                            entries: Arc::clone(entries),
+                            total: *total,
+                        }),
+                        _ => None,
+                    }
+                });
+            }
+            if closed {
+                self.previewer.archive_split = None;
+                self.previewer.folder_split = None;
+                self.previewer.video_hover = false;
+                self.previewer.hover_read = false;
+            }
             // A folder's contents are listed again, as the list itself is.
             let folder = self
                 .preview
@@ -259,6 +301,9 @@ impl PreviewPane {
     /// side preview shows it (`keep`).
     pub(in crate::explorer) fn after_look(&mut self, keep: bool, cx: &mut Context<Self>) {
         self.previewer.look_select.clear();
+        self.previewer.archive_split = None;
+        self.previewer.folder_split = None;
+        self.previewer.video_hover = false;
         self.reset_zoom(cx);
         self.previewer.zoom.doc = DOC_ZOOM_NORMAL;
         self.previewer.zoom.wheel = 0.;
@@ -293,6 +338,14 @@ pub(crate) struct ArchiveSplit {
     pub(super) listing: Arc<arke_core::archive::ArchiveListing>,
 }
 
+/// A folder shown in Quick Look (F1): its entries stay on the left while the right half previews
+/// the file the pointer rests on.
+pub(crate) struct FolderSplit {
+    pub(super) dir: PathBuf,
+    pub(super) entries: Arc<Vec<Entry>>,
+    pub(super) total: usize,
+}
+
 /// The preview pane's and Quick Look's own state: the read in flight, the boundary under the
 /// pane's frame, the scroll positions and scrollbars of both, Quick Look's zoom and the PDF pages
 /// kept. Only the preview's modules change it; tests read the scroll handles and the generation.
@@ -309,6 +362,9 @@ pub(crate) struct Previewer {
     pub(super) zoom: Zoom,
     /// Recently rendered PDF pages, so paging back and moving between files is instant.
     pub(super) pdf_cache: PdfCache,
+    /// Monotonic id of the last Quick Look PDF page render asked for. Shared with the render
+    /// thread so a request already superseded by a newer turn doesn't spend time drawing.
+    pub(super) pdf_page_request: std::sync::Arc<std::sync::atomic::AtomicU64>,
     /// The previewed video's or audio file's details, and the read they came from.
     pub(super) media: Option<(u64, arke_core::media_info::MediaDetails)>,
     /// The previewed program's version, and the read it came from.
@@ -324,6 +380,11 @@ pub(crate) struct Previewer {
     pub(super) video_hover: bool,
     /// An archive shown in Quick Look, with the split hover preview on the right.
     pub(super) archive_split: Option<ArchiveSplit>,
+    /// The read in flight previews an entry hovered in Quick Look's split, not the Quick Look
+    /// target: an archive inside the split is shown on the right without replacing the split.
+    pub(super) hover_read: bool,
+    /// A folder shown in Quick Look, with the split hover preview on the right.
+    pub(super) folder_split: Option<FolderSplit>,
     /// Height the pane's frame got at the last layout (less than asked for in a short window), so
     /// a PDF's pages fit what is shown.
     pub(super) frame_h: Rc<Cell<Option<Pixels>>>,
@@ -364,6 +425,7 @@ impl Previewer {
             unpacked: None,
             zoom: Zoom::default(),
             pdf_cache: PdfCache,
+            pdf_page_request: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
             media: None,
             program: None,
             video: None,
@@ -372,6 +434,8 @@ impl Previewer {
             full: super::video::FullScreen::default(),
             video_hover: false,
             archive_split: None,
+            hover_read: false,
+            folder_split: None,
             frame_h: Rc::default(),
             split: Rc::default(),
             info_scroll: Default::default(),
@@ -621,20 +685,50 @@ impl PreviewPane {
                 div()
                     .debug_selector(|| "pane-actions".into())
                     .ml_auto()
-                    .child(Self::pane_actions(preview, cx)),
+                    .child(self.pane_actions(preview, cx)),
             )
             .into_any_element()
     }
 
     /// Open, Open with, Copy path, Properties: what the context menu offers most for one item. Quiet
     /// on purpose (small, with a light hover), so the preview stays the thing to look at.
-    pub(super) fn pane_actions(preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn pane_actions(&self, preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
         let is_dir = preview.entry.is_dir_like();
+        // A video has an external player configured for the right pane: the pane keeps the
+        // poster and details, and this button starts that player.
+        let pane_external = if self.props.look_open {
+            None
+        } else {
+            let store = crate::settings::SettingsStore::global(cx);
+            let settings = &store.read(cx).settings;
+            super::video::external_pane_player(settings, &preview.path, &preview.entry)
+        };
         div()
             .flex()
             .flex_none()
             .items_center()
             .gap(theme::s_2())
+            .when_some(pane_external, |d, player| {
+                let shell = Arc::clone(&self.services.shell);
+                let path = preview.path.clone();
+                let tip = t!("preview.video_play_external").into_owned();
+                d.child(quiet_button(
+                    "pane-play-external",
+                    crate::assets::Icon::PlayBadge,
+                    true,
+                    tip,
+                    move |_: &ClickEvent, _, _| {
+                        let shell = Arc::clone(&shell);
+                        let player = player.clone();
+                        let path = path.clone();
+                        crate::explorer::spawn_thread("pane-video-player", move || {
+                            if let Err(err) = player.open(&*shell, &path) {
+                                log::info!("the pane video player did not start: {err}");
+                            }
+                        });
+                    },
+                ))
+            })
             .child(quiet_button(
                 "pane-open",
                 crate::assets::Icon::External,
@@ -1332,18 +1426,28 @@ impl PreviewPane {
                                         _ => e.modifiers().control,
                                     }
                                 };
+                                // GPUI keeps counting across a quick run of clicks (1, 2, 3...);
+                                // Windows' double-clicks are the even ones, so a double click
+                                // doesn't fire a second open or enter-and-select.
+                                let double = crate::press_guard::is_double_click(e.click_count());
                                 if old {
+                                    if double {
+                                        return;
+                                    }
                                     cx.emit(PreviewEvent::EnterSelecting {
                                         dir: dir.clone(),
                                         name: Arc::clone(&name),
                                     });
-                                } else if s.folder_preview_single_click && e.click_count() == 1 {
+                                } else if s.folder_preview_single_click {
+                                    if double {
+                                        return;
+                                    }
                                     cx.emit(PreviewEvent::Open {
                                         path: dir.join(&*name),
                                         is_dir,
                                         close_look: false,
                                     });
-                                } else if !s.folder_preview_single_click && e.click_count() == 2 {
+                                } else if double {
                                     cx.emit(PreviewEvent::Open {
                                         path: dir.join(&*name),
                                         is_dir,
@@ -1830,6 +1934,20 @@ impl PreviewPane {
                             )
                         } else if let Some(player) = self.video_player(preview, cx) {
                             player
+                        } else if let PreviewBody::Image {
+                            image,
+                            width,
+                            height,
+                            ..
+                        } = &preview.body
+                        {
+                            self.pane_picture_body(
+                                image,
+                                (*width, *height),
+                                shown,
+                                window.scale_factor(),
+                                cx,
+                            )
                         } else if let Some(icon) = self.own_icon(preview) {
                             icon
                         } else if matches!(preview.body, PreviewBody::Locked) {
@@ -1873,6 +1991,66 @@ impl PreviewPane {
             .children((!info_hidden).then(|| self.preview_split_handle(cx)))
             .child(div().flex_none().child(self.pane_title(preview, cx)))
             .child(self.pane_info_block(preview, window, cx))
+            .into_any_element()
+    }
+
+    /// An image in the side preview pane: fits the frame, and the wheel zooms around the pointer
+    /// (up: in, down: out, 20%–800%), keeping that image point in place.
+    fn pane_picture_body(
+        &self,
+        image: &Arc<gpui::RenderImage>,
+        (width, height): (u32, u32),
+        frame: gpui::Size<Pixels>,
+        scale: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let view = Rc::clone(&self.previewer.zoom.pane_view);
+        let capture = gpui::canvas(move |bounds, _, _| view.set(bounds), |_, (), _, _| {})
+            .absolute()
+            .size_full();
+        let picture = if self.previewer.zoom.on {
+            let zoom = &self.previewer.zoom;
+            let content = self.zoomed_size(width, height, scale);
+            let source = zoom.full.clone().unwrap_or_else(|| Arc::clone(image));
+            img(source)
+                .debug_selector(|| "preview-picture".to_owned())
+                .absolute()
+                .left(zoom.pan.x)
+                .top(zoom.pan.y)
+                .w(content.width)
+                .h(content.height)
+                .into_any_element()
+        } else {
+            let area = Bounds::new(Point::default(), frame);
+            let fit = shown_rect(area, width, height, scale);
+            div()
+                .debug_selector(|| "preview-picture".to_owned())
+                .absolute()
+                .left(fit.origin.x)
+                .top(fit.origin.y)
+                .w(fit.size.width)
+                .h(fit.size.height)
+                .child(
+                    img(Arc::clone(image))
+                        .size_full()
+                        .object_fit(ObjectFit::Contain),
+                )
+                .into_any_element()
+        };
+        div()
+            .id("preview-image")
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .child(capture)
+            .child(picture)
+            .on_scroll(cx.listener(|this, e: &ScrollEvent, window, cx| {
+                let line = crate::theme::scaled_px(20.);
+                let delta = e.delta.pixel_delta_by_page(line, line * 3.);
+                let notches = wheel_notches(delta.y, line);
+                this.pane_wheel_zoom(e.position, notches, window.scale_factor(), cx);
+                cx.stop_propagation();
+            }))
             .into_any_element()
     }
 
@@ -1987,6 +2165,7 @@ impl Render for PreviewPane {
 
 /// The side preview's box, `width` wide.
 pub(in crate::explorer) fn preview_frame(width: Pixels) -> gpui::Div {
+    let _area = crate::theme::enter_area(crate::theme::FontArea::Preview);
     div()
         .w(width)
         .flex_none()
@@ -1995,6 +2174,7 @@ pub(in crate::explorer) fn preview_frame(width: Pixels) -> gpui::Div {
         .flex_col()
         .gap(theme::s_12())
         .p(theme::s_16())
+        .ui_font()
 }
 
 /// Width of the label column in the preview pane's Info list: the icon and the widest of

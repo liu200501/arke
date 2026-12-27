@@ -19,10 +19,11 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::super::AppEvent;
+use super::super::{AppEvent, entry_icon};
 use super::load::{gzip_summary, shows_pixel_size};
 use super::pane::{
-    ArchiveSplit, PreviewEvent, PreviewPane, archive_summary, media_placeholder, preview_icon,
+    ArchiveSplit, FolderSplit, PreviewEvent, PreviewPane, archive_summary, media_placeholder,
+    preview_icon,
 };
 use super::zoom::{
     DOC_ZOOM_NORMAL, actual_size, fit_rect, pinch_notches, shown_rect, visible_part, wheel_notches,
@@ -45,6 +46,7 @@ impl PreviewPane {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Preview);
         let leaving = match &self.props.look_leaving {
             _ if self.props.look_open => None,
             Some(id) => Some(id.clone()),
@@ -67,6 +69,7 @@ impl PreviewPane {
                             .w(viewport.width)
                             .h(viewport.height)
                             .bg(theme::video_stage())
+                            .ui_font()
                             .on_scroll(|_, _, cx| cx.stop_propagation())
                             .child(player),
                     ),
@@ -336,7 +339,7 @@ impl PreviewPane {
 
     /// Floating page control over a multi-page PDF: previous, "Page 2 of 14", next.
     pub(super) fn page_controls(view: &PdfView, cx: &mut Context<Self>) -> AnyElement {
-        let page = view.pending.map_or(view.page, |(page, _)| page);
+        let page = view.pending.map_or(view.page, |r| r.page);
         let pages = view.render.pages;
         Self::page_pill(
             t!(
@@ -853,6 +856,14 @@ impl PreviewPane {
                         if !this.props.look_open {
                             return false;
                         }
+                        // A video over the stage handles its own wheel (volume) and gestures.
+                        if this
+                            .preview
+                            .as_ref()
+                            .is_some_and(|preview| this.video_keys_shown(preview))
+                        {
+                            return false;
+                        }
                         this.look_zoom_wheel(e.position, pinch_notches(e.delta), scale, cx);
                         true
                     });
@@ -870,6 +881,14 @@ impl PreviewPane {
                     let scale = window.scale_factor();
                     let used = this.update(cx, |this, cx| {
                         if !this.props.look_open {
+                            return false;
+                        }
+                        // A video over the stage takes Ctrl+wheel for its volume.
+                        if this
+                            .preview
+                            .as_ref()
+                            .is_some_and(|preview| this.video_keys_shown(preview))
+                        {
                             return false;
                         }
                         if e.modifiers.control {
@@ -893,6 +912,124 @@ impl PreviewPane {
         .into_any_element()
     }
 
+    /// A folder in Quick Look (F1): its entries on the left, and on the right the file under the
+    /// pointer (or a hint while none is).
+    fn folder_split_body(
+        &self,
+        preview: &Preview,
+        split: &FolderSplit,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let ratio = crate::settings::folder_preview_share(&self.props.folder_preview_ratio);
+        let left_frac = f32::from(100 - ratio) / 100.;
+        let dir = split.dir.clone();
+        let rows: Vec<AnyElement> = split
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(ix, entry)| {
+                let dir = dir.clone();
+                let entry_for_hover = entry.clone();
+                let dir_click = dir.clone();
+                let name = Arc::clone(&entry.name);
+                let is_dir = entry.is_dir_like();
+                let active = self.preview.as_ref().is_some_and(|p| {
+                    p.path == dir.join(&*entry.name)
+                });
+                div()
+                    .id(("ql-folder-row", ix))
+                    .debug_selector(move || format!("ql-folder-row-{ix}"))
+                    .h(theme::s_24() + theme::s_4())
+                    .px(theme::s_8())
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .rounded(theme::r_8())
+                    .cursor_pointer()
+                    .when(is_dir, |d| d.text_color(theme::text_subtle()))
+                    .when(active, |d| d.bg(theme::wash()))
+                    .hover(|s| s.bg(theme::wash()))
+                    .child(
+                        div()
+                            .flex_none()
+                            .child(entry_icon(entry, theme::icon())),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .child(SharedString::from(entry.name.to_string())),
+                    )
+                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                        if *hovered {
+                            this.hover_folder_entry(&dir, entry_for_hover.clone(), cx);
+                        }
+                    }))
+                    .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                        if e.click_count() == 1 {
+                            cx.emit(PreviewEvent::EnterSelecting {
+                                dir: dir_click.clone(),
+                                name: Arc::clone(&name),
+                            });
+                        }
+                    }))
+                    .into_any_element()
+            })
+            .collect();
+        let right = if preview.path == split.dir {
+            div()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .px(theme::s_16())
+                .text_center()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(t!("settings.archive_hover_hint").into_owned())
+                .into_any_element()
+        } else {
+            self.quick_look_body_split(preview, window, cx, true)
+        };
+        div()
+            .size_full()
+            .flex()
+            .child(
+                div()
+                    .id("ql-folder-list")
+                    .w(gpui::relative(left_frac))
+                    .h_full()
+                    .flex_none()
+                    .flex()
+                    .flex_col()
+                    .overflow_y_scroll()
+                    .border_r_1()
+                    .border_color(theme::line())
+                    .children(rows),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .relative()
+                    .child(right),
+            )
+            .into_any_element()
+    }
+
+    /// The pointer rests on `entry` in `dir` shown in Quick Look: preview that file.
+    fn hover_folder_entry(&mut self, dir: &std::path::Path, entry: Entry, cx: &mut Context<Self>) {
+        let path = dir.join(&*entry.name);
+        if self.preview.as_ref().is_some_and(|p| p.path == path) {
+            return;
+        }
+        self.show_hovered(path, entry, cx);
+    }
+
     /// An archive in Quick Look: its listing on the left, and on the right the file under the
     /// pointer (or a hint while none is).
     fn archive_split_body(
@@ -902,19 +1039,11 @@ impl PreviewPane {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (ratio, decimal_sizes) = {
-            let s = &crate::settings::SettingsStore::global(cx)
-                .read(cx)
-                .settings;
-            (
-                s.archive_preview_ratio
-                    .trim()
-                    .parse::<u8>()
-                    .unwrap_or(55)
-                    .clamp(10, 85),
-                s.decimal_sizes,
-            )
-        };
+        let ratio = crate::settings::archive_preview_share(&self.props.archive_preview_ratio);
+        let decimal_sizes = crate::settings::SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .decimal_sizes;
         let left_frac = f32::from(100 - ratio) / 100.;
         let archive = split.archive.clone();
         let rows: Vec<AnyElement> = split
@@ -927,7 +1056,16 @@ impl PreviewPane {
                 let rel = item.path.clone();
                 let is_dir = item.is_dir;
                 let size_bytes = item.size;
-                let name = item.path.rsplit('/').next().unwrap_or(&item.path).to_owned();
+                let (dir, name) = match item.path.rsplit_once('/') {
+                    Some((dir, name)) => (
+                        Some(format!("{}/", arke_core::archive::one_line(dir))),
+                        arke_core::archive::one_line(name).into_owned(),
+                    ),
+                    None => (
+                        None,
+                        arke_core::archive::one_line(&item.path).into_owned(),
+                    ),
+                };
                 let size = if is_dir {
                     String::new()
                 } else {
@@ -957,7 +1095,24 @@ impl PreviewPane {
                                 .text_color(theme::text_muted()),
                         ),
                     )
-                    .child(div().flex_1().min_w_0().truncate().child(name))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .children(dir.map(|d| {
+                                div()
+                                    .flex_shrink(1.)
+                                    .min_w_0()
+                                    .text_ellipsis_start()
+                                    .overflow_hidden()
+                                    .text_color(theme::text_subtle())
+                                    .child(d)
+                            }))
+                            .child(div().flex_none().child(name)),
+                    )
                     .child(
                         div()
                             .flex_none()
@@ -973,7 +1128,7 @@ impl PreviewPane {
                     .into_any_element()
             })
             .collect();
-        let right = if matches!(preview.body, PreviewBody::Archive(_)) {
+        let right = if preview.path == split.archive {
             div()
                 .size_full()
                 .flex()
@@ -1032,7 +1187,7 @@ impl PreviewPane {
         }
         let name: Arc<str> = inner.rsplit('/').next().unwrap_or(inner).into();
         let entry = Entry::new(name, arke_core::EntryKind::File, size, None, 0);
-        self.show(path, entry, cx);
+        self.show_hovered(path, entry, cx);
     }
 
     /// Quick Look body: images fill the stage and zoom with the wheel, toggle actual size on click
@@ -1060,17 +1215,16 @@ impl PreviewPane {
         cx: &mut Context<Self>,
         in_split: bool,
     ) -> AnyElement {
-        let archive_hover = !in_split
-            && self.props.look_open
-            && crate::settings::SettingsStore::global(cx)
-                .read(cx)
-                .settings
-                .archive_hover_preview;
-        if archive_hover
-            && let Some(split) = &self.previewer.archive_split
-            && arke_core::archive_path::holding_file(&preview.path) == split.archive
-        {
+        let archive_hover = !in_split && self.archive_split_share(&preview.path).is_some();
+        if archive_hover && let Some(split) = &self.previewer.archive_split {
             return self.archive_split_body(preview, split, window, cx);
+        }
+        let folder_hover = !in_split && self.props.look_open;
+        if folder_hover
+            && let Some(split) = &self.previewer.folder_split
+            && (preview.path == split.dir || preview.path.parent() == Some(split.dir.as_path()))
+        {
+            return self.folder_split_body(preview, split, window, cx);
         }
         // The next item still loading, briefly: the picture before it stays (#1184), rather than
         // an empty stage between the two. Past the grace the placeholder shows as before.
@@ -1078,7 +1232,7 @@ impl PreviewPane {
             && since.elapsed() < super::LOADING_GRACE
             && let Some(leaving) = &self.previewer.leaving
         {
-            return self.quick_look_body(leaving, window, cx);
+            return self.quick_look_body_split(leaving, window, cx, in_split);
         }
         // The text drawn below is placed anew.
         let select = &self.previewer.look_select;

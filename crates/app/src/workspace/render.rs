@@ -38,7 +38,6 @@ impl Render for Workspace {
         reason = "the window's element tree reads top to bottom"
     )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
         crate::redraw::drawing(cx.entity_id());
         crate::frame_probe::frame_started();
         crate::a11y::sync(window);
@@ -644,6 +643,7 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
         let side = part.side;
         let strip = &self.strips[side];
         // The tab the strip shows.
@@ -770,6 +770,7 @@ impl Workspace {
                 .flex_none()
         };
         strip
+            .ui_font()
             .when(edges.overflow && !in_title, |d| {
                 d.child(Self::strip_scroll_button(part, false, edges.back, cx))
             })

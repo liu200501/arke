@@ -37,7 +37,7 @@ use crate::explorer::{Added, DropPlace, Explorer, TakesDrops as _, kind_icon};
 use crate::redraw::Stores;
 use crate::shell::{KnownFolder, Place, PlaceKind};
 use crate::text_input::TextInput;
-use crate::theme;
+use crate::theme::{self, UiFont as _};
 
 use favorites::FavoriteRename;
 use tree::Tree;
@@ -200,6 +200,10 @@ pub(super) enum SidebarAction {
     RenamePlace(PathBuf),
     /// Give a favorite a name of its own, shown on its tile or row (#259).
     RenameFavorite(PathBuf),
+    /// Give a starred favorite at the top of the sidebar a name of its own.
+    RenameStarredFavorite(PathBuf),
+    /// Take a starred favorite off the list at the top of the sidebar.
+    RemoveStarredFavorite(PathBuf),
     /// Choose a picture as a favorite's icon, shown only where the favorite is (#1205).
     ChooseIcon(PathBuf),
     /// Back to the icon the favorite has without one chosen.
@@ -1362,6 +1366,7 @@ impl Render for Sidebar {
             .relative()
             .flex()
             .flex_col()
+            .ui_font()
             .when(collapsed, |d| d.child(self.render_rail(window, cx)))
             .children(self.render_peek(cx))
             .when(!collapsed, |d| {

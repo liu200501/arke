@@ -330,7 +330,7 @@ impl Item {
             Self::Preview => t!("layout.preview"),
             Self::Split => t!("layout.split"),
             Self::Home => t!("home.title"),
-            Self::Favorites => t!("sidebar.favorites"),
+            Self::Favorites => t!("sidebar.quick_access"),
             Self::RecycleBin => t!("recycle.title"),
             Self::Shelf => t!("shelf.title"),
             Self::ThisPc => t!("sidebar.this_pc"),

@@ -128,6 +128,9 @@ impl Explorer {
             return;
         }
         self.search.mode = on;
+        // The rows change kind (results or the folder): the row under the pointer is no longer
+        // the item hover preview should show.
+        self.hover_row = None;
         self.refresh_placeholders(&rust_i18n::locale(), cx);
         if on {
             self.update_search(cx);

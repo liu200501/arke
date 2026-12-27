@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use arke_core::archive::{ArchiveListing, archive_kind};
 use arke_core::archive_path::in_archive;
@@ -26,8 +27,8 @@ use super::pane::PreviewPane;
 use super::text::{Reader, TextDoc, TextHead, TextSource, TextUpdate};
 use super::{
     ARCHIVE_ITEMS, FOLDER_ITEMS, GzipInner, IMAGE_SIDE, LOADING_GRACE, MdImage, MdImages,
-    PREVIEW_DELAY, PageTurn, PdfPage, PdfView, Preview, PreviewBody, PreviewData, Saved, TEXT_HEAD,
-    markdown_lines, saved_since, split_lines, turned,
+    PREVIEW_DELAY, PageTurn, PdfPage, PdfPageRequest, PdfView, Preview, PreviewBody, PreviewData,
+    Saved, TEXT_HEAD, markdown_lines, saved_since, split_lines, turned,
 };
 use crate::shell::Shell;
 
@@ -141,6 +142,12 @@ pub(super) fn close_enough(have: (u32, u32), want: (u32, u32)) -> bool {
 /// Device pixels for a logical length at the window's scale factor.
 pub(super) fn device_px(v: Pixels, scale: f32) -> u32 {
     (f32::from(v) * scale).round().max(1.) as u32
+}
+
+/// Whether a rendered page is the exact one `pending` is waiting for. The request id tells apart
+/// two asks for the same page at different boxes and results arriving out of order.
+pub(super) fn is_wanted_page(pending: Option<PdfPageRequest>, request: PdfPageRequest) -> bool {
+    pending == Some(request)
 }
 
 /// Whether the page on screen, `image` pixels, still serves a box of `want` device pixels
@@ -997,12 +1004,63 @@ impl PreviewPane {
         entry: Entry,
         cx: &mut Context<Self>,
     ) {
+        self.show_read(path, entry, false, cx);
+    }
+
+    /// Shows the entry the pointer rests on in Quick Look's split: the split's archive stays the
+    /// Quick Look target, and an archive inside it is previewed on the right, not split anew.
+    pub(super) fn show_hovered(&mut self, path: PathBuf, entry: Entry, cx: &mut Context<Self>) {
+        self.show_read(path, entry, true, cx);
+    }
+
+    fn show_read(
+        &mut self,
+        path: PathBuf,
+        entry: Entry,
+        hovered: bool,
+        cx: &mut Context<Self>,
+    ) {
+        // Quick Look stays on the archive while the pointer previews one of its entries: Explorer
+        // drawing again re-syncs the cursor item and must not undo the hover.
+        if !hovered
+            && self.props.look_open
+            && self.props.archive_hover_preview
+            && let Some(split) = &self.previewer.archive_split
+            && path == split.archive
+            && self.preview.as_ref().is_some_and(|p| {
+                p.path != split.archive && super::belongs_to_archive(&p.path, &split.archive)
+            })
+        {
+            return;
+        }
+        // The same for the F1 folder preview: drawing again re-syncs the cursor folder, which
+        // must not undo the entry hovered in the split's left list.
+        if !hovered
+            && self.props.look_open
+            && let Some(split) = &self.previewer.folder_split
+            && path == split.dir
+            && self.preview.as_ref().is_some_and(|p| {
+                p.path != split.dir && p.path.parent() == Some(split.dir.as_path())
+            })
+        {
+            return;
+        }
+        self.previewer.hover_read = hovered;
         // Moving off the archive shown in Quick Look ends its split preview.
         if let Some(split) = &self.previewer.archive_split
-            && path != split.archive
-            && arke_core::archive_path::holding_file(&path) != split.archive
+            && !super::belongs_to_archive(&path, &split.archive)
         {
             self.previewer.archive_split = None;
+        }
+        if let Some(split) = &self.previewer.folder_split
+            && path != split.dir
+            && path.parent() != Some(split.dir.as_path())
+        {
+            self.previewer.folder_split = None;
+        }
+        // Another item: the video of the old one stops now, not on the next Explorer draw.
+        if self.preview.as_ref().is_none_or(|p| p.path != path) {
+            self.stop_video();
         }
         let pdf_target = self.pdf_target();
         let mut same_item = false;
@@ -1270,6 +1328,10 @@ impl PreviewPane {
         // And so does what is unpacked for it, when none comes after it.
         if preview.is_none() {
             self.previewer.stop_unpacking();
+            self.previewer.archive_split = None;
+            self.previewer.folder_split = None;
+            self.previewer.video_hover = false;
+            self.previewer.hover_read = false;
         }
         // A picture going while the next item loads stays for Quick Look to draw meanwhile
         // (#1184), also through several items stepped past quickly; anything else shown lets it go.
@@ -1337,20 +1399,42 @@ impl PreviewPane {
             }
             return;
         }
-        if self.handle_pdf_page(&data, cx) {
-            return;
-        }
         let Some(data) = self.handle_sheet(data, cx) else {
             return;
         };
-        // An archive in Quick Look: keep its listing for the split hover preview.
+        // An archive in Quick Look: keep its listing for the split hover preview. A listing that
+        // arrives for an entry hovered inside the split (an archive in the archive) or for a
+        // folder's hover preview is previewed on the right without replacing the split.
         if let PreviewData::Archive(listing) = &data
             && let Some(preview) = &self.preview
-            && !in_archive(&preview.path)
+            && self.props.look_open
+            && !self.previewer.hover_read
+            && !self.previewer.folder_split.as_ref().is_some_and(|split| {
+                preview.path != split.dir && preview.path.parent() == Some(split.dir.as_path())
+            })
         {
             self.previewer.archive_split = Some(super::pane::ArchiveSplit {
                 archive: preview.path.clone(),
                 listing: Arc::new(listing.clone()),
+            });
+        }
+        // A folder in Quick Look (F1): keep its entries for the split hover preview. A folder
+        // hovered inside that split is previewed on the right without replacing the split.
+        if let PreviewData::Folder { entries, total } = &data
+            && let Some(preview) = &self.preview
+            && self.props.look_open
+            && !self.previewer.hover_read
+            && !in_archive(&preview.path)
+            && self
+                .previewer
+                .folder_split
+                .as_ref()
+                .is_none_or(|split| split.dir == preview.path)
+        {
+            self.previewer.folder_split = Some(super::pane::FolderSplit {
+                dir: preview.path.clone(),
+                entries: Arc::new(entries.clone()),
+                total: *total,
             });
         }
         // Other text on screen: what was selected of the old is gone.
@@ -1358,6 +1442,13 @@ impl PreviewPane {
         // What was loading is in: the picture kept on the stage meanwhile goes.
         self.release_leaving(cx);
         let folder = matches!(data, PreviewData::Folder { .. });
+        let pdf = matches!(data, PreviewData::Pdf { .. });
+        // A page turn (or a re-render for a new box) may be in flight while the initial read of
+        // this same PDF lands: keep its pending request so that render isn't thrown away.
+        let pending = match self.preview.as_ref().map(|p| &p.body) {
+            Some(PreviewBody::Pdf(view)) => view.pending,
+            _ => None,
+        };
         if let Some(preview) = self.preview.as_mut() {
             preview.body = match data {
                 PreviewData::Image {
@@ -1413,7 +1504,7 @@ impl PreviewPane {
                         page,
                         render,
                         target,
-                        pending: None,
+                        pending,
                         pane: super::pdf_pane::PanePages::default(),
                     })
                 }
@@ -1436,9 +1527,32 @@ impl PreviewPane {
             };
             cx.notify();
         }
+        // Quick Look may have opened, or the window resized, while the first page was rendering:
+        // render it again for the box on screen now instead of showing a stretched page.
+        if pdf {
+            self.rerender_pdf_for_current_box(cx);
+        }
         // The folder's contents are in: its total size, which takes longer, is worked out now.
         if folder {
             self.start_folder_total(cx);
+        }
+    }
+
+    /// If the box a PDF is drawn in changed while the first page was rendering, render that page
+    /// again for the current box instead of leaving a stretched one on screen.
+    fn rerender_pdf_for_current_box(&mut self, cx: &mut Context<Self>) {
+        let target = self.pdf_target();
+        let rerender = match self.preview.as_ref().map(|p| &p.body) {
+            Some(PreviewBody::Pdf(view))
+                if view.pending.is_none()
+                    && !page_serves(view.target, (view.render.width, view.render.height), target) =>
+            {
+                Some(view.page)
+            }
+            _ => None,
+        };
+        if let Some(page) = rerender {
+            self.request_pdf_page(page, cx);
         }
     }
 
@@ -1577,17 +1691,32 @@ impl PreviewPane {
         (device_px(area.width, scale), device_px(area.height, scale))
     }
 
+    /// Tests: the box a PDF page is rendered for right now.
+    #[cfg(test)]
+    pub(crate) fn pdf_target_for_test(&self) -> (u32, u32) {
+        self.pdf_target()
+    }
+
     /// Shows page `page` of the PDF on screen: from the cache, or rendered in the background
     /// while the current page stays up.
     pub(super) fn request_pdf_page(&mut self, page: u32, cx: &mut Context<Self>) {
         let target = self.pdf_target();
         let generation = self.previewer.generation;
+        let id = self
+            .previewer
+            .pdf_page_request
+            .fetch_add(1, Ordering::Relaxed)
+            + 1;
+        let request = PdfPageRequest { id, page, target };
         let Some(preview) = self.preview.as_mut() else {
             return;
         };
         let PreviewBody::Pdf(view) = &mut preview.body else {
             return;
         };
+        if page >= view.render.pages {
+            return;
+        }
         if let Some(render) =
             self.previewer
                 .pdf_cache
@@ -1601,26 +1730,70 @@ impl PreviewPane {
             cx.notify();
             return;
         }
-        view.pending = Some((page, target));
+        view.pending = Some(request);
         let path = preview.path.clone();
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
+        let latest = Arc::clone(&self.previewer.pdf_page_request);
         spawn_thread("pdf-page", move || {
+            // A newer turn already took over: no need to render a page nobody will show.
+            if latest.load(Ordering::Relaxed) != id {
+                return;
+            }
             let data = load_pdf(shell.as_ref(), &path, page, target);
-            let _ = tx.send(AppEvent::Preview { generation, data });
+            let _ = tx.send(AppEvent::PdfPage {
+                generation,
+                request,
+                data,
+            });
         });
         cx.notify();
     }
 
-    /// A page rendered for the PDF already on screen (page turn or new size). Returns whether
-    /// `data` was that.
-    pub(super) fn handle_pdf_page(&mut self, data: &PreviewData, cx: &mut Context<Self>) -> bool {
+    /// A Quick Look PDF page rendered in the background. Only the exact pending request is
+    /// installed: a result from an earlier or superseded turn is cached (or dropped) without
+    /// replacing the page on screen or clearing the newer turn's pending state.
+    pub(super) fn handle_pdf_page(
+        &mut self,
+        generation: u64,
+        request: PdfPageRequest,
+        data: PreviewData,
+        cx: &mut Context<Self>,
+    ) {
+        if generation != self.previewer.generation {
+            if let PreviewData::Pdf { render, .. } = data {
+                crate::media::drop_image_later(render.image, cx);
+            }
+            return;
+        }
+        let wanted = self.preview.as_ref().is_some_and(|p| {
+            matches!(&p.body, PreviewBody::Pdf(view) if is_wanted_page(view.pending, request))
+        });
+        if !wanted {
+            // Keep the page for paging back, but never let a late result undo a newer turn.
+            if let PreviewData::Pdf {
+                page,
+                target,
+                render,
+            } = data
+                && let Some(preview) = &self.preview
+            {
+                self.previewer.pdf_cache.put(
+                    PdfKey::new(&preview.path, &preview.entry, page, target),
+                    render.clone(),
+                );
+                crate::media::drop_image_later(render.image, cx);
+            }
+            return;
+        }
+        let target_now = self.pdf_target();
         let Some(preview) = self.preview.as_mut() else {
-            return false;
+            return;
         };
         let PreviewBody::Pdf(view) = &mut preview.body else {
-            return false;
+            return;
         };
+        let mut rerender = None;
         match data {
             PreviewData::Pdf {
                 page,
@@ -1628,25 +1801,26 @@ impl PreviewPane {
                 render,
             } => {
                 self.previewer.pdf_cache.put(
-                    PdfKey::new(&preview.path, &preview.entry, *page, *target),
+                    PdfKey::new(&preview.path, &preview.entry, page, target),
                     render.clone(),
                 );
-                // The page that was asked for: the same box, or one that changed size or zoom
-                // while it rendered (take the page anyway, for the box it was drawn in).
-                let wanted = view.pending.map(|(wanted, _)| wanted);
-                if wanted == Some(*page) {
-                    let old = std::mem::replace(&mut view.render, render.clone());
-                    view.page = *page;
-                    view.target = *target;
-                    view.pending = None;
-                    crate::media::drop_image_later(old.image, cx);
-                    cx.notify();
+                let old = std::mem::replace(&mut view.render, render);
+                view.page = page;
+                view.target = target;
+                view.pending = None;
+                crate::media::drop_image_later(old.image, cx);
+                // The box changed while the page was rendering: draw it again for the current box.
+                if !page_serves(target, (view.render.width, view.render.height), target_now) {
+                    rerender = Some(page);
                 }
             }
-            // A page that failed to render: stay on the current one.
+            // This page failed to render: stay on the current one; a new turn will retry.
             _ => view.pending = None,
         }
-        true
+        cx.notify();
+        if let Some(page) = rerender {
+            self.request_pdf_page(page, cx);
+        }
     }
 
     /// Quick Look on a PDF with several pages (or a presentation with several slides): turn
@@ -1668,7 +1842,7 @@ impl PreviewPane {
         if view.render.pages < 2 {
             return false;
         }
-        let from = view.pending.map_or(view.page, |(page, _)| page);
+        let from = view.pending.map_or(view.page, |r| r.page);
         if let Some(page) = turned(from, view.render.pages, turn) {
             self.request_pdf_page(page, cx);
         }
@@ -1695,6 +1869,35 @@ mod pdf_tests {
         assert_eq!(device_px(px(392.), 1.5), 588);
         assert_eq!(device_px(px(100.), 1.25), 125);
         assert_eq!(device_px(Pixels::ZERO, 2.), 1, "never an empty box");
+    }
+
+    #[test]
+    fn a_page_result_must_match_the_exact_request() {
+        let old_box = PdfPageRequest {
+            id: 1,
+            page: 2,
+            target: (100, 100),
+        };
+        let current = PdfPageRequest {
+            id: 2,
+            page: 2,
+            target: (120, 120),
+        };
+        let other_page = PdfPageRequest {
+            id: 3,
+            page: 3,
+            target: (120, 120),
+        };
+        assert!(is_wanted_page(Some(current), current));
+        assert!(
+            !is_wanted_page(Some(current), old_box),
+            "a stale render of the same page must not replace the newer one"
+        );
+        assert!(!is_wanted_page(Some(current), other_page));
+        assert!(
+            !is_wanted_page(None, current),
+            "a late result after a cache hit must not install a page"
+        );
     }
 
     /// #1397: with the details folded away the frame is as tall as the window, and the page must

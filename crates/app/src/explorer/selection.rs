@@ -658,8 +658,18 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.list_focus.is_focused(window) || self.confirm_dialog.is_open() {
+        let elsewhere = !self.list_focus.is_focused(window)
+            || self.confirm_dialog.is_open()
+            || self.similar_focused()
+            || self.typeahead.is_typing(Instant::now());
+        if elsewhere {
             cx.propagate();
+            return;
+        }
+        // The key sits between clicks and the rename like Space: no rename (#89).
+        self.press.rename_wait = None;
+        // A held key repeating is no new press, and a stuck tag takes the press.
+        if window.key_event_is_held() || self.stick_selected(cx) {
             return;
         }
         let Some((_, entry)) = self.item_target(true) else {

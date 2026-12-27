@@ -475,6 +475,56 @@ impl SettingsPanel {
         }
     }
 
+    /// The archive preview ratio box: saved as typed (read clamped to 10–85), and set to the
+    /// clamped percent when Enter or Esc leaves it.
+    pub(super) fn on_archive_ratio_input(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.on_command_input(input, event, |s| &mut s.archive_preview_ratio, window, cx);
+        if matches!(event, InputEvent::Confirm | InputEvent::Cancel) {
+            let current = SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .archive_preview_ratio
+                .clone();
+            let clamped = crate::settings::archive_preview_share(&current).to_string();
+            if current != clamped {
+                let value = clamped.clone();
+                set(cx, move |st| st.archive_preview_ratio = value);
+            }
+            input.update(cx, |input, cx| input.set_text(clamped, cx));
+        }
+    }
+
+    /// The folder preview ratio box: saved as typed (read clamped to 10–85), and set to the
+    /// clamped percent when Enter or Esc leaves it.
+    pub(super) fn on_folder_ratio_input(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.on_command_input(input, event, |s| &mut s.folder_preview_ratio, window, cx);
+        if matches!(event, InputEvent::Confirm | InputEvent::Cancel) {
+            let current = SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .folder_preview_ratio
+                .clone();
+            let clamped = crate::settings::folder_preview_share(&current).to_string();
+            if current != clamped {
+                let value = clamped.clone();
+                set(cx, move |st| st.folder_preview_ratio = value);
+            }
+            input.update(cx, |input, cx| input.set_text(clamped, cx));
+        }
+    }
+
     /// The boxes' placeholders, given to them as they were made, in the language chosen since.
     /// Asked for by name: who applies the language may hear of it after this page.
     pub(super) fn translate_boxes(&mut self, cx: &mut Context<Self>) {
@@ -509,6 +559,10 @@ impl SettingsPanel {
                 &self.route_input,
                 t!("update.route_placeholder", locale = locale),
             ),
+            (
+                &self.pane_video_input,
+                t!("settings.unique_video_pane_builtin", locale = locale),
+            ),
         ] {
             let text = text.into_owned();
             input.update(cx, |input, cx| input.set_placeholder(text, cx));
@@ -518,7 +572,7 @@ impl SettingsPanel {
     /// The command lines and the download route follow the settings changed elsewhere (a
     /// reset, its undo, an import), while they don't have the keyboard.
     pub(super) fn sync_text_boxes(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let (copy, preview, switch, route, video, archive_ratio) = {
+        let (copy, preview, switch, route, video, pane_video, archive_ratio, folder_ratio) = {
             let s = &SettingsStore::global(cx).read(cx).settings;
             (
                 s.external_copy.clone(),
@@ -526,7 +580,9 @@ impl SettingsPanel {
                 s.external_preview_switch.clone(),
                 s.update_route.clone(),
                 s.video_player.clone(),
+                s.video_pane_player.clone(),
                 s.archive_preview_ratio.clone(),
+                s.folder_preview_ratio.clone(),
             )
         };
         for (input, text) in [
@@ -535,7 +591,9 @@ impl SettingsPanel {
             (self.switch_input.clone(), switch),
             (self.route_input.clone(), route),
             (self.video_input.clone(), video),
+            (self.pane_video_input.clone(), pane_video),
             (self.archive_ratio_input.clone(), archive_ratio),
+            (self.folder_ratio_input.clone(), folder_ratio),
         ] {
             if input.focus_handle(cx).is_focused(window) {
                 continue;

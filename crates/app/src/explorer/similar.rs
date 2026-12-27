@@ -604,6 +604,14 @@ impl Explorer {
             None,
         );
         shell
+            .map(|d| {
+                if on {
+                    d.text_color(theme::row_selected_text())
+                        .font_weight(theme::row_selected_weight())
+                } else {
+                    d.text_color(theme::text_muted())
+                }
+            })
             .a11y_item(row, on, on, || t!("list.similar").into_owned())
             .a11y_open_close(open, cx.entity().downgrade(), |this, _, cx| {
                 this.toggle_similar(cx);
@@ -623,7 +631,11 @@ impl Explorer {
                         svg()
                             .path(Icon::ChevronRight.path())
                             .size(theme::icon_sm())
-                            .text_color(theme::text_subtle())
+                            .text_color(if on {
+                                theme::row_selected_text_muted()
+                            } else {
+                                theme::text_subtle()
+                            })
                             .with_transformation(gpui::Transformation::rotate(gpui::radians(
                                 if open {
                                     std::f32::consts::FRAC_PI_2
@@ -637,7 +649,11 @@ impl Explorer {
                 div()
                     .flex_none()
                     .text_size(theme::fs_14())
-                    .text_color(theme::text_muted())
+                    .text_color(if on {
+                        theme::row_selected_text()
+                    } else {
+                        theme::text_muted()
+                    })
                     .child(t!("list.similar").into_owned()),
             )
             .child(div().flex_1().h(px(1.)).bg(theme::line()))

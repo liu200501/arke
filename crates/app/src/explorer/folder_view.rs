@@ -524,6 +524,24 @@ impl Explorer {
         self.remember_folder_view(cx);
     }
 
+    /// Drops the columns the folder shown has of its own ("Reset current folder to global
+    /// default", Settings › 独有改动): it follows the app-wide columns again from now on. The
+    /// caller clears them in the folder memory too; this changes what the tab shows.
+    pub(crate) fn forget_folder_columns(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.search.mode {
+            return false;
+        }
+        let had = self.folder_view.picked.columns.is_some()
+            || self.folder_view.own.columns.is_some();
+        if !had {
+            return false;
+        }
+        self.folder_view.picked.columns = None;
+        self.folder_view.own.columns = None;
+        cx.notify();
+        true
+    }
+
     /// The Details columns of the folder shown when it has its own (search results never do).
     pub(super) fn folder_columns(&self) -> Option<&FolderColumns> {
         if self.search.mode {

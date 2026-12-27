@@ -4,8 +4,9 @@
 
 //! The rows about how Arke starts and runs: starting with Windows, the tray and staying in the
 //! background (General), where a new window opens and the single window (Tabs and windows), and
-//! opening folders in place of File Explorer, Win+E and the Start menu (Integration). A portable
-//! copy writes nothing outside its folder, so what would is dimmed there (#345).
+//! opening folders in place of File Explorer, Win+E and the Start menu (Integration). These
+//! Windows integrations can be turned on by hand in a portable copy too, while its data stays in
+//! the `data` folder next to its executable.
 
 use std::borrow::Cow;
 use std::path::Path;

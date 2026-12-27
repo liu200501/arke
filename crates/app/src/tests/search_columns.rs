@@ -134,7 +134,7 @@ fn a_long_location_keeps_its_start_and_its_last_folder(cx: &mut TestAppContext) 
     assert!(near(cell.size.width, width), "{cell:?} {width:?}");
 
     // How the cell cuts the path: from the middle, so neither end is hidden.
-    let mut boxed = crate::explorer::location_box(width);
+    let mut boxed = crate::explorer::location_box(width, false);
     let style = boxed.style();
     assert!(matches!(
         style.text.text_overflow,
@@ -168,7 +168,7 @@ fn a_narrow_date_column_clips_its_date(cx: &mut TestAppContext) {
 
     // The date is longer than the column, and the cell clips it on one line.
     let text = gpui::SharedString::from("2023-11-14 22:13");
-    let mut cell = crate::explorer::date_cell(text, narrow);
+    let mut cell = crate::explorer::date_cell(text, narrow, false);
     let style = cell.style();
     assert!(matches!(style.overflow.x, Some(gpui::Overflow::Hidden)));
     assert!(matches!(

@@ -77,6 +77,8 @@ pub(super) struct VideoView {
     /// `None` once it failed (the host was told to close it).
     session: Option<VideoSession>,
     status: Status,
+    /// Start playing as soon as it opens (the autoplay setting when it was started).
+    autoplay: bool,
     /// Takes the session's reports to the UI thread; dropped with the view.
     _reports: Option<gpui::Task<()>>,
     /// Gives up on a video that stops making progress; dropped with the view.
@@ -206,6 +208,64 @@ fn plays(path: &Path, entry: &Entry) -> bool {
         && entry.size > 0
 }
 
+/// Whether a program is mpv, judged by its file name.
+fn is_mpv(program: &str) -> bool {
+    let name = program.rsplit(['\\', '/']).next().unwrap_or(program);
+    name.eq_ignore_ascii_case("mpv.exe") || name.eq_ignore_ascii_case("mpv")
+}
+
+/// Resolves a video player setting to a program that exists on disk. An mpv program gets its
+/// dedicated arguments when `mpv_adapt` is on (unless the setting already chooses them); a pipe
+/// form, an empty setting or a missing/unreadable program yields `None`, so the caller falls
+/// back to the built-in player.
+pub(in crate::explorer) fn resolve_video_player(
+    line: &str,
+    mpv_adapt: bool,
+) -> Option<crate::external::Preview> {
+    let line = line.trim();
+    if line.is_empty() {
+        return None;
+    }
+    let program = crate::external::command_program(line)?;
+    let adapted = if mpv_adapt && is_mpv(program) {
+        let lower = line.to_ascii_lowercase();
+        let mut extra = Vec::new();
+        if !lower.contains("force-window") {
+            extra.push("--force-window=yes");
+        }
+        if !lower.contains("keep-open") {
+            extra.push("--keep-open=yes");
+        }
+        if extra.is_empty() {
+            line.to_owned()
+        } else {
+            crate::external::with_program_args(line, &extra)
+        }
+    } else {
+        line.to_owned()
+    };
+    let preview = match crate::external::Preview::parse(&adapted)? {
+        Ok(preview) => preview,
+        Err(_) => return None,
+    };
+    preview.program()?.is_file().then_some(preview)
+}
+
+/// The external player configured for the right preview pane's videos, when the setting names
+/// one that exists on disk. Empty or invalid settings keep the built-in minimal player.
+pub(in crate::explorer) fn external_pane_player(
+    settings: &crate::settings::Settings,
+    path: &Path,
+    entry: &Entry,
+) -> Option<crate::external::Preview> {
+    (known_kind(path, entry) == FileKind::Video
+        && !entry.is_dir_like()
+        && !entry.is_cloud_placeholder()
+        && entry.size > 0)
+        .then(|| resolve_video_player(&settings.video_pane_player, settings.video_mpv_adapt))
+        .flatten()
+}
+
 /// `seconds` as the time Quick Look's details show lengths in.
 fn clock(seconds: f64) -> String {
     arke_core::media_info::format_duration((seconds.max(0.) * 1000.) as u64)
@@ -261,14 +321,34 @@ fn picture(texture: &crate::platform::SharedTexture) -> AnyElement {
 }
 
 impl PreviewPane {
+    /// Drops the video Quick Look was playing (another item is shown): its host closes.
+    pub(super) fn stop_video(&mut self) {
+        self.previewer.video = None;
+        self.previewer.video_hover = false;
+        self.previewer.full.wanted = false;
+    }
+
     /// Called on every render: starts the video Quick Look shows, or closes the one it no longer
     /// shows, and makes the window's fullscreen follow the player's. Compares two paths when
     /// nothing changed.
     pub(in crate::explorer) fn sync_video(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The right pane has an external player configured for its video: keep the built-in host
+        // closed and let the pane's play button start that player instead.
+        let side_external = self.props.side_pane
+            && !self.props.look_open
+            && self.preview.as_ref().is_some_and(|p| {
+                plays(&p.path, &p.entry)
+                    && self.on_disk(&p.path).is_some()
+                    && {
+                        let store = SettingsStore::global(cx);
+                        let settings = &store.read(cx).settings;
+                        external_pane_player(settings, &p.path, &p.entry).is_some()
+                    }
+            });
         let wanted = self
             .preview
             .as_ref()
-            .filter(|_| self.props.look_open || self.props.side_pane)
+            .filter(|_| self.props.look_open || (self.props.side_pane && !side_external))
             .filter(|p| plays(&p.path, &p.entry) && self.on_disk(&p.path).is_some())
             .map(|p| p.path.as_path());
         let current = self.previewer.video.as_ref().map(|v| v.path.as_path());
@@ -321,10 +401,12 @@ impl PreviewPane {
             device(theme::ql_max_h().max(screen.height)),
         );
         let now = cx.background_executor().now();
+        let autoplay = SettingsStore::global(cx).read(cx).settings.video_autoplay;
         let view = |status, session, reports, watchdog| VideoView {
             path: path.clone(),
             session,
             status,
+            autoplay,
             _reports: reports,
             _watchdog: watchdog,
             controls: Controls {
@@ -357,7 +439,9 @@ impl PreviewPane {
         if sound.muted {
             session.send(Command::Mute { muted: true });
         }
-        session.send(Command::Play);
+        if autoplay {
+            session.send(Command::Play);
+        }
         let (id, reports) = (session.id, session.reports.clone());
         let reports = cx.spawn_in(window, async move |this, cx| {
             while let Ok(first) = reports.recv_async().await {
@@ -408,6 +492,7 @@ impl PreviewPane {
             return false;
         };
         let visible = view.controls.shown;
+        let autoplay = view.autoplay;
         let (mut notify, mut present, mut failed, mut unavailable) = (false, false, false, false);
         for report in reports {
             match (report, &mut view.status) {
@@ -437,8 +522,12 @@ impl PreviewPane {
                         duration,
                         has_audio,
                         audio_only,
-                        // Asked to play as it opened.
-                        state: PlayState::Playing,
+                        // Asked to play as it opened, unless autoplay is off.
+                        state: if autoplay {
+                            PlayState::Playing
+                        } else {
+                            PlayState::Paused
+                        },
                         progress_at: now,
                     });
                     notify = true;
@@ -715,7 +804,8 @@ impl PreviewPane {
     /// Space while the pointer is over a playing video: pauses or resumes it. Returns whether it
     /// did (otherwise Space is the preview command as usual).
     pub(in crate::explorer) fn video_hover_pause(&mut self, cx: &mut Context<Self>) -> bool {
-        self.previewer.video_hover && self.video_toggle_play(cx)
+        let enabled = SettingsStore::global(cx).read(cx).settings.video_space_pause;
+        enabled && self.previewer.video_hover && self.video_toggle_play(cx)
     }
 
     /// Left and Right: back or forward by `seconds`. Returns whether there was a video to seek.
@@ -918,20 +1008,27 @@ impl PreviewPane {
                     if delta.y == px(0.) {
                         return;
                     }
-                    if e.modifiers.control {
-                        let step = if delta.y < px(0.) { 0.05 } else { -0.05 };
+                    let (wheel_seek, ctrl_volume) = {
+                        let store = SettingsStore::global(cx);
+                        let settings = &store.read(cx).settings;
+                        (settings.video_wheel_seek, settings.video_ctrl_wheel_volume)
+                    };
+                    if e.modifiers.control && ctrl_volume {
+                        // Wheel up is a positive delta: louder; down: quieter.
+                        let step = if delta.y > px(0.) { 0.05 } else { -0.05 };
                         let level = (this.previewer.sound.volume + step).clamp(0., 1.);
                         this.video_set_volume(level, cx);
-                    } else {
+                        cx.stop_propagation();
+                    } else if wheel_seek {
                         // Wheel up rewinds, wheel down goes forward.
-                        let step = if delta.y < px(0.) {
+                        let step = if delta.y > px(0.) {
                             -SEEK_STEP
                         } else {
                             SEEK_STEP
                         };
                         this.video_seek_by(step, cx);
+                        cx.stop_propagation();
                     }
-                    cx.stop_propagation();
                 }))
                 .on_mouse_move(cx.listener(|this, _: &MouseMoveEvent, _, cx| {
                     this.video_activity(cx);

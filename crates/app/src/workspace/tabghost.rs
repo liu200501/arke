@@ -214,6 +214,7 @@ impl Workspace {
 /// The dragged tab as drawn beside the pointer: like the drag image inside the window (`icon`: of
 /// its page, or of the folder, drive or server it is on), with what letting go there does under it.
 fn ghost_chip(title: SharedString, icon: AnyElement, hint: SharedString) -> AnyElement {
+    let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
     div()
         .flex()
         .flex_col()

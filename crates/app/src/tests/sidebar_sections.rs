@@ -764,7 +764,7 @@ fn sections_hide_from_their_heading_and_come_back(cx: &mut TestAppContext) {
     });
     refresh(cx);
     let this_pc = t!("sidebar.this_pc").into_owned();
-    let favorites = t!("sidebar.favorites").into_owned();
+    let favorites = t!("sidebar.quick_access").into_owned();
     let show = t!("layout.show_hidden").into_owned();
 
     let at = bounds(cx, "this-pc-header").center();
@@ -782,7 +782,7 @@ fn sections_hide_from_their_heading_and_come_back(cx: &mut TestAppContext) {
 
     let at = bounds(cx, "pin-list-label").center();
     right_click(cx, at);
-    pick(&ws, cx, &hide_label("sidebar.favorites"));
+    pick(&ws, cx, &hide_label("sidebar.quick_access"));
     assert!(!drawn(cx, "pin-list-label") && !drawn(cx, "pin-row-0"));
     assert!(
         !drawn(cx, "tile-slot-0"),

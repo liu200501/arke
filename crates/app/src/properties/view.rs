@@ -407,6 +407,7 @@ impl Render for Properties {
         reason = "one layout: hero, the two columns of cards, footer"
     )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Dialog);
         // The window's own frame: whether it builds names for a screen reader is its own state,
         // not that of the window drawn before it.
         crate::a11y::sync(window);

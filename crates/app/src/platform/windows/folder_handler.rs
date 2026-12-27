@@ -131,7 +131,7 @@ impl Handler {
     /// delete and a write, on this thread. Arke's class object is registered by then, so a
     /// request in between still reaches this Arke. Another copy of Arke that registered last
     /// gives way to the copy that runs, as `sync` always did: the setting is the same for every
-    /// copy of this account (a portable copy never gets here).
+    /// copy of this account, portable ones included.
     pub(crate) fn repair_com_server(&self) {
         let exists = |path: &Path| path.exists();
         let server = match folder_handler::com_server(&*self.registry, &self.exe, &exists) {
@@ -443,11 +443,9 @@ pub(crate) fn describe() -> Vec<String> {
 }
 
 /// `arke --restore-explorer`: undoes the registration and turns the setting off so it is not
-/// registered again at the next start. Returns whether everything worked.
-///
-/// The one time a portable copy changes the registry (#345): it may be the only Arke left when
-/// the one that opened folders was deleted, and then no folder opens. What it undoes is the other
-/// copy's, so it goes by that one's backup and settings in `%APPDATA%\Arke`, not its own.
+/// registered again at the next start. Returns whether everything worked. It may be run from a
+/// different copy of Arke (a portable one) than the one that registered: it goes by that copy's
+/// backup and settings in `%APPDATA%\Arke`, not its own.
 pub(crate) fn restore_cli() -> bool {
     if !allowed_here(|name| std::env::var_os(name).is_some()) {
         return false;
@@ -462,12 +460,12 @@ pub(crate) fn restore_cli() -> bool {
     )
 }
 
-/// A portable copy at `exe` starts ([`follow_registration`]): when the per-user registration names
-/// an Arke exe that is gone, or this one (`folder_handler::leftover`), File Explorer opens folders
-/// again, the way `--restore-explorer` does it: by the backup and settings of the copy that
-/// registered (`dir`, `%APPDATA%\Arke`, where a copy that isn't portable keeps them), which turns
-/// that setting off, and with only Arke's own values removed, never another program's. Nothing is
-/// registered. Returns whether it restored.
+/// Undoes a registration left for an exe that is gone or is this exe
+/// (`folder_handler::leftover`), by the backup and settings of the copy that registered (`dir`,
+/// `%APPDATA%\Arke`, where a copy that isn't portable keeps them), which turns that setting off,
+/// and with only Arke's own values removed, never another program's. Nothing is registered.
+/// Returns whether it restored. Kept for tests; portable copies now register for themselves.
+#[cfg(test)]
 fn clean_leftover(
     registry: Arc<dyn Registry>,
     dir: &Path,
@@ -478,8 +476,7 @@ fn clean_leftover(
         return false;
     };
     log::warn!(
-        "portable: folders are registered to {} ({}), which a portable copy never registers: \
-         File Explorer opens them again",
+        "folder handler: left a registration for {} ({}): File Explorer opens folders again",
         left.file_name()
             .map_or_default(|name| name.to_string_lossy().into_owned()),
         if exists(&left) { "this exe" } else { "gone" }
@@ -573,8 +570,8 @@ mod tests {
         assert!(!allowed_here(|n| n == "ARKE_NO_FOLDER_HANDLER"));
     }
 
-    /// `--restore-explorer` from another copy of Arke (a portable one) undoes what a deleted copy
-    /// registered, by that copy's backup, and turns its setting off so it doesn't come back.
+    /// `--restore-explorer` from another copy of Arke undoes what a deleted copy registered, by
+    /// that copy's backup, and turns its setting off so it doesn't come back.
     #[test]
     fn another_copy_restores_by_the_backup_and_settings_it_finds() {
         let reg = Arc::new(MemoryRegistry::default());

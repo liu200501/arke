@@ -279,6 +279,7 @@ impl Explorer {
             AppEvent::ArchiveJobDropped(job) => self.handle_archive_job_dropped(job, cx),
             AppEvent::ArchiveUnlocked => self.handle_archive_unlocked(cx),
             event @ (AppEvent::Preview { .. }
+            | AppEvent::PdfPage { .. }
             | AppEvent::PreviewUnpacked { .. }
             | AppEvent::PanePdfPage(_)
             | AppEvent::PreviewText { .. }
@@ -995,6 +996,7 @@ impl Explorer {
             self.cursor = None;
         }
         // Otherwise a refresh keeps the selection.
+        self.hover_row = None;
         let arrived = DirModel::new(path.to_path_buf(), pending.generation, sorted_by);
         if let Some(left) = self.model.replace(arrived) {
             arke_core::model::free_aside(left.entries);

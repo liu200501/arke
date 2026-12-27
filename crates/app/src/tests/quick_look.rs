@@ -540,7 +540,7 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
     });
     cx.run_until_parked();
     let row = cx
-        .debug_bounds("preview-row-1")
+        .debug_bounds("ql-folder-row-1")
         .expect("the second item is drawn in Quick Look");
     cx.simulate_click(row.center(), Modifiers::none());
     wait_until(

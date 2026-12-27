@@ -215,8 +215,12 @@ pub(crate) struct SettingsPanel {
     switch_input: Entity<TextInput>,
     /// Video player launched by Space on a video ("独有改动").
     video_input: Entity<TextInput>,
+    /// Player for videos embedded in the right preview pane ("独有改动"; empty: built-in).
+    pane_video_input: Entity<TextInput>,
     /// Archive preview ratio ("独有改动").
     archive_ratio_input: Entity<TextInput>,
+    /// Folder preview ratio ("独有改动").
+    folder_ratio_input: Entity<TextInput>,
     /// The language the boxes' placeholders are in ([`Self::translate_boxes`]).
     boxes_language: crate::settings::Language,
     /// Keyboard shortcuts: search and the key being recorded.
@@ -666,6 +670,52 @@ impl Workspace {
         self.pages.settings.as_ref().map(|p| p.panel.downgrade())
     }
 
+    /// Redraws the Settings page, when open: what it reads from the folder under it follows the
+    /// tab or pane shown there.
+    pub(super) fn refresh_settings_page(&self, cx: &mut App) {
+        if let Some(page) = &self.pages.settings {
+            let _ = page.panel.update(cx, |_, cx| cx.notify());
+        }
+    }
+
+    /// The folder under the Settings page: what the page's own tab was opened on.
+    pub(super) fn current_folder_path(&self, cx: &App) -> Option<PathBuf> {
+        self.active_view()
+            .read(cx)
+            .display_path()
+            .map(Path::to_path_buf)
+    }
+
+    /// "Reset current folder to global default" (Settings › 独有改动 › 列顺序): the folder under
+    /// the page forgets the columns it had of its own and follows the app-wide columns again,
+    /// here and in every tab showing it. Returns whether there was something to reset.
+    pub(super) fn reset_current_folder_column_order(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(path) = self.current_folder_path(cx) else {
+            return false;
+        };
+        let store = crate::folder_views::FolderViewStore::global(cx);
+        let changed = store.update(cx, |store, cx| store.clear_columns(&path, cx));
+        // The Settings tab covers the folder in a tab of its own and the folder tab it was
+        // opened from may still be there: both drop their own columns now.
+        let views: Vec<Entity<crate::explorer::Explorer>> = self
+            .tabs
+            .iter()
+            .flat_map(|tab| tab.panes.iter().map(|pane| pane.view.clone()))
+            .collect();
+        for view in views {
+            if view
+                .read(cx)
+                .display_path()
+                .is_some_and(|p| crate::explorer::same_folder(p, &path))
+            {
+                view.update(cx, |explorer, cx| {
+                    explorer.forget_folder_columns(cx);
+                });
+            }
+        }
+        changed
+    }
+
     pub(super) fn close_settings(
         &mut self,
         _: &CloseSettings,
@@ -860,6 +910,22 @@ impl SettingsPanel {
                 this.on_command_input(input, event, |s| &mut s.video_player, window, cx);
             },
         ));
+        let pane_video_input = cx.new(|cx| {
+            let mut input = TextInput::new(
+                t!("settings.unique_video_pane_builtin").into_owned(),
+                cx,
+            )
+            .key_stop();
+            input.set_text(settings.video_pane_player.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &pane_video_input,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.video_pane_player, window, cx);
+            },
+        ));
         let archive_ratio_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(unique::ARCHIVE_RATIO_PLACEHOLDER.to_owned(), cx).key_stop();
@@ -870,7 +936,20 @@ impl SettingsPanel {
             &archive_ratio_input,
             window,
             |this, input, event, window, cx| {
-                this.on_command_input(input, event, |s| &mut s.archive_preview_ratio, window, cx);
+                this.on_archive_ratio_input(input, event, window, cx);
+            },
+        ));
+        let folder_ratio_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(unique::FOLDER_RATIO_PLACEHOLDER.to_owned(), cx).key_stop();
+            input.set_text(settings.folder_preview_ratio.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &folder_ratio_input,
+            window,
+            |this, input, event, window, cx| {
+                this.on_folder_ratio_input(input, event, window, cx);
             },
         ));
         // The settings change from anywhere (the swatches, an image's context menu, another
@@ -956,7 +1035,9 @@ impl SettingsPanel {
             preview_input,
             switch_input,
             video_input,
+            pane_video_input,
             archive_ratio_input,
+            folder_ratio_input,
             boxes_language: settings.language,
             shortcuts,
             backup: None,
