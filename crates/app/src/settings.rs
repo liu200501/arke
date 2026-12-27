@@ -1138,9 +1138,6 @@ pub(crate) struct Settings {
     pub(crate) hover_preview: bool,
     /// Video player launched by Space on a video (a command line with `{file}`, or a bare path).
     pub(crate) video_player: String,
-    /// Space preview video: give an mpv program its dedicated arguments (forced window, keep
-    /// open). Off uses the same generic command line as any other player.
-    pub(crate) video_mpv_adapt: bool,
     /// Right preview pane video player: empty uses the built-in minimal player; a command line
     /// uses that external player from the pane's play button instead of embedding the video.
     pub(crate) video_pane_player: String,
@@ -1473,6 +1470,9 @@ pub(crate) struct Settings {
     /// Unknown keys are ignored and missing columns keep their default place, so files from
     /// other versions still load.
     pub(crate) column_order: Vec<String>,
+    /// Modifier for Everything-style wheel navigation over the file list: wheel up goes Back,
+    /// wheel down goes Forward. 0 = Alt (default), 1 = Ctrl, 2 = Shift, 3 = Win/Meta.
+    pub(crate) wheel_nav_modifier: u8,
     /// Sizes in base 1000 instead of 1024 (the Windows default).
     pub(crate) decimal_sizes: bool,
     /// The Size column shows every size in KB, like File Explorer (#1049).
@@ -1612,7 +1612,6 @@ impl Default for Settings {
             preview_pane: false,
             hover_preview: true,
             video_player: r"D:\tools\mpv\mpv.exe".to_owned(),
-            video_mpv_adapt: true,
             video_pane_player: String::new(),
             video_autoplay: true,
             video_wheel_seek: true,
@@ -1748,6 +1747,7 @@ impl Default for Settings {
             show_length: false,
             show_bitrate: false,
             column_order: Vec::new(),
+            wheel_nav_modifier: 0,
             decimal_sizes: false,
             kb_sizes: false,
             tray_icon: true,

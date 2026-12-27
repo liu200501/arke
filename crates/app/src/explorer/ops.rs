@@ -1946,36 +1946,17 @@ pub(crate) struct PropertiesAsk {
     dest: Option<PathBuf>,
 }
 
-/// How long after an operation of Arke's own changed the folder shown its watch has to report it
-/// before the folder is listed again ([`Explorer::expect_change_notice`]).
-const CHANGE_NOTICE_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
-
-impl Explorer {
-    /// An operation of Arke's own changed the folder shown: unless the list changes within
-    /// [`CHANGE_NOTICE_WAIT`] (its watch told of the change), the folder is listed again. On one
-    /// PC the watch told of nothing, and what Arke had just made only showed after F5 (#1130).
-    /// Where the watch works the list has changed by then, and nothing more is done.
-    fn expect_change_notice(&mut self, cx: &mut Context<Self>) {
-        let Some(model) = self.model.as_ref() else {
-            return;
-        };
-        let (generation, version) = (model.generation, model.version);
-        cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(CHANGE_NOTICE_WAIT).await;
-            let _ = this.update(cx, |this, cx| {
-                let Some(model) = this.model.as_ref() else {
-                    return;
-                };
-                if model.generation == generation && model.version == version {
-                    log::info!(
-                        "no change notice for {} after an operation there: listing it again",
-                        model.path.display()
-                    );
-                    this.reload(cx);
-                }
-            });
-        })
-        .detach();
+/// Whether `op` changes the contents of `folder` (as the parent of its items or its destination).
+fn op_touches_folder(op: &FileOp, folder: &Path) -> bool {
+    let in_folder = |path: &Path| path.parent() == Some(folder);
+    match op {
+        FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => {
+            dest == folder || sources.iter().any(|p| in_folder(p))
+        }
+        FileOp::Delete { paths, .. } => paths.iter().any(|p| in_folder(p)),
+        FileOp::Rename { path, .. } => in_folder(path),
+        FileOp::RenameMany { items } => items.iter().any(|(path, _)| in_folder(path)),
+        FileOp::NewFolder { parent, .. } | FileOp::NewFile { parent, .. } => parent == folder,
     }
 }
 
@@ -4665,6 +4646,7 @@ impl Explorer {
         };
         if !renamed.is_empty() {
             // Later: this pane is one of those that may follow.
+            let renamed = renamed.clone();
             cx.defer(move |cx| crate::workspace::follow_own_renames(&renamed, cx));
         }
         let here = follow.dest.is_none() || follow.dest.as_deref() == self.current_path();
@@ -4675,27 +4657,55 @@ impl Explorer {
             self.reload(cx);
             // Nor does the other pane on this folder hear of it: the window has it relist.
             cx.emit(super::ExplorerEvent::RemoteChanged(folder));
-        } else if follow.dest.is_some() && here && matches!(result, Ok(OpOutcome::Done)) {
-            self.expect_change_notice(cx);
         }
-        // A delete finished in the folder shown: relist it at once (after the result is handled),
-        // so the removed items never wait for a change notice (or for F5) to disappear.
-        let relist_deleted = matches!(result, Ok(OpOutcome::Done))
-            && here
-            && matches!(follow.op.as_deref(), Some(FileOp::Delete { .. }))
-            && self.current_path().is_some_and(|p| !sends_no_changes(p));
+        // Pasted or moved-in items should stay selected even when the immediate relist reloads
+        // the folder before the watcher reports them.
+        let arrived_here = if matches!(result, Ok(OpOutcome::Done)) && !follow.handed_off {
+            follow
+                .arrive
+                .as_ref()
+                .filter(|(dir, _)| self.current_path() == Some(dir.as_path()))
+                .map(|(_, names)| names.clone())
+        } else {
+            None
+        };
+        // Every operation that finished in the main list takes effect at once, without F5: the
+        // watcher can be late or silent, so relist any folder this operation changed as soon as
+        // its result is handled. `reload` only lists the folder; it starts no new operation.
+        let relist_now = matches!(result, Ok(OpOutcome::Done))
+            && self.current_path().is_some_and(|folder| {
+                !sends_no_changes(folder)
+                    && (follow.dest.as_deref() == Some(folder)
+                        || follow.touched.as_deref() == Some(folder)
+                        || follow.arrive.as_ref().is_some_and(|(dir, _)| dir.as_path() == folder)
+                        || follow.undone_in.iter().any(|dir| dir.as_path() == folder)
+                        || follow.into_new.as_deref() == Some(folder)
+                        || follow.merged.as_deref() == Some(folder)
+                        || renamed.iter().any(|(from, to)| {
+                            from.parent() == Some(folder) || to.parent() == Some(folder)
+                        })
+                        || follow
+                            .op
+                            .as_deref()
+                            .is_some_and(|op| op_touches_folder(op, folder)))
+            });
         if let Some(other) = follow
             .touched
             .clone()
-            .filter(|p| sends_no_changes(p) && Some(p.as_path()) != self.current_path())
+            .filter(|p| Some(p.as_path()) != self.current_path())
         {
-            cx.emit(super::ExplorerEvent::RemoteChanged(other));
+            cx.emit(super::ExplorerEvent::RemoteChanged(other.clone()));
+            cx.emit(super::ExplorerEvent::FolderRescanned(other));
         }
         // The sidebar's tree shows folders that arrived or came back, where no pane's watcher
         // would tell it; also when only some did.
         let arrived_in = follow.arrive.iter().map(|(dir, _)| dir);
         for dir in follow.undone_in.iter().chain(arrived_in) {
             cx.emit(super::ExplorerEvent::FolderRescanned(dir.clone()));
+        }
+        if let Some(dest) = follow.dest.as_ref().filter(|p| Some(p.as_path()) != self.current_path())
+        {
+            cx.emit(super::ExplorerEvent::FolderRescanned(dest.clone()));
         }
         // Copied or moved items: select them where they landed.
         if let (Ok(OpOutcome::Done), false, Some((dir, names))) =
@@ -4857,10 +4867,15 @@ impl Explorer {
             self.run_op(op, follow, cx);
             self.notice.text = notice;
         }
-        if relist_deleted {
+        if relist_now {
             let view = cx.entity().downgrade();
             cx.defer(move |cx| {
-                let _ = view.update(cx, |this, cx| this.reload(cx));
+                let _ = view.update(cx, |this, cx| {
+                    this.reload(cx);
+                    if let Some(names) = arrived_here {
+                        this.select_arrived(names, cx);
+                    }
+                });
             });
         }
         cx.notify();

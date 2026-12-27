@@ -6,6 +6,7 @@
 //! Context menu, and the path bar's, the column header's and the drop menu.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use arke_core::archive::{archive_kind, folder_name_for};
@@ -150,6 +151,9 @@ impl Explorer {
     }
 
     pub(in crate::explorer) fn menu_targets(&self) -> Vec<(PathBuf, bool)> {
+        if let Some(target) = &self.context_menu_target {
+            return vec![target.clone()];
+        }
         if self.search.mode {
             return self.selected_hit_items();
         }
@@ -175,6 +179,34 @@ impl Explorer {
     ) {
         let extended = window.modifiers().shift;
         self.open_context_menu_with(position, extended, window, cx);
+    }
+
+    /// Opens the full item context menu for a row of the side preview pane's list at `position`.
+    /// When the item is in the folder shown, it is also selected so the main list highlights it.
+    pub(in crate::explorer) fn open_item_context_menu(
+        &mut self,
+        path: PathBuf,
+        is_dir: bool,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if path.parent() == self.current_path()
+            && let Some(name) = path.file_name().map(|n| Arc::from(n.to_string_lossy().as_ref()))
+        {
+            self.selection.clear();
+            self.selection.select_name(Arc::clone(&name));
+            self.selection.set_cursor_name(Some(name));
+            cx.notify();
+        }
+        self.context_menu_target = Some((path, is_dir));
+        let extended = window.modifiers().shift;
+        let mut menu = self.make_context_menu(position, extended, cx);
+        self.context_menu_target = None;
+        menu.position = position;
+        window.focus(&menu.focus, cx);
+        self.release_shell_menu();
+        self.show_menu(menu, window, cx);
     }
 
     fn open_context_menu_with(

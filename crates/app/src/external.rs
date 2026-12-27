@@ -675,34 +675,6 @@ pub(crate) fn command_program(line: &str) -> Option<&str> {
     (!program.is_empty()).then_some(program)
 }
 
-/// Adds fixed arguments to a command-line setting, directly after its program and before the
-/// user's own arguments (the program is quoted again when it has whitespace). A pipe form and an
-/// empty line are returned as they are. The arguments are literal flags, never run through a
-/// shell.
-pub(crate) fn with_program_args(line: &str, extra: &[&str]) -> String {
-    let line = line.trim();
-    if extra.is_empty() || line.is_empty() || strip_ignore_case(line, PIPE_FORM).is_some() {
-        return line.to_owned();
-    }
-    let (program, args) = split_program(line);
-    let program = program.trim();
-    if program.is_empty() {
-        return line.to_owned();
-    }
-    let program = if line.starts_with('"') || program.contains(char::is_whitespace) {
-        format!("\"{program}\"")
-    } else {
-        program.to_owned()
-    };
-    let extra = extra.join(" ");
-    let args = args.trim();
-    if args.is_empty() {
-        format!("{program} {extra}")
-    } else {
-        format!("{program} {extra} {args}")
-    }
-}
-
 /// A command line for `program` with `args`, as the setting stores it.
 #[cfg_attr(
     all(not(windows), not(test)),

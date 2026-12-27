@@ -864,6 +864,11 @@ impl PreviewPane {
                         {
                             return false;
                         }
+                        // An archive split reverses the zoom direction (Ctrl+wheel or pinch).
+                        if this.archive_split_right(bounds, e.position) {
+                            this.look_zoom_wheel(e.position, -pinch_notches(e.delta), scale, cx);
+                            return true;
+                        }
                         this.look_zoom_wheel(e.position, pinch_notches(e.delta), scale, cx);
                         true
                     });
@@ -890,6 +895,24 @@ impl PreviewPane {
                             .is_some_and(|preview| this.video_keys_shown(preview))
                         {
                             return false;
+                        }
+                        // Archive split: plain wheel steps through previewable entries (up =
+                        // previous, down = next); Ctrl+wheel zooms out on up and in on down.
+                        if this.archive_split_right(bounds, e.position) {
+                            if e.modifiers.control {
+                                this.look_zoom_wheel(
+                                    e.position,
+                                    -wheel_notches(delta.y, line),
+                                    scale,
+                                    cx,
+                                );
+                            } else if !e.modifiers.alt
+                                && !e.modifiers.shift
+                                && !e.modifiers.platform
+                            {
+                                this.archive_split_step(delta.y < px(0.), cx);
+                            }
+                            return true;
                         }
                         if e.modifiers.control {
                             this.look_zoom_wheel(e.position, wheel_notches(delta.y, line), scale, cx);
@@ -1071,6 +1094,7 @@ impl PreviewPane {
                 } else {
                     arke_core::format::format_size_base(size_bytes, decimal_sizes)
                 };
+                let active = self.previewer.archive_selected.as_deref() == Some(item.path.as_str());
                 div()
                     .id(("ql-archive-row", ix))
                     .debug_selector(move || format!("ql-archive-row-{ix}"))
@@ -1081,6 +1105,10 @@ impl PreviewPane {
                     .items_center()
                     .gap(theme::s_8())
                     .rounded(theme::r_8())
+                    .when(active, |d| {
+                        d.bg(theme::row_selected_bg())
+                            .text_color(theme::row_selected_text())
+                    })
                     .when(is_dir, |d| d.text_color(theme::text_subtle()))
                     .hover(|s| s.bg(theme::wash()))
                     .child(
@@ -1120,9 +1148,9 @@ impl PreviewPane {
                             .text_color(theme::text_subtle())
                             .child(size),
                     )
-                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                        if *hovered && !is_dir {
-                            this.hover_archive_entry(&archive, &rel, size_bytes, cx);
+                    .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                        if e.click_count() == 1 && !is_dir {
+                            this.click_archive_entry(&archive, &rel, size_bytes, cx);
                         }
                     }))
                     .into_any_element()
@@ -1170,8 +1198,9 @@ impl PreviewPane {
             .into_any_element()
     }
 
-    /// The pointer rests on `inner` in `archive` shown in Quick Look: preview that file.
-    fn hover_archive_entry(
+    /// `inner` in `archive` was clicked in Quick Look's split: preview that file and highlight its
+    /// row now (one notify, not waiting for the current draw to finish).
+    fn click_archive_entry(
         &mut self,
         archive: &std::path::Path,
         inner: &str,
@@ -1182,12 +1211,64 @@ impl PreviewPane {
             return;
         };
         let path = place.to_path();
+        self.previewer.archive_selected = Some(inner.to_owned());
         if self.preview.as_ref().is_some_and(|p| p.path == path) {
+            cx.notify();
             return;
         }
         let name: Arc<str> = inner.rsplit('/').next().unwrap_or(inner).into();
         let entry = Entry::new(name, arke_core::EntryKind::File, size, None, 0);
         self.show_hovered(path, entry, cx);
+        cx.notify();
+    }
+
+    /// Whether `at` is over the right half of an archive split's Quick Look stage.
+    fn archive_split_right(&self, bounds: Bounds<Pixels>, at: Point<Pixels>) -> bool {
+        if !self.props.look_open || !self.props.archive_hover_preview {
+            return false;
+        }
+        let Some(split) = &self.previewer.archive_split else {
+            return false;
+        };
+        if !self
+            .preview
+            .as_ref()
+            .is_some_and(|p| super::belongs_to_archive(&p.path, &split.archive))
+        {
+            return false;
+        }
+        let ratio = crate::settings::archive_preview_share(&self.props.archive_preview_ratio);
+        let left = bounds.origin.x + bounds.size.width * (f32::from(100 - ratio) / 100.);
+        bounds.contains(&at) && at.x >= left
+    }
+
+    /// Wheel over the archive split's preview: step to the previous (`forward = false`) or next
+    /// previewable file in the listing. Returns whether the wheel was handled.
+    fn archive_split_step(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
+        let Some(split) = &self.previewer.archive_split else {
+            return false;
+        };
+        let archive = split.archive.clone();
+        let items: Vec<(String, u64)> = split
+            .listing
+            .items
+            .iter()
+            .filter(|item| !item.is_dir)
+            .map(|item| (item.path.clone(), item.size))
+            .collect();
+        if items.is_empty() {
+            return false;
+        }
+        let selected = self.previewer.archive_selected.as_deref();
+        let at = selected.and_then(|name| items.iter().position(|(path, _)| path == name));
+        let next = match at {
+            None => usize::from(!forward) * (items.len() - 1),
+            Some(ix) if forward => ix.saturating_add(1).min(items.len() - 1),
+            Some(ix) => ix.saturating_sub(1),
+        };
+        let (path, size) = items[next].clone();
+        self.click_archive_entry(&archive, &path, size, cx);
+        true
     }
 
     /// Quick Look body: images fill the stage and zoom with the wheel, toggle actual size on click
@@ -1393,7 +1474,14 @@ impl PreviewPane {
             PreviewBody::Loading(_) | PreviewBody::Folder { .. } | PreviewBody::Archive(_) => {
                 let body = match &preview.body {
                     PreviewBody::Archive(listing) => {
-                        Self::archive_list_at(listing, Some(zoom), &self.previewer.look_scroll)
+                        Self::archive_list_at(
+                            listing,
+                            Some(zoom),
+                            &self.previewer.look_scroll,
+                            None,
+                            None,
+                            None,
+                        )
                     }
                     PreviewBody::Folder { entries, total } => Self::folder_list_at(
                         &preview.path,
@@ -1401,6 +1489,7 @@ impl PreviewPane {
                         *total,
                         Some(zoom),
                         &self.previewer.look_scroll,
+                        None,
                         // Clickable as in the pane: a click enters the folder (Quick Look
                         // closes with it).
                         Some(cx),

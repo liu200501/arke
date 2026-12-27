@@ -397,6 +397,7 @@ const STAYS_LOCAL: &[&str] = &[
     "workspace/update_page.rs update_card",
     // Columns as toggled chips filled with the accent: no component has that look.
     "workspace/settings_panel/sorting.rs column_toggles",
+    "workspace/settings_panel/sorting.rs column_toggles_with",
     // Shorthands for `switch_with`, which draws the Switch component.
     "workspace/settings_panel/rows.rs switch",
     "workspace/settings_panel/rows.rs flyout_switch",

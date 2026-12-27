@@ -44,6 +44,11 @@ use crate::settings::{Accent, NewTabAction, Settings, SettingsStore, StartLocati
 use crate::text_input::TextInput;
 use crate::theme;
 
+actions!(workspace, [CancelColumnOrder]);
+
+/// Key context of the column order popup: Esc closes it.
+const COLUMN_ORDER_CONTEXT: &str = "SettingsColumnOrderDialog";
+
 mod about;
 mod appearance;
 mod arrangement;
@@ -102,6 +107,7 @@ pub(super) fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("ctrl-,", OpenSettings, Some("Workspace")),
         KeyBinding::new("escape", CloseSettings, Some("SettingsPage")),
+        KeyBinding::new("escape", CancelColumnOrder, Some(COLUMN_ORDER_CONTEXT)),
         KeyBinding::new("up", DropdownUp, Some("SettingsPage")),
         KeyBinding::new("down", DropdownDown, Some("SettingsPage")),
         KeyBinding::new("enter", DropdownAccept, Some("SettingsPage")),
@@ -247,6 +253,10 @@ pub(crate) struct SettingsPanel {
     slider_drag: Rc<Cell<bool>>,
     /// The details columns' labels while one is dragged or moved by key (#2229).
     column_moves: sorting::ColumnMoves,
+    /// The column order popup opened from Integration › Unique changes.
+    pub(super) column_order_open: bool,
+    /// Focus scope of the column order popup.
+    column_order_focus: FocusHandle,
     /// "Remove Arke from this PC" confirmation, when open.
     #[cfg(windows)]
     pub(super) uninstall: Option<super::uninstall_page::UninstallAsk>,
@@ -1051,6 +1061,8 @@ impl SettingsPanel {
             backdrop: None,
             slider_drag: Rc::default(),
             column_moves: sorting::ColumnMoves::default(),
+            column_order_open: false,
+            column_order_focus: stop_handle(cx),
             #[cfg(windows)]
             uninstall: None,
             #[cfg(windows)]
@@ -1658,6 +1670,17 @@ impl SettingsPanel {
         let focused = self.search.input.focus_handle(cx).is_focused(window);
         vec![self.search.results(&query, found, &pages, focused, cx)]
     }
+
+    /// The column order popup was dismissed (Esc or its veil).
+    pub(super) fn close_column_order(
+        &mut self,
+        _: &CancelColumnOrder,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.column_order_open = false;
+        cx.notify();
+    }
 }
 
 impl Render for SettingsPanel {
@@ -1701,6 +1724,7 @@ impl Render for SettingsPanel {
         #[cfg(not(windows))]
         let uninstall_dialog: Option<AnyElement> = None;
         let reset_dialog = self.reset_dialog(cx);
+        let column_order_dialog = sorting::column_order_dialog(self, &s, cx);
         let compact = window.viewport_size().width < nav_compact_below();
         // The window grew past the icons: the names are in the list again.
         if !compact {
@@ -1803,7 +1827,8 @@ impl Render for SettingsPanel {
                         Rc::clone(&self.scrollbar_drag),
                     ))
                     .children(uninstall_dialog)
-                    .children(reset_dialog),
+                    .children(reset_dialog)
+                    .children(column_order_dialog),
             )
     }
 }

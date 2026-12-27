@@ -154,6 +154,30 @@ pub(super) fn original_modifier_options() -> [(u8, Cow<'static, str>); 3] {
     ]
 }
 
+pub(super) fn wheel_nav_modifier_options() -> [(u8, Cow<'static, str>); 4] {
+    [
+        (0, t!("settings.unique_mod_alt")),
+        (1, t!("settings.unique_mod_ctrl")),
+        (2, t!("settings.unique_mod_shift")),
+        (3, t!("settings.unique_mod_win")),
+    ]
+}
+
+/// Modifier for Everything-style wheel navigation in the file list.
+pub(super) fn wheel_nav_modifier(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.unique_wheel_nav"),
+        Some(t!("settings.unique_wheel_nav_desc")),
+        choice(
+            "unique-wheel-nav",
+            &wheel_nav_modifier_options(),
+            p.s.wheel_nav_modifier.min(3),
+            |st, v| st.wheel_nav_modifier = v,
+            p.ui,
+        ),
+    )
+}
+
 pub(super) fn folder_original_modifier(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     sub_row(
         t!("settings.unique_folder_original"),
@@ -185,20 +209,6 @@ pub(super) fn video_player(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
         t!("settings.unique_video_player"),
         Some(t!("settings.unique_video_player_desc")),
         command_field((input, focused)),
-    )
-}
-
-/// The dedicated mpv adaptation for Space preview videos.
-pub(super) fn video_mpv_adapt(
-    p: &Page<'_>,
-    _: &mut Context<SettingsPanel>,
-) -> AnyElement {
-    sub_row_with(
-        t!("settings.unique_video_mpv_adapt"),
-        Some(t!("settings.unique_video_mpv_adapt_desc")),
-        switch("unique-video-mpv-adapt", p.s.video_mpv_adapt, |st| {
-            st.video_mpv_adapt = !st.video_mpv_adapt;
-        }),
     )
 }
 
@@ -743,73 +753,22 @@ pub(super) fn font_words(value: &str) -> Cow<'static, str> {
     }
 }
 
-/// "列顺序": the Details columns are reordered by dragging the main window's headers; a folder
-/// that changed its order keeps its own, and this button puts the current folder back on the
-/// app-wide default.
-pub(super) fn column_order(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let workspace = p.panel.workspace.clone();
-    let panel = cx.entity().downgrade();
-    let reset = text_button(
-        "reset-current-column-order",
-        t!("settings.unique_column_order_reset"),
-        move |_: &gpui::ClickEvent, _, cx: &mut App| {
-            let Some(workspace) = workspace.upgrade() else {
-                return;
-            };
-            let changed = workspace.update(cx, |workspace, cx| {
-                workspace.reset_current_folder_column_order(cx)
-            });
-            if changed && let Some(panel) = panel.upgrade() {
-                let _ = panel.update(cx, |_, cx| cx.notify());
-            }
-        },
+/// "列顺序": opens the column order popup, where all details columns can be dragged into the
+/// global default order and the current folder can be put back on it.
+pub(super) fn column_order(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let open = text_button(
+        "open-column-order-dialog",
+        t!("settings.unique_column_order_open"),
+        cx.listener(|panel, _: &gpui::ClickEvent, window, cx| {
+            panel.column_order_open = true;
+            window.focus(&panel.column_order_focus, cx);
+            cx.notify();
+        }),
     );
     card(
         Icon::ViewColumns,
         t!("settings.unique_column_order"),
         Some(t!("settings.unique_column_order_desc")),
-        reset,
-    )
-}
-
-/// Whether the folder under the Settings page has a column order of its own, different from the
-/// app-wide one.
-fn custom_column_order(p: &Page<'_>, cx: &App) -> bool {
-    if !p.s.remember_folder_views {
-        return false;
-    }
-    let Some(workspace) = p.panel.workspace.upgrade() else {
-        return false;
-    };
-    let Some(path) = workspace.read(cx).current_folder_path(cx) else {
-        return false;
-    };
-    let Some(store) = crate::folder_views::FolderViewStore::get(cx) else {
-        return false;
-    };
-    let global = crate::prefs::parse_order(&p.s.column_order);
-    store
-        .columns_for(&path)
-        .is_some_and(|columns| columns.order() != global)
-}
-
-/// The folder under the Settings page: using its own column order or following the app-wide one.
-pub(super) fn column_order_status(
-    p: &Page<'_>,
-    cx: &mut Context<SettingsPanel>,
-) -> AnyElement {
-    let custom = custom_column_order(p, cx);
-    let words = if custom {
-        t!("settings.unique_column_order_custom")
-    } else {
-        t!("settings.unique_column_order_global")
-    };
-    sub_row(
-        t!("settings.unique_column_order_current"),
-        div()
-            .text_size(theme::fs_12())
-            .text_color(theme::text_muted())
-            .child(readable(words.into_owned()))
-            .into_any_element(),
+        open,
     )
 }

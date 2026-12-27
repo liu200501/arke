@@ -145,8 +145,13 @@ fn player_keys_send_commands(cx: &mut TestAppContext) {
     wait_for_command(cx, &view, &shell, (1, &Command::Pause, 2));
     assert_eq!(shown(&view, cx), Some(VideoShown::Paused));
 
-    // Space closes Quick Look, and with it the video.
+    // The pointer is over the video: Space resumes instead of closing Quick Look.
     cx.simulate_keystrokes("space");
+    wait_for_command(cx, &view, &shell, (1, &Command::Play, 2));
+    assert_eq!(shown(&view, cx), Some(VideoShown::Playing));
+    assert!(view.update(cx, |v, _| v.quick_look.open));
+    // Esc closes Quick Look, and with it the video.
+    cx.simulate_keystrokes("escape");
     assert!(!view.update(cx, |v, _| v.quick_look.open));
     cx.run_until_parked();
     assert_eq!(shown(&view, cx), None);
@@ -456,11 +461,20 @@ fn double_click_and_the_button_toggle_fullscreen(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("f");
     cx.run_until_parked();
     assert!(fullscreen(cx));
-    // Space closes Quick Look (Esc would leave fullscreen first).
+    // The pointer is over the video: Space pauses/resumes instead of closing Quick Look.
     cx.simulate_keystrokes("space");
     cx.run_until_parked();
+    assert!(view.update(cx, |v, _| v.quick_look.open));
+    assert!(fullscreen(cx));
+    // Esc leaves fullscreen first, then closes Quick Look.
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(!fullscreen(cx));
+    assert!(view.update(cx, |v, _| v.quick_look.open));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
     assert!(!view.update(cx, |v, _| v.quick_look.open));
-    assert!(!fullscreen(cx), "closing Quick Look leaves fullscreen");
+    wait_for_command(cx, &view, &shell, (2, &Command::Close, 1));
 }
 
 /// The controls hide after a while of quiet while the video plays, come back when the pointer

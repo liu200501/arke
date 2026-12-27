@@ -208,43 +208,17 @@ fn plays(path: &Path, entry: &Entry) -> bool {
         && entry.size > 0
 }
 
-/// Whether a program is mpv, judged by its file name.
-fn is_mpv(program: &str) -> bool {
-    let name = program.rsplit(['\\', '/']).next().unwrap_or(program);
-    name.eq_ignore_ascii_case("mpv.exe") || name.eq_ignore_ascii_case("mpv")
-}
-
-/// Resolves a video player setting to a program that exists on disk. An mpv program gets its
-/// dedicated arguments when `mpv_adapt` is on (unless the setting already chooses them); a pipe
-/// form, an empty setting or a missing/unreadable program yields `None`, so the caller falls
-/// back to the built-in player.
-pub(in crate::explorer) fn resolve_video_player(
-    line: &str,
-    mpv_adapt: bool,
-) -> Option<crate::external::Preview> {
+/// Resolves a video player setting to a program that exists on disk. The command line is used as
+/// the user wrote it: mpv gets no extra arguments from Arke, so it reads its own `mpv.conf`,
+/// scripts and OSC/custom UI. A pipe form, an empty setting or a missing/unreadable program
+/// yields `None`, so the caller falls back to Quick Look.
+pub(in crate::explorer) fn resolve_video_player(line: &str) -> Option<crate::external::Preview> {
     let line = line.trim();
     if line.is_empty() {
         return None;
     }
-    let program = crate::external::command_program(line)?;
-    let adapted = if mpv_adapt && is_mpv(program) {
-        let lower = line.to_ascii_lowercase();
-        let mut extra = Vec::new();
-        if !lower.contains("force-window") {
-            extra.push("--force-window=yes");
-        }
-        if !lower.contains("keep-open") {
-            extra.push("--keep-open=yes");
-        }
-        if extra.is_empty() {
-            line.to_owned()
-        } else {
-            crate::external::with_program_args(line, &extra)
-        }
-    } else {
-        line.to_owned()
-    };
-    let preview = match crate::external::Preview::parse(&adapted)? {
+    crate::external::command_program(line)?;
+    let preview = match crate::external::Preview::parse(line)? {
         Ok(preview) => preview,
         Err(_) => return None,
     };
@@ -262,7 +236,7 @@ pub(in crate::explorer) fn external_pane_player(
         && !entry.is_dir_like()
         && !entry.is_cloud_placeholder()
         && entry.size > 0)
-        .then(|| resolve_video_player(&settings.video_pane_player, settings.video_mpv_adapt))
+        .then(|| resolve_video_player(&settings.video_pane_player))
         .flatten()
 }
 
@@ -325,6 +299,7 @@ impl PreviewPane {
     pub(super) fn stop_video(&mut self) {
         self.previewer.video = None;
         self.previewer.video_hover = false;
+        self.previewer.video_bounds.set(None);
         self.previewer.full.wanted = false;
     }
 
@@ -358,6 +333,7 @@ impl PreviewPane {
             self.previewer.video = None;
             self.previewer.full.wanted = false;
             self.previewer.video_hover = false;
+            self.previewer.video_bounds.set(None);
             if let Some(path) = wanted {
                 self.start_video(path, window, cx);
             }
@@ -802,10 +778,23 @@ impl PreviewPane {
     }
 
     /// Space while the pointer is over a playing video: pauses or resumes it. Returns whether it
-    /// did (otherwise Space is the preview command as usual).
-    pub(in crate::explorer) fn video_hover_pause(&mut self, cx: &mut Context<Self>) -> bool {
+    /// did (otherwise Space is the preview command as usual). The video picture's last painted
+    /// bounds are checked against the window mouse position, so a re-render that changes the
+    /// controls or drops a one-shot hover event cannot make the next Space close Quick Look.
+    pub(in crate::explorer) fn video_hover_pause(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let enabled = SettingsStore::global(cx).read(cx).settings.video_space_pause;
-        enabled && self.previewer.video_hover && self.video_toggle_play(cx)
+        let over = self
+            .previewer
+            .video_bounds
+            .get()
+            .map_or(self.previewer.video_hover, |bounds| {
+                bounds.contains(&window.mouse_position())
+            });
+        enabled && over && self.video_toggle_play(cx)
     }
 
     /// Left and Right: back or forward by `seconds`. Returns whether there was a video to seek.
@@ -990,6 +979,7 @@ impl PreviewPane {
                     crate::motion::leave(bar, "ql-video-controls-leave", 0., 0.)
                 }
             });
+        let bounds = Rc::clone(&self.previewer.video_bounds);
         Some(
             div()
                 .id("ql-video")
@@ -999,6 +989,16 @@ impl PreviewPane {
                 .overflow_hidden()
                 .bg(theme::video_stage())
                 .child(picture)
+                .child(
+                    canvas(
+                        move |b, _, _| bounds.set(Some(b)),
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
                 .on_hover(cx.listener(|this, hovered: &bool, _, _| {
                     this.previewer.video_hover = *hovered;
                 }))
@@ -1031,6 +1031,7 @@ impl PreviewPane {
                     }
                 }))
                 .on_mouse_move(cx.listener(|this, _: &MouseMoveEvent, _, cx| {
+                    this.previewer.video_hover = true;
                     this.video_activity(cx);
                 }))
                 // A click plays or pauses; a double click switches fullscreen (and puts the
