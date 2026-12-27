@@ -20,7 +20,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: test
+          # 固定 shared-key：所有分支、所有 PR 共用同一份 Windows AMD64 测试缓存。
+          shared-key: arke-windows-test
+          add-job-id-key: false
+          cache-all-crates: true
+          cache-workspace-crates: true
+          cache-on-failure: true
           save-if: true
 
       - uses: taiki-e/install-action@v2
