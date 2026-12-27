@@ -20,8 +20,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          # 固定 shared-key：所有分支、所有 PR 共用同一份 Windows AMD64 测试缓存。
-          shared-key: arke-windows-test
+          # 固定 shared-key：所有分支、所有 PR 共用同一份 Windows AMD64 测试缓存，
+          # 并直接复用仓库里已有的 v0-rust-test-* 缓存。
+          shared-key: test
           add-job-id-key: false
           cache-all-crates: true
           cache-workspace-crates: true
