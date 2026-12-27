@@ -522,26 +522,31 @@ fn wheel_turns_pdf_pages_after_scrolling_them(cx: &mut TestAppContext) {
 }
 
 /// The item list of a folder Quick Look is a second file list: a single click selects, highlights
-/// and previews the item without leaving Quick Look; a double click opens it (enters the folder).
+/// and previews the item without leaving Quick Look; F1 toggles it; a double click enters a folder.
 #[gpui::test]
 fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\q", vec![dir("sub"), file("a.txt", 5)]);
     let sub = Path::new(r"C:\q").join("sub");
-    fs.insert_dir(&sub, vec![file("one.txt", 1), file("two.txt", 1)]);
+    let inner = sub.join("inner");
+    fs.insert_dir(
+        &sub,
+        vec![dir("inner"), file("one.txt", 1), file("two.txt", 1)],
+    );
+    fs.insert_dir(&inner, vec![file("deep.txt", 1)]);
     let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
     wait_until(cx, &view, "load", loaded(r"C:\q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down f1");
     wait_until_app(cx, &view, "the folder's items", |v, cx| {
         v.preview.read(cx).shown().is_some_and(
-            |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 2),
+            |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 3),
         )
     });
     cx.run_until_parked();
     let row = cx
-        .debug_bounds("ql-folder-row-1")
-        .expect("the second item is drawn in Quick Look");
+        .debug_bounds("ql-folder-row-2")
+        .expect("the third item is drawn in Quick Look");
     cx.simulate_click(row.center(), Modifiers::none());
     wait_until_app(cx, &view, "the item is selected and previewed", |v, cx| {
         v.preview.read(cx).shown().is_some_and(|p| {
@@ -564,12 +569,12 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
     cx.simulate_keystrokes("f1");
     wait_until_app(cx, &view, "the folder's items again", |v, cx| {
         v.preview.read(cx).shown().is_some_and(
-            |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 2),
+            |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 3),
         )
     });
     let row = cx
-        .debug_bounds("ql-folder-row-1")
-        .expect("the second item is drawn in Quick Look");
+        .debug_bounds("ql-folder-row-0")
+        .expect("the first item is drawn in Quick Look");
     cx.simulate_click(row.center(), Modifiers::none());
     cx.simulate_event(gpui::MouseDownEvent {
         button: MouseButton::Left,
@@ -588,15 +593,12 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
         cx,
         &view,
         "entered",
-        loaded(sub.to_str().expect("a UTF-8 path")),
+        loaded(inner.to_str().expect("a UTF-8 path")),
     );
     assert!(
         !view.update(cx, |v, _| v.quick_look.open),
         "Quick Look closed"
     );
-    wait_until(cx, &view, "the item is selected", |v| {
-        selected_names(v) == ["two.txt"]
-    });
 }
 
 /// Stepping to the next picture in Quick Look keeps the one shown on the stage while the next
