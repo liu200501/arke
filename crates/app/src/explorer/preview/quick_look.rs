@@ -968,6 +968,7 @@ impl PreviewPane {
                 let row_focus = focus.clone();
                 let entry_for_hover = entry.clone();
                 let name = Arc::clone(&entry.name);
+                let name_down = Arc::clone(&name);
                 let name_menu = Arc::clone(&name);
                 let is_dir = entry.is_dir_like();
                 let path = dir.join(&*entry.name);
@@ -1023,8 +1024,13 @@ impl PreviewPane {
                     )
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |_, _, window, cx| {
+                        cx.listener(move |_, e: &MouseDownEvent, window, cx| {
                             window.focus(&row_focus, cx);
+                            if crate::press_guard::is_double_click(e.click_count) {
+                                cx.emit(PreviewEvent::FolderLookOpen {
+                                    name: Arc::clone(&name_down),
+                                });
+                            }
                         }),
                     )
                     .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
@@ -1036,7 +1042,6 @@ impl PreviewPane {
                         cx.emit(PreviewEvent::FolderLookSelect {
                             name: Arc::clone(&name),
                             modifiers: e.modifiers(),
-                            click_count: e.click_count(),
                         });
                     }))
                     .on_mouse_down(

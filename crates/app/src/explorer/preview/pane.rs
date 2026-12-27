@@ -163,7 +163,6 @@ pub(crate) enum PreviewEvent {
     FolderLookSelect {
         name: Arc<str>,
         modifiers: gpui::Modifiers,
-        click_count: usize,
     },
     /// A row of the F1 folder preview's left list was opened (double click or Enter).
     FolderLookOpen {

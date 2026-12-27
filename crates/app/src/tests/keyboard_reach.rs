@@ -485,22 +485,7 @@ const SURFACES: &[Surface] = &[
             cx.run_until_parked();
             settings_category(cx, &t!("settings.page_integration"));
             cx.run_until_parked();
-            // Unique changes is grouped now; scroll until its Column order button is in reach.
-            let mut at = None;
-            for _ in 0..40 {
-                if let Some(bounds) = cx.debug_bounds("open-column-order-dialog") {
-                    at = Some(bounds.center());
-                    break;
-                }
-                cx.simulate_event(gpui::ScrollEvent {
-                    position: gpui::point(gpui::px(800.), gpui::px(500.)),
-                    delta: gpui::ScrollDelta::Lines(gpui::point(0., -6.)),
-                    ..gpui::ScrollEvent::default()
-                });
-                cx.run_until_parked();
-            }
-            let at = at.expect("Unique shows Column order");
-            cx.simulate_click(at, gpui::Modifiers::none());
+            screen::click(cx, &t!("settings.unique_column_order_open"));
         },
         sources: &["dialog:settings-column-order-dialog"],
     },

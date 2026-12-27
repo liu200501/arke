@@ -720,8 +720,7 @@ impl Explorer {
             PreviewEvent::FolderLookSelect {
                 name,
                 modifiers,
-                click_count,
-            } => self.folder_look_select(name, *modifiers, *click_count, window, cx),
+            } => self.folder_look_select(name, *modifiers, cx),
             PreviewEvent::FolderLookOpen { name } => self.folder_look_open(name, window, cx),
             PreviewEvent::FolderLookMenu { name, position } => {
                 self.folder_look_menu(name, *position, window, cx);
@@ -741,14 +740,8 @@ impl Explorer {
         &mut self,
         name: &Arc<str>,
         modifiers: Modifiers,
-        click_count: usize,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if crate::press_guard::is_double_click(click_count) {
-            self.folder_look_open(name, window, cx);
-            return;
-        }
         let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
             return;
         };
