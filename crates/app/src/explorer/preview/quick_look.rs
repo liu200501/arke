@@ -931,6 +931,8 @@ impl PreviewPane {
             .map(|(ix, entry)| {
                 let dir = dir.clone();
                 let entry_for_hover = entry.clone();
+                let dir_click = dir.clone();
+                let name = Arc::clone(&entry.name);
                 let is_dir = entry.is_dir_like();
                 let active = self.preview.as_ref().is_some_and(|p| {
                     p.path == dir.join(&*entry.name)
@@ -964,6 +966,14 @@ impl PreviewPane {
                     .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                         if *hovered {
                             this.hover_folder_entry(&dir, entry_for_hover.clone(), cx);
+                        }
+                    }))
+                    .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                        if e.click_count() == 1 {
+                            cx.emit(PreviewEvent::EnterSelecting {
+                                dir: dir_click.clone(),
+                                name: Arc::clone(&name),
+                            });
                         }
                     }))
                     .into_any_element()

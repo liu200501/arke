@@ -41,8 +41,9 @@ fn box_and_under_orders(cx: &mut VisualTestContext, check: Bounds<Pixels>) -> (u
     let target = check.scale(scale);
     let (x, y) = (target.origin.x.0, target.origin.y.0);
     let (w, h) = (target.size.width.0, target.size.height.0);
-    // Quad bounds are snapped to device pixels.
-    let near = |a: f32, b: f32| (a - b).abs() <= 1.5;
+    // Quad bounds are snapped to device pixels. The stronger selected tile border shifts the
+    // check box by up to two pixels, so allow for that while still matching the same box.
+    let near = |a: f32, b: f32| (a - b).abs() <= 2.5;
     let is_box = |q: &gpui::Quad| {
         near(q.bounds.origin.x.0, x)
             && near(q.bounds.origin.y.0, y)

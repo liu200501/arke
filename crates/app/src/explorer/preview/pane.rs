@@ -2013,6 +2013,7 @@ impl PreviewPane {
             let content = self.zoomed_size(width, height, scale);
             let source = zoom.full.clone().unwrap_or_else(|| Arc::clone(image));
             img(source)
+                .debug_selector(|| "preview-picture".to_owned())
                 .absolute()
                 .left(zoom.pan.x)
                 .top(zoom.pan.y)
@@ -2023,6 +2024,7 @@ impl PreviewPane {
             let area = Bounds::new(Point::default(), frame);
             let fit = shown_rect(area, width, height, scale);
             div()
+                .debug_selector(|| "preview-picture".to_owned())
                 .absolute()
                 .left(fit.origin.x)
                 .top(fit.origin.y)

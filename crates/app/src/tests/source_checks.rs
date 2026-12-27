@@ -2286,7 +2286,9 @@ const TEST_HOOKS: &[(&str, &str)] = &[
     ),
     ("app/explorer/photos.rs photo_moves_for_test", MOTION),
     ("app/explorer/preview.rs divider_drag_for_test", INSIDE),
+    ("app/explorer/preview.rs pdf_page_request_for_test", DRAWN),
     ("app/explorer/preview.rs preview_landed_for_test", OUTSIDE),
+    ("app/explorer/preview/load.rs pdf_target_for_test", DRAWN),
     ("app/explorer/preview/load.rs show_loading_for_test", INSIDE),
     (
         "app/explorer/preview/pdf_pane.rs pane_pdf_pages_for_test",
