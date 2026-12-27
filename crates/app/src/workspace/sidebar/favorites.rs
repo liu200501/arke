@@ -1133,7 +1133,7 @@ impl Workspace {
     /// The starred Favorites list at the top of the sidebar as a place that takes file drags:
     /// files and folders join it.
     pub(super) fn starred_drop_place(ws: gpui::WeakEntity<Self>) -> DropPlace {
-        DropPlace::new(DropTarget::StarredFavorites, Self::tab_target(ws))
+        DropPlace::new(DropTarget::StarredFavorites, Self::tab_target(&ws))
             .key("starred-favorites")
             .on_add(move |added, _, cx| {
                 if let Added::Starred(items) = added {

@@ -2,6 +2,8 @@ name: 测试
 
 on:
   pull_request:
+  # 手动在 main 上运行一次，把共享缓存写入默认分支，供后续所有 PR 分支恢复。
+  workflow_dispatch:
 
 permissions:
   contents: read
