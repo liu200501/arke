@@ -149,8 +149,6 @@ pub(crate) enum PreviewEvent {
     Pressed,
     /// The boundary under the frame was dragged or reset: its share is to be saved.
     SplitMoved,
-    /// Focus the F1 folder preview's left list (the "second window") once it opens.
-    FocusFolderLook(gpui::FocusHandle),
     /// A right click on the previewed text, at `position` (window coordinates): the menu with
     /// Copy and Select all.
     TextMenu { position: Point<Pixels> },
@@ -340,9 +338,6 @@ impl PreviewPane {
                         _ => None,
                     }
                 });
-                if let Some(split) = &self.previewer.folder_split {
-                    cx.emit(PreviewEvent::FocusFolderLook(split.focus.clone()));
-                }
                 self.scroll_left_lists_to_selection();
             }
             if closed {

@@ -215,10 +215,12 @@ pub(super) fn video_trigger(
         move |st, v| st.video_double_click_preview = if open { v } else { !v },
         p.ui,
     );
+    // Keep the recorded key on its own line so the row fits a narrow settings window.
     let control = div()
         .flex()
-        .items_center()
-        .gap(theme::s_8())
+        .flex_col()
+        .items_start()
+        .gap(theme::s_4())
         .child(choice)
         .when(is_shortcut, |d| {
             d.child(video_trigger_key(p, id, default, cx))

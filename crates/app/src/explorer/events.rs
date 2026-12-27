@@ -952,17 +952,8 @@ impl Explorer {
         } else {
             self.history.commit(pending.kind, from, &to);
             // A folder opened takes the place of the page over the pane. (The first folder
-            // listed under a page that opened first, and a refresh, leave it.) A history step
-            // always leaves the page: otherwise `sync_history_pages` would see a stale page and
-            // commit it as a new navigation, clearing the forward stack (back to Home, then
-            // Forward along the same path).
-            if pending.kind != NavKind::Refresh
-                && (previous.is_some()
-                    || matches!(
-                        pending.kind,
-                        NavKind::Back | NavKind::Forward | NavKind::Jump { .. }
-                    ))
-            {
+            // listed under a page that opened first, and a refresh, leave it.)
+            if pending.kind != NavKind::Refresh && previous.is_some() {
                 self.page = None;
             }
         }

@@ -879,11 +879,6 @@ pub(crate) enum ExplorerEvent {
     RefreshPage(NavPage),
     /// Home picked from the path bar's drive menu: the workspace shows the Home page.
     OpenHome,
-    /// Back/forward asked for inside this pane (wheel navigation, the pane's buttons): routed
-    /// through the workspace so its back/forward timeline follows the pane.
-    HistoryNav {
-        back: bool,
-    },
     /// Up from a drive's root (#878): the workspace shows Home in this tab with the keyboard on
     /// this drive's card.
     UpToHome(PathBuf),

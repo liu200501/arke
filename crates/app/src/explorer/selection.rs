@@ -663,8 +663,8 @@ impl Explorer {
             return;
         }
         // Video: the configured preview and open shortcuts are opposite, one of them being a
-        // double click. Space runs whichever of the two is currently the shortcut.
-        if self.video_shortcut_key("space", cx) {
+        // double click. While Quick Look is open, Space belongs to its video controls.
+        if !self.quick_look.open && self.video_shortcut_key("space", cx) {
             return;
         }
         if self
@@ -731,6 +731,7 @@ impl Explorer {
             return;
         }
         if self.quick_look.open {
+            window.focus(&self.list_focus, cx);
             self.toggle_quick_look(cx);
             return;
         }
@@ -1468,6 +1469,7 @@ impl Explorer {
         if let Some(chord) = crate::commands::chord_of(&event.keystroke)
             && !event.is_held
             && chord != "space"
+            && !self.quick_look.open
             && self.video_shortcut_key(&chord, cx)
         {
             cx.stop_propagation();

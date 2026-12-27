@@ -820,6 +820,12 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
     ),
     ("explorer/view.rs", 0, 1, "the list's background"),
     (
+        "explorer/preview/quick_look.rs",
+        0,
+        1,
+        "the F1 folder preview's left list: files dropped into the previewed folder",
+    ),
+    (
         "explorer/view/context_bar.rs",
         0,
         1,

@@ -721,8 +721,8 @@ impl Explorer {
                 name,
                 modifiers,
                 click_count,
-            } => self.folder_look_select(name, *modifiers, *click_count, cx),
-            PreviewEvent::FolderLookOpen { name } => self.folder_look_open(name, cx),
+            } => self.folder_look_select(name, *modifiers, *click_count, window, cx),
+            PreviewEvent::FolderLookOpen { name } => self.folder_look_open(name, window, cx),
             PreviewEvent::FolderLookMenu { name, position } => {
                 self.folder_look_menu(name, *position, window, cx);
             }
@@ -732,7 +732,6 @@ impl Explorer {
             PreviewEvent::FolderLookKey { key, modifiers } => {
                 self.folder_look_key(key, *modifiers, window, cx);
             }
-            PreviewEvent::FocusFolderLook(focus) => window.focus(focus, cx),
         }
     }
 
@@ -743,10 +742,11 @@ impl Explorer {
         name: &Arc<str>,
         modifiers: Modifiers,
         click_count: usize,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if crate::press_guard::is_double_click(click_count) {
-            self.folder_look_open(name, cx);
+            self.folder_look_open(name, window, cx);
             return;
         }
         let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
@@ -788,7 +788,7 @@ impl Explorer {
 
     /// Double click (or Enter) on a row of the F1 folder preview: open the file or enter the
     /// folder, closing the preview first.
-    fn folder_look_open(&mut self, name: &Arc<str>, cx: &mut Context<Self>) {
+    fn folder_look_open(&mut self, name: &Arc<str>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
             return;
         };
@@ -797,6 +797,7 @@ impl Explorer {
         };
         let path = split.dir.join(&**name);
         let is_dir = entry.is_dir_like();
+        window.focus(&self.list_focus, cx);
         self.close_quick_look(cx);
         if is_dir {
             self.navigate(path, arke_core::NavKind::New, cx);
@@ -934,7 +935,10 @@ impl Explorer {
             return;
         }
         match key {
-            "f1" | "escape" => self.close_quick_look(cx),
+            "f1" | "escape" => {
+                window.focus(&self.list_focus, cx);
+                self.close_quick_look(cx);
+            }
             // Space stays play/pause in the folder preview: never close it or run a file op.
             "space" => {
                 self.preview.update(cx, PreviewPane::video_toggle_play);
@@ -948,7 +952,7 @@ impl Explorer {
                     .as_ref()
                     .and_then(|s| s.selected.first().cloned());
                 if let Some(name) = name {
-                    self.folder_look_open(&name, cx);
+                    self.folder_look_open(&name, window, cx);
                 }
             }
             "delete" | "backspace" => self.run_look_command(

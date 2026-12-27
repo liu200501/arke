@@ -801,10 +801,10 @@ impl Explorer {
     /// Where the pane is for the history: the page over it, else its folder (`None` before the
     /// first folder is listed).
     pub(super) fn here(&self) -> Option<Location> {
-        if let Some(page) = self.page {
-            return Some(Location::Page(page));
-        }
-        self.current_path().map(|path| Location::Folder(path.to_path_buf()))
+        self.current_path().map(|path| {
+            self.page
+                .map_or_else(|| Location::Folder(path.to_path_buf()), Location::Page)
+        })
     }
 
     /// The workspace opened `page` over this pane. The folder (or page) it covers goes into the

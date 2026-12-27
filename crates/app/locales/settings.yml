@@ -10401,23 +10401,23 @@ settings.unique_group_fonts:
   sk: Písma
   cs: Písma
 settings.unique_folder_look_click_select:
-  en: F1 folder preview selects on click
-  zh-TW: F1 資料夾預覽以單擊選取
-  zh-CN: F1 文件夹预览单击选中
-  de: F1-Ordner-Vorschau per Klick auswählen
-  es: La vista previa de carpetas F1 selecciona al hacer clic
-  pt-BR: A visualização de pastas F1 seleciona ao clicar
-  ja: F1 フォルダー プレビューでクリックして選択
-  ru: Предпросмотр папки F1 выбирает по щелчку
-  fr: "L'aperçu de dossier F1 sélectionne au clic"
-  ko: F1 폴더 미리 보기에서 클릭으로 선택
-  th: เลือกเมื่อคลิกในตัวอย่างโฟลเดอร์ F1
-  vi: Chọn khi nhấp trong xem trước thư mục F1
-  it: L'anteprima cartelle F1 seleziona al clic
-  pl: Podgląd folderu F1 zaznacza po kliknięciu
-  uk: Попередній перегляд папки F1 вибирає клацанням
-  sk: Náhľad priečinka F1 vyberá kliknutím
-  cs: Náhled složky F1 vybírá kliknutím
+  en: Folder preview selects on click
+  zh-TW: 資料夾預覽以單擊選取
+  zh-CN: 文件夹预览单击选中
+  de: Ordner-Vorschau per Klick auswählen
+  es: La vista previa de carpetas selecciona al hacer clic
+  pt-BR: A visualização de pastas seleciona ao clicar
+  ja: フォルダー プレビューでクリックして選択
+  ru: Предпросмотр папки выбирает по щелчку
+  fr: "L'aperçu de dossier sélectionne au clic"
+  ko: 폴더 미리 보기에서 클릭으로 선택
+  th: เลือกเมื่อคลิกในตัวอย่างโฟลเดอร์
+  vi: Chọn khi nhấp trong xem trước thư mục
+  it: L'anteprima cartelle seleziona al clic
+  pl: Podgląd folderu zaznacza po kliknięciu
+  uk: Попередній перегляд папки вибирає клацанням
+  sk: Náhľad priečinka vyberá kliknutím
+  cs: Náhled složky vybírá kliknutím
 settings.unique_folder_look_click_select_desc:
   en: "On: click a row to select, highlight and preview it. Off: hover over a row to preview it."
   zh-TW: "開：單擊項目即選取、高光並預覽；關：滑鼠懸停在哪就預覽哪個。"

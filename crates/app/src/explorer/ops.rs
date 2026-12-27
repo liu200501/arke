@@ -3633,7 +3633,11 @@ impl Explorer {
                 })
             }
         };
-        let parent = shown.clone();
+        let parent = if row.is_none() {
+            shown.clone()
+        } else {
+            listing.path.clone()
+        };
         // Nested tree rows are named by their path relative to the folder shown.
         let name_arc = arke_core::tree::join(row.map(|r| &**r), &name);
         let follow = OpFollowUp {
