@@ -485,6 +485,14 @@ const SURFACES: &[Surface] = &[
             cx.run_until_parked();
             settings_category(cx, &t!("settings.page_integration"));
             cx.run_until_parked();
+            // Unique changes is at the bottom of the Integration page.
+            for _ in 0..6 {
+                cx.simulate_scroll(
+                    gpui::point(gpui::px(800.), gpui::px(500.)),
+                    gpui::point(gpui::px(0.), gpui::px(-600.)),
+                );
+                cx.run_until_parked();
+            }
             let at = cx
                 .debug_bounds("open-column-order-dialog")
                 .expect("Unique shows Column order")
