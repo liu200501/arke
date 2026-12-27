@@ -17,7 +17,7 @@ use gpui::{
 use rust_i18n::t;
 
 use super::view::buttons::{ghost_button, ghost_button_signal};
-use super::{Explorer, ExplorerEvent, GoBack, GoForward, Refresh};
+use super::{Explorer, ExplorerEvent, Refresh};
 use crate::assets::Icon;
 use crate::key_reorder::KeyMove;
 use crate::layout::marks::{self, Mark};
@@ -135,8 +135,8 @@ impl Explorer {
                             Icon::ArrowLeft,
                             can_back,
                             crate::commands::with_key(t!("nav.back"), "go_back", cx),
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.go_back(&GoBack, window, cx);
+                            cx.listener(|_, _: &ClickEvent, _, cx| {
+                                cx.emit(ExplorerEvent::HistoryNav { back: true });
                             }),
                         ))
                         .into_any_element(),
@@ -148,8 +148,8 @@ impl Explorer {
                             Icon::ArrowRight,
                             can_forward,
                             crate::commands::with_key(t!("nav.forward"), "go_forward", cx),
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.go_forward(&GoForward, window, cx);
+                            cx.listener(|_, _: &ClickEvent, _, cx| {
+                                cx.emit(ExplorerEvent::HistoryNav { back: false });
                             }),
                         ))
                         .into_any_element(),

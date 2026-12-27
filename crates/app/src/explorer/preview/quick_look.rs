@@ -13,9 +13,9 @@ use arke_core::filetype::{FileKind, file_kind, known_kind};
 use arke_core::format::{format_size, type_label};
 use arke_core::text::TextEncoding;
 use gpui::{
-    AnyElement, Bounds, ClickEvent, Context, DispatchPhase, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Window, anchored,
-    canvas, deferred, div, img, point, prelude::*, px,
+    AnyElement, Bounds, ClickEvent, Context, DispatchPhase, KeyDownEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Window,
+    anchored, canvas, deferred, div, img, point, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -669,8 +669,10 @@ impl PreviewPane {
                         } else {
                             Arrows::Step
                         };
-                        // Only a picture has a fullscreen.
-                        let hints = look_hints(arrows, pages, video && !audio);
+                        // Only a picture has a fullscreen. In the F1 folder preview Space pauses
+                        // or resumes a video instead of closing Quick Look.
+                        let folder_look = self.previewer.folder_split.is_some();
+                        let hints = look_hints(arrows, pages, video && !audio, folder_look);
                         d.children(hints.into_iter().map(|(keys, label)| hint(keys, label)))
                     }),
             )
@@ -944,22 +946,41 @@ impl PreviewPane {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let ratio = crate::settings::folder_preview_share(&self.props.folder_preview_ratio);
+        let click_select = crate::settings::SettingsStore::try_global(cx)
+            .map(|store| store.read(cx).settings.folder_look_click_select)
+            .unwrap_or(true);
+        let ratio = crate::settings::folder_preview_share(
+            &crate::settings::SettingsStore::try_global(cx)
+                .map(|store| store.read(cx).settings.folder_preview_ratio.clone())
+                .unwrap_or_else(|| "55".to_owned()),
+        );
         let left_frac = f32::from(100 - ratio) / 100.;
         let dir = split.dir.clone();
+        let focus = split.focus.clone();
+        let drop_tab = self.previewer.drop_tab.clone();
+        let rename = self.previewer.folder_look_rename.as_ref();
         let rows: Vec<AnyElement> = split
             .entries
             .iter()
             .enumerate()
             .map(|(ix, entry)| {
                 let dir = dir.clone();
+                let row_focus = focus.clone();
                 let entry_for_hover = entry.clone();
-                let dir_click = dir.clone();
                 let name = Arc::clone(&entry.name);
+                let name_menu = Arc::clone(&name);
                 let is_dir = entry.is_dir_like();
-                let active = self.preview.as_ref().is_some_and(|p| {
-                    p.path == dir.join(&*entry.name)
+                let path = dir.join(&*entry.name);
+                let selected = split.selected.contains(&entry.name);
+                let active = selected
+                    || self
+                        .preview
+                        .as_ref()
+                        .is_some_and(|p| p.path == path);
+                let renaming = rename.and_then(|(n, input)| {
+                    (&**n == &*entry.name).then(|| input.clone())
                 });
+                let has_rename = renaming.is_some();
                 div()
                     .id(("ql-folder-row", ix))
                     .debug_selector(move || format!("ql-folder-row-{ix}"))
@@ -971,9 +992,20 @@ impl PreviewPane {
                     .gap(theme::s_8())
                     .rounded(theme::r_8())
                     .cursor_pointer()
-                    .when(is_dir, |d| d.text_color(theme::text_subtle()))
-                    .when(active, |d| d.bg(theme::wash()))
-                    .hover(|s| s.bg(theme::wash()))
+                    .when(active, |d| {
+                        d.border_2()
+                            .border_color(theme::row_selected_border())
+                            .bg(theme::row_selected_bg())
+                            .text_color(theme::row_selected_text())
+                            .shadow(theme::row_selected_glow())
+                    })
+                    .when(!active, |d| {
+                        d.when(is_dir, |d| d.text_color(theme::text_subtle()))
+                            .hover(|s| {
+                                s.bg(theme::row_hover_bg())
+                                    .text_color(theme::row_hover_text())
+                            })
+                    })
                     .child(
                         div()
                             .flex_none()
@@ -983,22 +1015,40 @@ impl PreviewPane {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .truncate()
-                            .child(SharedString::from(entry.name.to_string())),
+                            .when_some(renaming, |d, input| d.child(input))
+                            .when(!has_rename, |d| {
+                                d.truncate()
+                                    .child(SharedString::from(entry.name.to_string()))
+                            }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |_, _, window, cx| {
+                            window.focus(&row_focus, cx);
+                        }),
                     )
                     .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                        if *hovered {
+                        if *hovered && !click_select {
                             this.hover_folder_entry(&dir, entry_for_hover.clone(), cx);
                         }
                     }))
                     .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
-                        if e.click_count() == 1 {
-                            cx.emit(PreviewEvent::EnterSelecting {
-                                dir: dir_click.clone(),
-                                name: Arc::clone(&name),
-                            });
-                        }
+                        cx.emit(PreviewEvent::FolderLookSelect {
+                            name: Arc::clone(&name),
+                            modifiers: e.modifiers(),
+                            click_count: e.click_count(),
+                        });
                     }))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |_, e: &MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            cx.emit(PreviewEvent::FolderLookMenu {
+                                name: Arc::clone(&name_menu),
+                                position: e.position,
+                            });
+                        }),
+                    )
                     .into_any_element()
             })
             .collect();
@@ -1029,9 +1079,54 @@ impl PreviewPane {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
+                    .track_scroll(&split.scroll)
+                    .track_focus(&split.focus)
                     .border_r_1()
                     .border_color(theme::line())
-                    .children(rows),
+                    .children(rows)
+                    .when_some(
+                        drop_tab
+                            .filter(|_| !arke_core::archive_path::in_archive(&split.dir)),
+                        |d, tab| {
+                            use super::super::{DropPlace, TakesDrops as _, drop_policy::Role};
+                            d.drop_target(
+                                DropPlace::folder(
+                                    split.dir.clone(),
+                                    Role::ListBackground,
+                                    tab.clone(),
+                                )
+                                .not_for_favorites(),
+                            )
+                        },
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |_, _, window, cx| {
+                            window.focus(&focus, cx);
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(|_, e: &MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            cx.emit(PreviewEvent::FolderLookBackgroundMenu {
+                                position: e.position,
+                            });
+                        }),
+                    )
+                    .on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| {
+                        // While an inline rename box is open, let it keep its own keys.
+                        if this.previewer.folder_look_rename.is_some() {
+                            return;
+                        }
+                        if let Some(key) = crate::commands::chord_of(&e.keystroke) {
+                            cx.emit(PreviewEvent::FolderLookKey {
+                                key,
+                                modifiers: e.keystroke.modifiers,
+                            });
+                            cx.stop_propagation();
+                        }
+                    })),
             )
             .child(
                 div()
@@ -1183,6 +1278,7 @@ impl PreviewPane {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
+                    .track_scroll(&split.scroll)
                     .border_r_1()
                     .border_color(theme::line())
                     .children(rows),
@@ -1866,6 +1962,7 @@ fn look_hints(
     arrows: Arrows,
     pages: bool,
     fullscreen: bool,
+    folder_look: bool,
 ) -> Vec<(&'static [&'static str], String)> {
     let step: &[&str] = if arrows == Arrows::Step {
         &["←", "→", "↑", "↓"]
@@ -1881,9 +1978,16 @@ fn look_hints(
         };
         hints.push((keys, t!("preview.ql_key_pages")));
     }
-    // A video plays and pauses with K (Space still closes Quick Look).
+    // A video plays and pauses with K; in the F1 folder preview Space does too and never closes.
     if arrows == Arrows::Seek {
-        hints.push((&["K"], t!("preview.ql_key_play")));
+        hints.push((
+            if folder_look {
+                &["K", "Space"][..]
+            } else {
+                &["K"][..]
+            },
+            t!("preview.ql_key_play"),
+        ));
         hints.push((&["←", "→"], t!("preview.ql_key_seek")));
     }
     if fullscreen {

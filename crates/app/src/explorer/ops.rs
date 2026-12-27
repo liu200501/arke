@@ -3600,12 +3600,19 @@ impl Explorer {
         };
         let Some(listing) = listing else { return };
         // Only checks listed items (the UI thread doesn't touch the file system). If it collides
-        // with a hidden item, Windows renames it automatically.
-        let existing: HashSet<String> = listing
-            .entries
-            .iter()
-            .map(|e| e.name.to_lowercase())
-            .collect();
+        // with a hidden item, Windows renames it automatically. A background menu of the F1
+        // folder preview checks that folder's entries, not the main list's.
+        let existing: HashSet<String> = if row.is_none()
+            && let Some(entries) = &self.look_entries
+        {
+            entries.iter().map(|e| e.name.to_lowercase()).collect()
+        } else {
+            listing
+                .entries
+                .iter()
+                .map(|e| e.name.to_lowercase())
+                .collect()
+        };
         let name = match kind {
             NewItem::Folder => {
                 arke_core::path::unique_name(&t!("ops.new_folder_name"), |n| existing.contains(n))
@@ -3616,7 +3623,7 @@ impl Explorer {
                 })
             }
         };
-        let parent = listing.path.clone();
+        let parent = shown.clone();
         // Nested tree rows are named by their path relative to the folder shown.
         let name_arc = arke_core::tree::join(row.map(|r| &**r), &name);
         let follow = OpFollowUp {

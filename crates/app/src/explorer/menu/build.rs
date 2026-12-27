@@ -154,6 +154,12 @@ impl Explorer {
         if let Some(target) = &self.context_menu_target {
             return vec![target.clone()];
         }
+        if let Some(targets) = &self.look_targets {
+            return targets.clone();
+        }
+        if self.look_menu.is_some() {
+            return Vec::new();
+        }
         if self.search.mode {
             return self.selected_hit_items();
         }
@@ -321,7 +327,9 @@ impl Explorer {
             match targets.first() {
                 Some((path, _)) => settings.is_pinned(path, &self.places),
                 None => self
-                    .current_path()
+                    .look_dir
+                    .as_deref()
+                    .or_else(|| self.current_path())
                     .is_some_and(|p| settings.is_pinned(p, &self.places)),
             }
         };
@@ -365,7 +373,10 @@ impl Explorer {
         let entries = as_set(entries, extended, None, cx);
         let place = targets
             .first()
-            .map_or_else(|| self.display_path(), |(p, _)| Some(p.as_path()));
+            .map_or_else(
+                || self.look_dir.as_deref().or_else(|| self.display_path()),
+                |(p, _)| Some(p.as_path()),
+            );
         let off_disk = place.is_some_and(arke_core::site::off_disk);
         let mut entries = if place.is_some_and(arke_core::archive_path::in_archive) {
             let fixed = place.is_some_and(|place| self.fixed_archive(place).is_some());

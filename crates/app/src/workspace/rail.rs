@@ -609,15 +609,15 @@ impl Sidebar {
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {
-        use crate::explorer::{GoForward, Refresh, ghost_button, ghost_button_signal};
+        use crate::explorer::{ExplorerEvent, Refresh, ghost_button, ghost_button_signal};
         let view = self.props.view.clone()?;
         let (can_back, can_forward, can_refresh) = view.read(cx).nav_state();
         // With animations off, a refresh that just landed tints the button instead (#612).
         let refreshed = view.read(cx).refresh_tinted();
-        let nav = move |run: fn(&mut Explorer, &mut Window, &mut Context<Explorer>)| {
+        let nav = move |back: bool| {
             let view = view.clone();
-            move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                view.update(cx, |e, cx| run(e, window, cx));
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                view.update(cx, |_, cx| cx.emit(ExplorerEvent::HistoryNav { back }));
             }
         };
         let props = &self.props;
@@ -638,7 +638,7 @@ impl Sidebar {
                         Icon::ArrowRight,
                         can_forward,
                         forward_tip.clone(),
-                        nav(|e, w, cx| e.go_forward(&GoForward, w, cx)),
+                        nav(false),
                     ))
                     .into_any_element(),
                 Item::Refresh => mark(Item::Refresh)
@@ -649,7 +649,12 @@ impl Sidebar {
                         refreshed,
                         can_refresh,
                         crate::commands::with_key(t!("nav.refresh"), "refresh", cx),
-                        nav(|e, w, cx| e.refresh(&Refresh, w, cx)),
+                        {
+                            let view = view.clone();
+                            move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                                view.update(cx, |e, cx| e.refresh(&Refresh, window, cx));
+                            }
+                        },
                     ))
                     .into_any_element(),
                 _ => mark(Item::EditLayout)
@@ -1381,7 +1386,7 @@ impl Sidebar {
 
     /// Back and forward for the active tab, dimmed when there is nowhere to go.
     fn rail_nav(&self, cx: &App) -> Option<gpui::Div> {
-        use crate::explorer::{GoBack, GoForward};
+        use crate::explorer::ExplorerEvent;
         // Each where it was put in the sidebar's top row (#707), not where it is in the panes'
         // bars, and not when it was hidden (#948).
         let (back_here, forward_here) = SettingsStore::try_global(cx).map_or((true, true), |s| {
@@ -1435,8 +1440,10 @@ impl Sidebar {
                 .when(back_here, |d| {
                     d.child(
                         button("rail-back", Icon::ArrowLeft, back_tip, can_back)
-                            .on_click(move |_, window, cx| {
-                                view.update(cx, |e, cx| e.go_back(&GoBack, window, cx));
+                            .on_click(move |_, _, cx| {
+                                view.update(cx, |_, cx| {
+                                    cx.emit(ExplorerEvent::HistoryNav { back: true })
+                                });
                             })
                             .on_mouse_down(MouseButton::Right, self.history_menu(true)),
                     )
@@ -1444,9 +1451,10 @@ impl Sidebar {
                 .when(forward_here, |d| {
                     d.child(
                         button("rail-forward", Icon::ArrowRight, forward_tip, can_forward)
-                            .on_click(move |_, window, cx| {
-                                forward_view
-                                    .update(cx, |e, cx| e.go_forward(&GoForward, window, cx));
+                            .on_click(move |_, _, cx| {
+                                forward_view.update(cx, |_, cx| {
+                                    cx.emit(ExplorerEvent::HistoryNav { back: false })
+                                });
                             })
                             .on_mouse_down(MouseButton::Right, self.history_menu(false)),
                     )

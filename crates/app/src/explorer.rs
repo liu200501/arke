@@ -252,6 +252,11 @@ actions!(
         SpacePreview,
         /// F1: Quick Look for the folder under the cursor (a command, so its key can be changed).
         FolderPreview,
+        /// Video preview shortcut recorded in Settings › Integration › Custom changes (no default
+        /// key binding here: the key is read from settings so it works live without conflicts).
+        VideoPreview,
+        /// Video open shortcut recorded in Settings, the counterpart of [`Self::VideoPreview`].
+        VideoOpen,
         Escape,
         OpenSelected,
         OpenInNewTab,
@@ -874,6 +879,11 @@ pub(crate) enum ExplorerEvent {
     RefreshPage(NavPage),
     /// Home picked from the path bar's drive menu: the workspace shows the Home page.
     OpenHome,
+    /// Back/forward asked for inside this pane (wheel navigation, the pane's buttons): routed
+    /// through the workspace so its back/forward timeline follows the pane.
+    HistoryNav {
+        back: bool,
+    },
     /// Up from a drive's root (#878): the workspace shows Home in this tab with the keyboard on
     /// this drive's card.
     UpToHome(PathBuf),
@@ -1312,6 +1322,20 @@ pub(crate) struct Explorer {
     pub(crate) view_cue: crate::motion::Cue,
     /// Space-bar Quick Look, open or fading out (`preview.rs` keeps it).
     pub(crate) quick_look: preview::QuickLook,
+    /// The folder shown in the F1 folder preview's left list, while it is open. Background
+    /// operations from that list's menu act on this folder rather than the pane's own.
+    pub(crate) look_dir: Option<PathBuf>,
+    /// Set while a background menu of the F1 folder preview is open or running, so `current_path`
+    /// resolves to `look_dir` for those commands.
+    pub(crate) look_menu: Option<PathBuf>,
+    /// The selected items of the F1 folder preview's left list, so its keyboard commands run the
+    /// same file operations as the main list.
+    pub(crate) look_targets: Option<Vec<(PathBuf, bool)>>,
+    /// The entries of the folder shown in the F1 folder preview, for "New folder/file" name
+    /// collisions when its background menu is used.
+    pub(crate) look_entries: Option<Arc<Vec<arke_core::Entry>>>,
+    /// Subscriptions of an inline rename box open in the F1 folder preview's left list.
+    pub(crate) look_rename_subs: Vec<gpui::Subscription>,
     /// The external preview program's preview, as Arke believes it to be (`preview.rs` keeps it).
     pub(crate) external_look: preview::ExternalLook,
     /// Tests: how many times the pane rendered (a playing video's frames must not add to it).
@@ -1780,6 +1804,11 @@ impl Explorer {
             preview_cue: crate::motion::Cue::default(),
             view_cue: crate::motion::Cue::default(),
             quick_look: preview::QuickLook::default(),
+            look_dir: None,
+            look_menu: None,
+            look_targets: None,
+            look_entries: None,
+            look_rename_subs: Vec::new(),
             external_look: preview::ExternalLook::default(),
             #[cfg(test)]
             renders: 0,

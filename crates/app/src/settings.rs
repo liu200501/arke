@@ -1157,6 +1157,12 @@ pub(crate) struct Settings {
     pub(crate) folder_preview_original_modifier: u8,
     /// F1 folder preview: the share of the card the hover preview on the right takes (percent).
     pub(crate) folder_preview_ratio: String,
+    /// F1 folder preview: a click selects and highlights a row before previewing it (on), instead
+    /// of previewing whatever the pointer rests on (off).
+    pub(crate) folder_look_click_select: bool,
+    /// Videos: which action uses a double click. Off (default): Space (the `video_preview` key)
+    /// previews and double-click opens. On: double-click previews and the `video_open` key opens.
+    pub(crate) video_double_click_preview: bool,
     /// Archive Quick Look: split with a hover preview on the right, and its share of the card.
     pub(crate) archive_hover_preview: bool,
     pub(crate) archive_preview_ratio: String,
@@ -1470,8 +1476,8 @@ pub(crate) struct Settings {
     /// Unknown keys are ignored and missing columns keep their default place, so files from
     /// other versions still load.
     pub(crate) column_order: Vec<String>,
-    /// Modifier for Everything-style wheel navigation over the file list: wheel up goes Back,
-    /// wheel down goes Forward. 0 = Alt (default), 1 = Ctrl, 2 = Shift, 3 = Win/Meta.
+    /// Modifier for wheel navigation over the file list: wheel up goes Forward, wheel down goes
+    /// Back. 0 = Alt (default), 1 = Ctrl, 2 = Shift, 3 = Win/Meta.
     pub(crate) wheel_nav_modifier: u8,
     /// Sizes in base 1000 instead of 1024 (the Windows default).
     pub(crate) decimal_sizes: bool,
@@ -1621,6 +1627,8 @@ impl Default for Settings {
             folder_preview_single_click: false,
             folder_preview_original_modifier: 0,
             folder_preview_ratio: "55".to_owned(),
+            folder_look_click_select: true,
+            video_double_click_preview: false,
             archive_hover_preview: true,
             archive_preview_ratio: "55".to_owned(),
             font_list: String::new(),

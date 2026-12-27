@@ -649,6 +649,24 @@ impl Explorer {
             return;
         }
         // Space over a playing video pauses it instead of opening Quick Look.
+        // In the F1 folder preview Space always stays play/pause (when a video plays there),
+        // never closing the preview or running a file command.
+        if self.quick_look.open
+            && self
+                .preview
+                .read(cx)
+                .previewer
+                .folder_split
+                .is_some()
+        {
+            self.preview.update(cx, super::preview::PreviewPane::video_toggle_play);
+            return;
+        }
+        // Video: the configured preview and open shortcuts are opposite, one of them being a
+        // double click. Space runs whichever of the two is currently the shortcut.
+        if self.video_shortcut_key("space", cx) {
+            return;
+        }
         if self
             .preview
             .update(cx, |preview, cx| preview.video_hover_pause(window, cx))
@@ -658,7 +676,40 @@ impl Explorer {
         self.space_preview(cx);
     }
 
-    /// F1: Quick Look for the folder under the cursor (the other items keep Space).
+    /// Runs the configured video preview or open shortcut on `chord` when the cursor item is a
+    /// video. Returns whether the key was used.
+    fn video_shortcut_key(&mut self, chord: &str, cx: &mut Context<Self>) -> bool {
+        let Some((_, entry)) = self.item_target(true) else {
+            return false;
+        };
+        if arke_core::filetype::file_kind(&entry) != arke_core::filetype::FileKind::Video {
+            return false;
+        }
+        let click_previews = Self::video_click_previews(cx);
+        let preview_key = Self::video_preview_key(cx);
+        let open_key = Self::video_open_key(cx);
+        if click_previews {
+            if Self::video_key_matches(chord, &open_key) {
+                self.open_index(self.current_cursor().unwrap_or(0), cx);
+                return true;
+            }
+            // Preview is double-click: Space must never fall through to the built-in Quick Look,
+            // even when the preview shortcut was recorded as another key.
+            return chord == "space" || Self::video_key_matches(chord, &preview_key);
+        }
+        if Self::video_key_matches(chord, &preview_key) {
+            self.preview_video(cx);
+            return true;
+        }
+        if Self::video_key_matches(chord, &open_key) {
+            self.open_index(self.current_cursor().unwrap_or(0), cx);
+            return true;
+        }
+        // A video never falls back to the generic Space Quick Look when the keys are configured.
+        chord == "space"
+    }
+
+    /// F1: toggles the folder preview (press again to close it; Space no longer closes it).
     pub(super) fn folder_preview_action(
         &mut self,
         _: &FolderPreview,
@@ -679,12 +730,15 @@ impl Explorer {
         if window.key_event_is_held() || self.stick_selected(cx) {
             return;
         }
+        if self.quick_look.open {
+            self.toggle_quick_look(cx);
+            return;
+        }
         let Some((_, entry)) = self.item_target(true) else {
             return;
         };
         if entry.is_dir_like()
             && arke_core::filetype::file_kind(&entry) == arke_core::filetype::FileKind::Folder
-            && !self.quick_look.open
         {
             self.toggle_quick_look(cx);
         }
@@ -1083,7 +1137,11 @@ impl Explorer {
             && !m.shift
             && (!crate::prefs::single_click() || video)
         {
-            if m.alt {
+            if video && Self::video_click_previews(cx) && !m.alt && !on_location {
+                // Swapped mode: double-click starts the video preview (mpv), the recorded open
+                // shortcut opens it.
+                self.preview_video(cx);
+            } else if m.alt {
                 // Alt+double-click: Properties of the selection it is in, as in File Explorer
                 // (#337). Not again if its first click already opened them (#493).
                 if !alt_props_opened {
@@ -1406,6 +1464,15 @@ impl Explorer {
         }
         // A key between the clicks and the rename: no rename (#89).
         self.press.rename_wait = None;
+        // A user-recorded video shortcut may have modifiers, so check it before the key filters.
+        if let Some(chord) = crate::commands::chord_of(&event.keystroke)
+            && !event.is_held
+            && chord != "space"
+            && self.video_shortcut_key(&chord, cx)
+        {
+            cx.stop_propagation();
+            return;
+        }
         // A dialog over the list owns the keyboard (#565).
         if self.confirm_dialog.is_open() {
             return;

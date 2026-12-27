@@ -550,6 +550,10 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["f1"],
         crate::explorer::FolderPreview
     ),
+    // Recorded in Settings › Integration › Custom changes; the key is read from settings by the
+    // list so Space can stay the default preview key without a binding conflict.
+    command!("video_preview", LIST, [], crate::explorer::VideoPreview),
+    command!("video_open", LIST, [], crate::explorer::VideoOpen),
     command!(
         "open_in_new_tab",
         LIST,

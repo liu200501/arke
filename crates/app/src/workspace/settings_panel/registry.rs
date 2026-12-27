@@ -148,7 +148,13 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
-    Unique,
+    UniqueNav,
+    UniquePreview,
+    UniqueVideo,
+    UniqueArchive,
+    UniqueAppearance,
+    UniqueFavorites,
+    UniqueFonts,
     AboutHead,
     AboutRows,
     AboutAdvanced,
@@ -329,9 +335,39 @@ pub(super) static GROUPS: &[GroupDef] = &[
         Some("settings.group_programs"),
     ),
     GroupDef::boxed(
-        GroupId::Unique,
+        GroupId::UniqueNav,
         PageId::Integration,
-        Some("settings.group_unique"),
+        Some("settings.unique_group_nav"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniquePreview,
+        PageId::Integration,
+        Some("settings.unique_group_preview"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueVideo,
+        PageId::Integration,
+        Some("settings.unique_group_video"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueArchive,
+        PageId::Integration,
+        Some("settings.unique_group_archive"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueAppearance,
+        PageId::Integration,
+        Some("settings.unique_group_appearance"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueFavorites,
+        PageId::Integration,
+        Some("settings.unique_group_favorites"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueFonts,
+        PageId::Integration,
+        Some("settings.unique_group_fonts"),
     ),
     GroupDef::bare(GroupId::AboutHead, PageId::About),
     GroupDef::boxed(GroupId::AboutRows, PageId::About, None),
@@ -1534,50 +1570,9 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
-    // Integration › 独有改动: the controls this fork adds.
+    // Integration › 独有改动: the controls this fork adds, grouped by function.
     Row::new(
-        (P::Integration, G::Unique, 5),
-        "unique-starred-favorites",
-        "settings.unique_starred",
-        unique::starred_favorites,
-    )
-    .words(&["quick access", "favorites", "starred", "sidebar", "drag"])
-    .holds(on_off!(starred_favorites_on)),
-    Row::new(
-        (P::Integration, G::Unique, 6),
-        "unique-starred-count",
-        "settings.unique_starred_count",
-        unique::starred_count,
-    )
-    .sub()
-    .words(&["favorites", "starred", "count"])
-    .holds(Holds::Nothing),
-    Row::new(
-        (P::Integration, G::Unique, 10),
-        "unique-stripe",
-        "settings.unique_stripe",
-        unique::stripe_strength,
-    )
-    .words(&["zebra", "stripes", "contrast", "strength"])
-    .holds(plain!(alternating_rows_strength, unique::stripe_words)),
-    Row::new(
-        (P::Integration, G::Unique, 12),
-        "unique-open-folder-key",
-        "settings.unique_open_folder_key",
-        unique::shortcut_open_folder,
-    )
-    .words(&["shortcut", "key", "space", "open", "folder"])
-    .holds(Holds::UserData),
-    Row::new(
-        (P::Integration, G::Unique, 14),
-        "unique-folder-preview-key",
-        "settings.unique_folder_preview_key",
-        unique::shortcut_folder_preview,
-    )
-    .words(&["shortcut", "key", "f1", "folder", "preview"])
-    .holds(Holds::UserData),
-    Row::new(
-        (P::Integration, G::Unique, 16),
+        (P::Integration, G::UniqueNav, 10),
         "unique-wheel-nav",
         "settings.unique_wheel_nav",
         unique::wheel_nav_modifier,
@@ -1589,7 +1584,23 @@ pub(super) static ROWS: &[Row] = &[
         &s.wheel_nav_modifier.min(3)
     ))),
     Row::new(
-        (P::Integration, G::Unique, 20),
+        (P::Integration, G::UniquePreview, 10),
+        "unique-open-folder-key",
+        "settings.unique_open_folder_key",
+        unique::shortcut_open_folder,
+    )
+    .words(&["shortcut", "key", "space", "open", "folder"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Integration, G::UniquePreview, 12),
+        "unique-folder-preview-key",
+        "settings.unique_folder_preview_key",
+        unique::shortcut_folder_preview,
+    )
+    .words(&["shortcut", "key", "f1", "folder", "preview"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Integration, G::UniquePreview, 20),
         "unique-hover-preview",
         "settings.unique_hover_preview",
         unique::hover_preview,
@@ -1597,7 +1608,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["hover", "preview", "pane"])
     .holds(on_off!(hover_preview)),
     Row::new(
-        (P::Integration, G::Unique, 30),
+        (P::Integration, G::UniquePreview, 30),
         "unique-folder-preview",
         "settings.unique_folder_preview",
         unique::folder_preview,
@@ -1605,7 +1616,16 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["folder", "preview", "double click", "ctrl"])
     .holds(on_off!(folder_preview_enabled)),
     Row::new(
-        (P::Integration, G::Unique, 40),
+        (P::Integration, G::UniquePreview, 35),
+        "unique-folder-look-click-select",
+        "settings.unique_folder_look_click_select",
+        unique::folder_look_click_select,
+    )
+    .sub()
+    .words(&["f1", "folder", "preview", "click", "hover", "select"])
+    .holds(on_off!(folder_look_click_select)),
+    Row::new(
+        (P::Integration, G::UniquePreview, 40),
         "unique-folder-open-mode",
         "settings.unique_folder_open_mode",
         unique::folder_open_mode,
@@ -1616,7 +1636,7 @@ pub(super) static ROWS: &[Row] = &[
         &s.folder_preview_single_click
     ))),
     Row::new(
-        (P::Integration, G::Unique, 50),
+        (P::Integration, G::UniquePreview, 50),
         "unique-folder-original",
         "settings.unique_folder_original",
         unique::folder_original_modifier,
@@ -1627,7 +1647,7 @@ pub(super) static ROWS: &[Row] = &[
         &s.folder_preview_original_modifier.min(2)
     ))),
     Row::new(
-        (P::Integration, G::Unique, 51),
+        (P::Integration, G::UniquePreview, 51),
         "unique-folder-ratio",
         "settings.unique_folder_ratio",
         unique::folder_ratio,
@@ -1638,15 +1658,7 @@ pub(super) static ROWS: &[Row] = &[
         s
     ))),
     Row::new(
-        (P::Integration, G::Unique, 55),
-        "unique-column-order",
-        "settings.unique_column_order",
-        unique::column_order,
-    )
-    .words(&["columns", "order", "header", "drag", "reset"])
-    .holds(Holds::Nothing),
-    Row::new(
-        (P::Integration, G::Unique, 60),
+        (P::Integration, G::UniqueVideo, 10),
         "unique-video-section",
         "settings.unique_video_section",
         unique::video_section,
@@ -1654,16 +1666,34 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "preview", "player", "mpv"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 61),
+        (P::Integration, G::UniqueVideo, 20),
+        "unique-video-preview-trigger",
+        "settings.unique_video_trigger",
+        unique::video_preview_trigger,
+    )
+    .sub()
+    .words(&["video", "preview", "double click", "shortcut", "space"])
+    .holds(on_off!(video_double_click_preview)),
+    Row::new(
+        (P::Integration, G::UniqueVideo, 21),
+        "unique-video-open-trigger",
+        "settings.unique_video_open_trigger",
+        unique::video_open_trigger,
+    )
+    .sub()
+    .words(&["video", "open", "double click", "shortcut"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Integration, G::UniqueVideo, 30),
         "unique-video-player",
         "settings.unique_video_player",
         unique::video_player,
     )
     .sub()
-    .words(&["video", "mpv", "player", "space"])
+    .words(&["video", "mpv", "player"])
     .holds(plain!(video_player, |s| command_words(&s.video_player))),
     Row::new(
-        (P::Integration, G::Unique, 63),
+        (P::Integration, G::UniqueVideo, 40),
         "unique-video-pane-player",
         "settings.unique_video_pane_player",
         unique::video_pane_player,
@@ -1674,7 +1704,7 @@ pub(super) static ROWS: &[Row] = &[
         &s.video_pane_player
     ))),
     Row::new(
-        (P::Integration, G::Unique, 64),
+        (P::Integration, G::UniqueVideo, 50),
         "unique-video-autoplay",
         "settings.unique_video_autoplay",
         unique::video_autoplay,
@@ -1683,7 +1713,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "autoplay", "play", "pane"])
     .holds(on_off!(video_autoplay)),
     Row::new(
-        (P::Integration, G::Unique, 65),
+        (P::Integration, G::UniqueVideo, 60),
         "unique-video-wheel-seek",
         "settings.unique_video_wheel_seek",
         unique::video_wheel_seek,
@@ -1692,7 +1722,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "wheel", "seek", "fast forward", "rewind"])
     .holds(on_off!(video_wheel_seek)),
     Row::new(
-        (P::Integration, G::Unique, 66),
+        (P::Integration, G::UniqueVideo, 70),
         "unique-video-ctrl-wheel-volume",
         "settings.unique_video_ctrl_wheel_volume",
         unique::video_ctrl_wheel_volume,
@@ -1701,7 +1731,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "ctrl", "wheel", "volume"])
     .holds(on_off!(video_ctrl_wheel_volume)),
     Row::new(
-        (P::Integration, G::Unique, 67),
+        (P::Integration, G::UniqueVideo, 80),
         "unique-video-space-pause",
         "settings.unique_video_space_pause",
         unique::video_space_pause,
@@ -1710,7 +1740,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "space", "pause", "resume", "hover"])
     .holds(on_off!(video_space_pause)),
     Row::new(
-        (P::Integration, G::Unique, 68),
+        (P::Integration, G::UniqueVideo, 90),
         "unique-video-note",
         "settings.unique_video_wheel_note",
         unique::video_note,
@@ -1719,7 +1749,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "wheel", "seek", "rewind"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 70),
+        (P::Integration, G::UniqueArchive, 10),
         "unique-archive-section",
         "settings.unique_archive_section",
         unique::archive_section,
@@ -1727,7 +1757,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["zip", "archive", "preview", "split"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 71),
+        (P::Integration, G::UniqueArchive, 20),
         "unique-archive-hover",
         "settings.unique_archive_hover",
         unique::archive_hover,
@@ -1736,7 +1766,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["zip", "archive", "hover", "preview", "split"])
     .holds(on_off!(archive_hover_preview)),
     Row::new(
-        (P::Integration, G::Unique, 72),
+        (P::Integration, G::UniqueArchive, 30),
         "unique-archive-ratio",
         "settings.unique_archive_ratio",
         unique::archive_ratio,
@@ -1747,7 +1777,7 @@ pub(super) static ROWS: &[Row] = &[
         &s.archive_preview_ratio
     ))),
     Row::new(
-        (P::Integration, G::Unique, 73),
+        (P::Integration, G::UniqueArchive, 40),
         "unique-archive-note",
         "settings.unique_archive_note",
         unique::archive_note,
@@ -1756,7 +1786,40 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "archive", "wheel", "seek", "volume", "space"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 85),
+        (P::Integration, G::UniqueAppearance, 10),
+        "unique-stripe",
+        "settings.unique_stripe",
+        unique::stripe_strength,
+    )
+    .words(&["zebra", "stripes", "contrast", "strength"])
+    .holds(plain!(alternating_rows_strength, unique::stripe_words)),
+    Row::new(
+        (P::Integration, G::UniqueFavorites, 10),
+        "unique-starred-favorites",
+        "settings.unique_starred",
+        unique::starred_favorites,
+    )
+    .words(&["quick access", "favorites", "starred", "sidebar", "drag"])
+    .holds(on_off!(starred_favorites_on)),
+    Row::new(
+        (P::Integration, G::UniqueFavorites, 20),
+        "unique-starred-count",
+        "settings.unique_starred_count",
+        unique::starred_count,
+    )
+    .sub()
+    .words(&["favorites", "starred", "count"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::UniqueFavorites, 30),
+        "unique-column-order",
+        "settings.unique_column_order",
+        unique::column_order,
+    )
+    .words(&["columns", "order", "header", "drag", "reset"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::UniqueFonts, 10),
         "unique-font-card",
         "settings.font",
         unique::font_section,
@@ -1764,7 +1827,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["font", "typeface", "preview"])
     .holds(Holds::Nothing),
     Row::new(
-        (P::Integration, G::Unique, 90),
+        (P::Integration, G::UniqueFonts, 20),
         "unique-font-global",
         "settings.unique_font_global",
         unique::font_global,
@@ -1777,7 +1840,7 @@ pub(super) static ROWS: &[Row] = &[
         Cow::Owned(s.font.clone())
     })),
     Row::new(
-        (P::Integration, G::Unique, 100),
+        (P::Integration, G::UniqueFonts, 30),
         "unique-font-list",
         "settings.unique_font_list",
         unique::font_list,
@@ -1785,7 +1848,7 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .holds(plain!(font_list, |s| unique::font_words(&s.font_list))),
     Row::new(
-        (P::Integration, G::Unique, 110),
+        (P::Integration, G::UniqueFonts, 40),
         "unique-font-sidebar",
         "settings.unique_font_sidebar",
         unique::font_sidebar,
@@ -1793,7 +1856,7 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .holds(plain!(font_sidebar, |s| unique::font_words(&s.font_sidebar))),
     Row::new(
-        (P::Integration, G::Unique, 120),
+        (P::Integration, G::UniqueFonts, 50),
         "unique-font-preview",
         "settings.unique_font_preview",
         unique::font_preview,
@@ -1803,7 +1866,7 @@ pub(super) static ROWS: &[Row] = &[
         &s.font_preview
     ))),
     Row::new(
-        (P::Integration, G::Unique, 130),
+        (P::Integration, G::UniqueFonts, 60),
         "unique-font-tabs",
         "settings.unique_font_tabs",
         unique::font_tabs,
@@ -1811,15 +1874,17 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .holds(plain!(font_tabs, |s| unique::font_words(&s.font_tabs))),
     Row::new(
-        (P::Integration, G::Unique, 140),
+        (P::Integration, G::UniqueFonts, 70),
         "unique-font-dialog",
         "settings.unique_font_dialog",
         unique::font_dialog,
     )
     .sub()
-    .holds(plain!(font_dialog, |s| unique::font_words(&s.font_dialog))),
+    .holds(plain!(font_dialog, |s| unique::font_words(
+        &s.font_dialog
+    ))),
     Row::new(
-        (P::Integration, G::Unique, 150),
+        (P::Integration, G::UniqueFonts, 80),
         "unique-font-sample",
         "settings.font_sample",
         unique::font_preview_sample,

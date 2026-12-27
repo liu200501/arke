@@ -4013,6 +4013,42 @@ cmd.quick_look:
   uk: Швидкий перегляд
   sk: Rýchla ukážka
   cs: Rychlý náhled
+cmd.video_preview:
+  en: Preview video
+  zh-TW: 預覽影片
+  zh-CN: 预览视频
+  de: Video vorschauen
+  es: Previsualizar vídeo
+  pt-BR: Visualizar vídeo
+  ja: 動画をプレビュー
+  ru: Предпросмотр видео
+  fr: "Aperçu de la vidéo"
+  ko: 동영상 미리 보기
+  th: แสดงตัวอย่างวิดีโอ
+  vi: Xem trước video
+  it: Anteprima video
+  pl: Podgląd wideo
+  uk: Попередній перегляд відео
+  sk: Náhľad videa
+  cs: Náhled videa
+cmd.video_open:
+  en: Open video
+  zh-TW: 開啟影片
+  zh-CN: 打开视频
+  de: Video öffnen
+  es: Abrir vídeo
+  pt-BR: Abrir vídeo
+  ja: 動画を開く
+  ru: Открыть видео
+  fr: "Ouvrir la vidéo"
+  ko: 동영상 열기
+  th: เปิดวิดีโอ
+  vi: Mở video
+  it: Apri video
+  pl: Otwórz wideo
+  uk: Відкрити відео
+  sk: Otvoriť video
+  cs: Otevřít video
 cmd.select_all:
   en: Select all
   zh-TW: 全選

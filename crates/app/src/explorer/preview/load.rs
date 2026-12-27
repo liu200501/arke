@@ -1169,6 +1169,26 @@ impl PreviewPane {
             );
             return;
         }
+        // A recently decoded picture: show it at once, no thread, no decode, no flicker while
+        // stepping back and forth through a folder.
+        if file_kind(&entry) == FileKind::Image
+            && let Some(cached) = self.previewer.cached_image(&path, &entry)
+        {
+            self.set_preview(
+                Some(Preview {
+                    path,
+                    entry,
+                    body: PreviewBody::Image {
+                        image: cached.image,
+                        width: cached.width,
+                        height: cached.height,
+                        info: cached.info,
+                    },
+                }),
+                cx,
+            );
+            return;
+        }
         self.set_preview(
             Some(Preview {
                 path: path.clone(),
@@ -1389,6 +1409,7 @@ impl PreviewPane {
             self.previewer.look_scroll.set_offset(point(px(0.), px(0.)));
         }
         self.preview = preview;
+        self.scroll_left_lists_to_selection();
     }
 
     pub(in crate::explorer) fn handle_preview(
@@ -1421,10 +1442,10 @@ impl PreviewPane {
                 preview.path != split.dir && preview.path.parent() == Some(split.dir.as_path())
             })
         {
-            self.previewer.archive_split = Some(super::pane::ArchiveSplit {
-                archive: preview.path.clone(),
-                listing: Arc::new(listing.clone()),
-            });
+            self.previewer.archive_split = Some(super::pane::ArchiveSplit::new(
+                preview.path.clone(),
+                Arc::new(listing.clone()),
+            ));
         }
         // A folder in Quick Look (F1): keep its entries for the split hover preview. A folder
         // hovered inside that split is previewed on the right without replacing the split.
@@ -1439,11 +1460,19 @@ impl PreviewPane {
                 .as_ref()
                 .is_none_or(|split| split.dir == preview.path)
         {
-            self.previewer.folder_split = Some(super::pane::FolderSplit {
-                dir: preview.path.clone(),
-                entries: Arc::new(entries.clone()),
-                total: *total,
-            });
+            {
+                let mut split = super::pane::FolderSplit::new(
+                    preview.path.clone(),
+                    Arc::new(entries.clone()),
+                    *total,
+                    cx,
+                );
+                if preview.path.parent() == Some(split.dir.as_path()) {
+                    split.selected = vec![Arc::clone(&preview.entry.name)];
+                    split.cursor = entries.iter().position(|e| e.name == preview.entry.name);
+                }
+                self.previewer.folder_split = Some(split);
+            }
         }
         // Other text on screen: what was selected of the old is gone.
         self.reset_text_selection();
@@ -1464,12 +1493,23 @@ impl PreviewPane {
                     width,
                     height,
                     info,
-                } => PreviewBody::Image {
-                    image,
-                    width,
-                    height,
-                    info,
-                },
+                } => {
+                    let body = PreviewBody::Image {
+                        image: Arc::clone(&image),
+                        width,
+                        height,
+                        info: info.clone(),
+                    };
+                    self.previewer.cache_image(
+                        &preview.path,
+                        &preview.entry,
+                        image,
+                        width,
+                        height,
+                        info,
+                    );
+                    body
+                }
                 PreviewData::Text(head) => PreviewBody::Text {
                     encoding: head.encoding,
                     doc: Rc::new(TextDoc::new(
@@ -1535,6 +1575,9 @@ impl PreviewPane {
             };
             cx.notify();
         }
+        // A preview (or its left list's selection) just landed: bring the selected row into view
+        // in whichever left list is on screen.
+        self.scroll_left_lists_to_selection();
         // Quick Look may have opened, or the window resized, while the first page was rendering:
         // render it again for the box on screen now instead of showing a stretched page.
         if pdf {

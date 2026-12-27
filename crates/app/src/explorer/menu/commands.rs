@@ -431,6 +431,9 @@ impl Explorer {
             }
             C::TogglePin => self.toggle_favorite(&targets, cx),
         }
+        // A background command from the F1 folder preview has used `look_dir` as the destination;
+        // the pane's own folder is current again.
+        self.look_menu = None;
         cx.notify();
     }
 

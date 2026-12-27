@@ -218,7 +218,7 @@ settings! {
         video_wheel_seek video_ctrl_wheel_volume video_space_pause
         folder_preview_enabled folder_preview_single_click
         folder_preview_original_modifier archive_hover_preview archive_preview_ratio
-        folder_preview_ratio
+        folder_preview_ratio folder_look_click_select video_double_click_preview
         font_list font_sidebar font_preview font_tabs font_dialog
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks

@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "发布标签（留空用 package.json 版本；填写须为 package.json 版本或 [版本]-re / [版本]-re数字）"
+        description: "发布标签（留空用 package.json 版本；填写须为 package.json 版本、[版本]-re[数字] 或 [版本]re-[数字]）"
         type: string
         required: false
-        default: "1.1.2-re2"
+        default: "1.1.2re-3"
+      title:
+        description: "发布标题（留空默认跟随 tag）"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -25,23 +30,27 @@ jobs:
         shell: bash
         env:
           TAG_INPUT: ${{ inputs.tag }}
+          TITLE_INPUT: ${{ inputs.title }}
         run: |
           version=$(python -c "import json;print(json.load(open('package.json',encoding='utf-8'))['version'])")
           tag=${TAG_INPUT#v}
           tag=$(printf '%s' "$tag" | tr -d '[:space:]')
           tag=${tag:-$version}
           case "$tag" in
-            "$version"|"${version}-re"|"${version}-re"[0-9]*)
+            "$version"|"${version}-re"|"${version}-re"[0-9]*|"${version}re-"[0-9]*)
               ;;
             *)
-              echo "tag（$TAG_INPUT）必须与 package.json 的版本（$version）或 ${version}-re / ${version}-re数字 一致。" >&2
+              echo "tag（$TAG_INPUT）必须与 package.json 的版本（$version）、${version}-re[数字] 或 ${version}re-[数字] 一致。" >&2
               exit 1
               ;;
           esac
+          title=$(printf '%s' "$TITLE_INPUT" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          title=${title:-$tag}
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "TITLE=$title" >> "$GITHUB_ENV"
           echo "ARKE_VERSION=$version" >> "$GITHUB_ENV"
-          echo "版本：$version（来自 package.json，已注入 ARKE_VERSION），发布标签：$tag"
+          echo "版本：$version（来自 package.json，已注入 ARKE_VERSION），发布标签：$tag，标题：$title"
 
       - name: 编译 Windows AMD64
         shell: bash
@@ -72,7 +81,7 @@ jobs:
             gh api "repos/$GH_REPO/git/refs/tags/$TAG" -X DELETE
           fi
           gh release create "$TAG" \
-            --title "$TAG" \
+            --title "$TITLE" \
             --target "$GITHUB_SHA" \
             --notes-file notes.md \
             dist/arke.exe "dist/arke-${TAG}-win-x64.zip"

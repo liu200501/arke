@@ -1101,7 +1101,7 @@ impl Drop for Timeline {
 }
 
 impl ContextMenu {
-    fn new(
+    pub(super) fn new(
         position: Point<Pixels>,
         mut entries: Vec<MenuEntry>,
         focus: FocusHandle,

@@ -78,12 +78,17 @@ impl Explorer {
     }
 
     /// The folder listed, which is where a paste, a new folder or a drop goes. `None` while the
-    /// pane lists the shelf.
+    /// pane lists the shelf. Commands from the F1 folder preview's background menu go to the
+    /// folder that preview shows instead.
     pub(crate) fn current_path(&self) -> Option<&Path> {
-        self.model
-            .as_ref()
-            .filter(|_| !self.shows_shelf())
-            .map(|m| m.path.as_path())
+        self.look_menu
+            .as_deref()
+            .or_else(|| {
+                self.model
+                    .as_ref()
+                    .filter(|_| !self.shows_shelf())
+                    .map(|m| m.path.as_path())
+            })
     }
 
     /// Relists if this folder is shown (after another pane changed it on a server).
@@ -796,10 +801,10 @@ impl Explorer {
     /// Where the pane is for the history: the page over it, else its folder (`None` before the
     /// first folder is listed).
     pub(super) fn here(&self) -> Option<Location> {
-        self.current_path().map(|path| {
-            self.page
-                .map_or_else(|| Location::Folder(path.to_path_buf()), Location::Page)
-        })
+        if let Some(page) = self.page {
+            return Some(Location::Page(page));
+        }
+        self.current_path().map(|path| Location::Folder(path.to_path_buf()))
     }
 
     /// The workspace opened `page` over this pane. The folder (or page) it covers goes into the

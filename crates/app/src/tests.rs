@@ -2817,6 +2817,13 @@ fn setup<'a>(
         crate::explorer::bind_keys(cx);
         crate::workspace::bind_keys(cx);
         crate::palette::bind_keys(cx);
+        // Tests of Arke's built-in Quick Look video player must not start a real mpv on the
+        // developer's machine; video preview startup is covered by its own tests.
+        if let Some(store) = crate::settings::SettingsStore::try_global(cx) {
+            store.update(cx, |s, cx| {
+                s.update(|st| st.video_player = String::new(), cx)
+            });
+        }
     });
     let services = Services {
         fs,

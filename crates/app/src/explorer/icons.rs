@@ -23,7 +23,7 @@ use gpui::{
 use rust_i18n::t;
 
 use super::{
-    Explorer, GoBack, GoForward, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall,
+    Explorer, ExplorerEvent, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall,
     ViewMode,
 };
 use crate::settings::SettingsStore;
@@ -439,13 +439,14 @@ impl Explorer {
         self.zoom_by_notches(wheel_notches(event.delta, lines_per_notch()), cx)
     }
 
-    /// Everything-style wheel navigation over the file list: the configured modifier plus wheel up
-    /// goes Back, wheel down goes Forward. Returns whether the event was used. On Ctrl this runs
-    /// before zoom, so choosing Ctrl for navigation beats Ctrl+wheel zoom in the list.
+    /// Wheel navigation over the file list: the configured modifier plus wheel up goes Forward,
+    /// wheel down goes Back. Returns whether the event was used. On Ctrl this runs before zoom, so
+    /// choosing Ctrl for navigation beats Ctrl+wheel zoom in the list. The step goes through the
+    /// workspace's timeline so forward stays available after backing all the way to Home.
     fn on_wheel_nav(
         &mut self,
         event: &ScrollEvent,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
         let modifier = SettingsStore::global(cx)
@@ -467,13 +468,12 @@ impl Explorer {
             ScrollDelta::Lines(p) => p.y,
             ScrollDelta::Pixels(p) => f32::from(p.y),
         };
-        if dy > 0. {
-            self.go_back(&GoBack, window, cx);
-        } else if dy < 0. {
-            self.go_forward(&GoForward, window, cx);
-        } else {
+        if dy == 0. {
             return false;
         }
+        // Wheel up (negative y) is Forward, wheel down is Back. Emit so the workspace can move
+        // its timeline as well as the pane's history.
+        cx.emit(ExplorerEvent::HistoryNav { back: dy > 0. });
         true
     }
 

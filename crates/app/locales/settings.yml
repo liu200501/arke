@@ -9393,9 +9393,9 @@ settings.unique_folder_ratio_desc:
   sk: "Číslo, percento (10–85); podiel okna náhľadu priečinka, ktorý zaberá pravá oblasť náhľadu"
   cs: "Číslo, procento (10–85); podíl okna náhledu složky, který zabírá pravá oblast náhledu"
 settings.unique_video_player:
-  en: Player path for Space video preview
+  en: Video preview player path
   zh-TW: 空格預覽影片的播放器路徑
-  zh-CN: 空格预览视频的播放器路径
+  zh-CN: 视频预览的播放器路径
   de: Videoplayer für Leertaste
   es: Reproductor de vídeo para la barra espaciadora
   pt-BR: Player de vídeo para a barra de espaço
@@ -9411,9 +9411,9 @@ settings.unique_video_player:
   sk: Prehrávač videa pre náhľad medzerníkom
   cs: Přehrávač videa pro náhled mezerníkem
 settings.unique_video_player_desc:
-  en: "Path to the player used for Space video preview (mpv by default). Only Space preview uses it; the right preview pane keeps its own player. If the path is missing, preview falls back to Arke's Quick Look."
+  en: "Path to the player used for video preview (mpv by default). Arke passes no extra arguments, so mpv uses its own mpv.conf, scripts and OSC. The right preview pane keeps its own player; if the path is missing, preview falls back to Arke's Quick Look."
   zh-TW: 空格預覽影片的播放器程式路徑（預設 mpv）。僅供空格預覽呼叫，右側預覽窗格仍沿用內建播放器；路徑不存在時回退內建 Quick Look。
-  zh-CN: 空格预览视频的播放器路径（默认 mpv）。仅空格预览调用，右侧预览窗格仍沿用内置播放器；路径不存在时回退内置 Quick Look。
+  zh-CN: 视频预览所用的播放器路径（默认 mpv）。Arke 不附加任何参数，mpv 完全按自己的 mpv.conf、脚本与 OSC 显示；右侧预览窗格仍沿用内置播放器；路径不存在时回退内置 Quick Look。
   de: "Pfad zum Player für die Leertasten-Vorschau (standardmäßig mpv). Nur die Leertasten-Vorschau nutzt ihn; der rechte Vorschaubereich behält seinen eigenen Player. Fehlt der Pfad, wird die eingebaute Vorschau verwendet."
   es: "Ruta del reproductor para la vista previa con la barra espaciadora (mpv por defecto). Solo la usa esa vista previa; el panel derecho mantiene su propio reproductor. Si falta la ruta, se usa la vista previa integrada."
   pt-BR: "Caminho do player para a visualização com a barra de espaço (mpv por padrão). Só essa visualização o usa; o painel direito mantém o próprio player. Se o caminho não existir, usa a visualização integrada."
@@ -10185,23 +10185,23 @@ settings.unique_wheel_nav:
   sk: Navigácia modifikátorom + kolieskom
   cs: Navigace modifikátorem + kolečkem
 settings.unique_wheel_nav_desc:
-  en: "Over the file list: modifier + wheel up goes Back, modifier + wheel down goes Forward (Everything style)."
-  zh-TW: "在檔案清單中：修飾鍵 + 滾輪向上為後退，向下為前進（Everything 風格）。"
-  zh-CN: "在文件列表中：修饰键 + 滚轮向上为后退，向下为前进（Everything 风格）。"
-  de: "In der Dateiliste: Modifikator + Mausrad nach oben geht zurück, nach unten vorwärts (Everything-Stil)."
-  es: "En la lista de archivos: modificador + rueda arriba atrás, abajo adelante (estilo Everything)."
-  pt-BR: "Na lista de arquivos: modificador + roda para cima volta, para baixo avança (estilo Everything)."
-  ja: "ファイル一覧で、修飾キー + ホイール上で戻る、下で進む（Everything 風）。"
-  ru: "В списке файлов: модификатор + колесо вверх — назад, вниз — вперёд (как в Everything)."
-  fr: "Dans la liste de fichiers : modificateur + molette vers le haut pour Précédent, vers le bas pour Suivant (style Everything)."
-  ko: "파일 목록에서 수정키 + 휠 위로는 뒤로, 아래로는 앞으로 이동합니다(Everything 방식)."
-  th: "ในรายการไฟล์: ปุ่มดัดแปลง + ล้อขึ้นย้อนกลับ ลงไปข้างหน้า (แบบ Everything)"
-  vi: "Trong danh sách tệp: phím sửa đổi + lăn lên để Quay lại, lăn xuống để Tiến tới (kiểu Everything)."
-  it: "Nell'elenco file: modificatore + rotella su torna indietro, giù va avanti (stile Everything)."
-  pl: "Na liście plików: modyfikator + kółko w górę cofa, w dół przechodzi dalej (styl Everything)."
-  uk: "У списку файлів: модифікатор + колесо вгору — назад, вниз — вперед (як в Everything)."
-  sk: "V zozname súborov: modifikátor + koliesko hore späť, dole dopredu (štýl Everything)."
-  cs: "V seznamu souborů: modifikátor + kolečko nahoru zpět, dolů vpřed (styl Everything)."
+  en: "Over the file list: modifier + wheel up goes Forward, modifier + wheel down goes Back."
+  zh-TW: "在檔案清單中：修飾鍵 + 滾輪向上為前進，向下為後退。"
+  zh-CN: "在文件列表中：修饰键 + 滚轮向上为前进，向下为后退。"
+  de: "In der Dateiliste: Modifikator + Mausrad nach oben vorwärts, nach unten zurück."
+  es: "En la lista de archivos: modificador + rueda arriba adelante, abajo atrás."
+  pt-BR: "Na lista de arquivos: modificador + roda para cima avança, para baixo volta."
+  ja: "ファイル一覧で、修飾キー + ホイール上で進む、下で戻る。"
+  ru: "В списке файлов: модификатор + колесо вверх — вперёд, вниз — назад."
+  fr: "Dans la liste de fichiers : modificateur + molette vers le haut pour Suivant, vers le bas pour Précédent."
+  ko: "파일 목록에서 수정키 + 휠 위로는 앞으로, 아래로는 뒤로 이동합니다."
+  th: "ในรายการไฟล์: ปุ่มดัดแปลง + ล้อขึ้นไปข้างหน้า ลงย้อนกลับ"
+  vi: "Trong danh sách tệp: phím sửa đổi + lăn lên để Tiến tới, lăn xuống để Quay lại."
+  it: "Nell'elenco file: modificatore + rotella su va avanti, giù torna indietro."
+  pl: "Na liście plików: modyfikator + kółko w górę przechodzi dalej, w dół cofa."
+  uk: "У списку файлів: модифікатор + колесо вгору — вперед, вниз — назад."
+  sk: "V zozname súborov: modifikátor + koliesko hore dopredu, dole späť."
+  cs: "V seznamu souborů: modifikátor + kolečko nahoru vpřed, dolů zpět."
 settings.unique_column_order_open:
   en: Open column order popup
   zh-TW: 開啟欄順序彈出視窗
@@ -10274,3 +10274,255 @@ settings.unique_column_order_dialog_desc:
   uk: "Перетягуйте назви стовпців, щоб змінити глобальний порядок. Клік показує або приховує стовпець."
   sk: "Potiahnutím názvov stĺpcov zmeníte globálne predvolené poradie. Kliknutím stĺpec zobrazíte alebo skryjete."
   cs: "Přetažením názvů sloupců změníte globální výchozí pořadí. Kliknutím sloupec zobrazíte nebo skryjete."
+settings.unique_group_nav:
+  en: Navigation and history
+  zh-TW: 導覽與歷史
+  zh-CN: 导航与历史
+  de: Navigation und Verlauf
+  es: Navegación e historial
+  pt-BR: Navegação e histórico
+  ja: 移動と履歴
+  ru: Навигация и история
+  fr: Navigation et historique
+  ko: 탐색 및 기록
+  th: การนำทางและประวัติ
+  vi: Điều hướng và lịch sử
+  it: Navigazione e cronologia
+  pl: Nawigacja i historia
+  uk: Навігація та історія
+  sk: Navigácia a história
+  cs: Navigace a historie
+settings.unique_group_preview:
+  en: Preview interaction
+  zh-TW: 預覽互動
+  zh-CN: 预览交互
+  de: Vorschau-Interaktion
+  es: Interacción de vista previa
+  pt-BR: Interação de visualização
+  ja: プレビューの操作
+  ru: Взаимодействие с предпросмотром
+  fr: Interaction avec l'aperçu
+  ko: 미리 보기 상호작용
+  th: การโต้ตอบการแสดงตัวอย่าง
+  vi: Tương tác xem trước
+  it: Interazione con l'anteprima
+  pl: Interakcja podglądu
+  uk: Взаємодія з переглядом
+  sk: Interakcia náhľadu
+  cs: Interakce náhledu
+settings.unique_group_video:
+  en: Video and player
+  zh-TW: 影片與播放器
+  zh-CN: 视频与播放器
+  de: Video und Player
+  es: Vídeo y reproductor
+  pt-BR: Vídeo e player
+  ja: 動画とプレーヤー
+  ru: Видео и плеер
+  fr: Vidéo et lecteur
+  ko: 동영상 및 플레이어
+  th: วิดีโอและเครื่องเล่น
+  vi: Video và trình phát
+  it: Video e lettore
+  pl: Wideo i odtwarzacz
+  uk: Відео та плеєр
+  sk: Video a prehrávač
+  cs: Video a přehrávač
+settings.unique_group_archive:
+  en: Archives and folder preview
+  zh-TW: 壓縮包與資料夾預覽
+  zh-CN: 压缩包与文件夹预览
+  de: Archive und Ordner-Vorschau
+  es: Archivos comprimidos y vista previa de carpetas
+  pt-BR: Arquivos compactados e visualização de pastas
+  ja: アーカイブとフォルダー プレビュー
+  ru: Архивы и предпросмотр папок
+  fr: Archives et aperçu de dossiers
+  ko: 보관 파일 및 폴더 미리 보기
+  th: ไฟล์เก็บถาวรและตัวอย่างโฟลเดอร์
+  vi: Tệp nén và xem trước thư mục
+  it: Archivi e anteprima cartelle
+  pl: Archiwa i podgląd folderów
+  uk: Архіви та перегляд папок
+  sk: Archívy a náhľad priečinkov
+  cs: Archivy a náhled složek
+settings.unique_group_appearance:
+  en: Interface appearance
+  zh-TW: 介面外觀
+  zh-CN: 界面外观
+  de: Oberflächenaussehen
+  es: Apariencia de la interfaz
+  pt-BR: Aparência da interface
+  ja: インターフェイスの外観
+  ru: Внешний вид интерфейса
+  fr: Apparence de l'interface
+  ko: 인터페이스 모양
+  th: รูปลักษณ์อินเทอร์เฟซ
+  vi: Giao diện
+  it: Aspetto dell'interfaccia
+  pl: Wygląd interfejsu
+  uk: Вигляд інтерфейсу
+  sk: Vzhľad rozhrania
+  cs: Vzhled rozhraní
+settings.unique_group_favorites:
+  en: Favorites and column order
+  zh-TW: 收藏夾與欄順序
+  zh-CN: 收藏夹与列顺序
+  de: Favoriten und Spaltenreihenfolge
+  es: Favoritos y orden de columnas
+  pt-BR: Favoritos e ordem das colunas
+  ja: お気に入りと列の順序
+  ru: Избранное и порядок столбцов
+  fr: Favoris et ordre des colonnes
+  ko: 즐겨찾기 및 열 순서
+  th: รายการโปรดและลำดับคอลัมน์
+  vi: Mục yêu thích và thứ tự cột
+  it: Preferiti e ordine delle colonne
+  pl: Ulubione i kolejność kolumn
+  uk: Вибране та порядок стовпців
+  sk: Obľúbené a poradie stĺpcov
+  cs: Oblíbené a pořadí sloupců
+settings.unique_group_fonts:
+  en: Fonts
+  zh-TW: 字型
+  zh-CN: 字体
+  de: Schriftarten
+  es: Fuentes
+  pt-BR: Fontes
+  ja: フォント
+  ru: Шрифты
+  fr: Polices
+  ko: 글꼴
+  th: แบบอักษร
+  vi: Phông chữ
+  it: Caratteri
+  pl: Czcionki
+  uk: Шрифти
+  sk: Písma
+  cs: Písma
+settings.unique_folder_look_click_select:
+  en: F1 folder preview selects on click
+  zh-TW: F1 資料夾預覽以單擊選取
+  zh-CN: F1 文件夹预览单击选中
+  de: F1-Ordner-Vorschau per Klick auswählen
+  es: La vista previa de carpetas F1 selecciona al hacer clic
+  pt-BR: A visualização de pastas F1 seleciona ao clicar
+  ja: F1 フォルダー プレビューでクリックして選択
+  ru: Предпросмотр папки F1 выбирает по щелчку
+  fr: "L'aperçu de dossier F1 sélectionne au clic"
+  ko: F1 폴더 미리 보기에서 클릭으로 선택
+  th: เลือกเมื่อคลิกในตัวอย่างโฟลเดอร์ F1
+  vi: Chọn khi nhấp trong xem trước thư mục F1
+  it: L'anteprima cartelle F1 seleziona al clic
+  pl: Podgląd folderu F1 zaznacza po kliknięciu
+  uk: Попередній перегляд папки F1 вибирає клацанням
+  sk: Náhľad priečinka F1 vyberá kliknutím
+  cs: Náhled složky F1 vybírá kliknutím
+settings.unique_folder_look_click_select_desc:
+  en: "On: click a row to select, highlight and preview it. Off: hover over a row to preview it."
+  zh-TW: "開：單擊項目即選取、高光並預覽；關：滑鼠懸停在哪就預覽哪個。"
+  zh-CN: "开：鼠标单击了才选中并高光然后预览；关：鼠标悬停在哪就预览哪个。"
+  de: "Ein: Ein Klick wählt eine Zeile aus, hebt sie hervor und zeigt sie an. Aus: Überfahren zeigt sie an."
+  es: "Activado: al hacer clic se selecciona, resalta y previsualiza. Desactivado: se previsualiza al pasar el puntero."
+  pt-BR: "Ativado: clique para selecionar, destacar e visualizar. Desativado: visualize ao passar o ponteiro."
+  ja: "オン: クリックで選択・ハイライト・プレビューします。オフ: ポインターを合わせた項目をプレビューします。"
+  ru: "Вкл.: щелчок выбирает, выделяет и открывает предпросмотр. Выкл.: предпросмотр по наведению."
+  fr: "Activé : un clic sélectionne, surligne et affiche l'aperçu. Désactivé : l'aperçu suit le survol."
+  ko: "켜기: 클릭으로 선택·강조·미리 보기합니다. 끄기: 마우스를 올린 항목을 미리 봅니다."
+  th: "เปิด: คลิกเพื่อเลือก ไฮไลต์ และแสดงตัวอย่าง ปิด: แสดงตัวอย่างตามที่ชี้เมาส์"
+  vi: "Bật: nhấp để chọn, tô sáng và xem trước. Tắt: xem trước theo vị trí trỏ chuột."
+  it: "Attivo: un clic seleziona, evidenzia e mostra l'anteprima. Disattivo: anteprima al passaggio."
+  pl: "Wł.: klik zaznacza, wyróżnia i pokazuje podgląd. Wył.: podgląd po najechaniu."
+  uk: "Увімк.: клацання вибирає, підсвічує та показує перегляд. Вимк.: перегляд при наведенні."
+  sk: "Zap.: klik vyberie, zvýrazní a zobrazí náhľad. Vyp.: náhľad pri prejdení."
+  cs: "Zap.: klik vybere, zvýrazní a zobrazí náhled. Vyp.: náhled při najetí."
+settings.unique_video_trigger:
+  en: Video preview launch
+  zh-TW: 影片預覽啟動方式
+  zh-CN: 视频预览启动方式
+  de: Start der Video-Vorschau
+  es: Inicio de la vista previa de vídeo
+  pt-BR: Início da visualização de vídeo
+  ja: 動画プレビューの起動方法
+  ru: Запуск предпросмотра видео
+  fr: Lancement de l'aperçu vidéo
+  ko: 동영상 미리 보기 시작 방식
+  th: วิธีเริ่มแสดงตัวอย่างวิดีโอ
+  vi: Cách khởi động xem trước video
+  it: Avvio dell'anteprima video
+  pl: Uruchamianie podglądu wideo
+  uk: Запуск попереднього перегляду відео
+  sk: Spustenie náhľadu videa
+  cs: Spuštění náhledu videa
+settings.unique_video_open_trigger:
+  en: Video open method
+  zh-TW: 影片開啟方式
+  zh-CN: 视频打开方式
+  de: Öffnen von Videos
+  es: Apertura de vídeo
+  pt-BR: Abertura de vídeo
+  ja: 動画の開き方
+  ru: Открытие видео
+  fr: Ouverture de la vidéo
+  ko: 동영상 열기 방식
+  th: วิธีเปิดวิดีโอ
+  vi: Cách mở video
+  it: Apertura del video
+  pl: Otwieranie wideo
+  uk: Відкриття відео
+  sk: Otvorenie videa
+  cs: Otevření videa
+settings.unique_video_double_click:
+  en: Double click
+  zh-TW: 雙擊
+  zh-CN: 双击
+  de: Doppelklick
+  es: Doble clic
+  pt-BR: Clique duplo
+  ja: ダブルクリック
+  ru: Двойной щелчок
+  fr: Double-clic
+  ko: 더블 클릭
+  th: คลิกสองครั้ง
+  vi: Nhấp đúp
+  it: Doppio clic
+  pl: Dwuklik
+  uk: Подвійний клацання
+  sk: Dvojklik
+  cs: Dvojklik
+settings.unique_video_shortcut:
+  en: Shortcut
+  zh-TW: 快捷鍵
+  zh-CN: 快捷键
+  de: Tastenkürzel
+  es: Atajo
+  pt-BR: Atalho
+  ja: ショートカット
+  ru: Горячая клавиша
+  fr: Raccourci
+  ko: 바로 가기 키
+  th: ปุ่มลัด
+  vi: Phím tắt
+  it: Scorciatoia
+  pl: Skrót
+  uk: Гаряча клавіша
+  sk: Skratka
+  cs: Zkratka
+settings.unique_video_trigger_desc:
+  en: "Preview and open are always opposite: one uses a double click, the other uses the shortcut you record (click the key to change it). Default: Space previews, double click opens."
+  zh-TW: "預覽與開啟固定相反：一個用雙擊，另一個用您錄入的快捷鍵（單擊按鍵即可修改）。預設：空格預覽、雙擊開啟。"
+  zh-CN: "预览与打开固定相反：一个用双击，另一个用您录入的快捷键（单击按键即可修改）。默认：空格预览、双击打开。"
+  de: "Vorschau und Öffnen sind immer entgegengesetzt: eines per Doppelklick, das andere per selbst aufgezeichnetem Tastenkürzel. Standard: Leertaste zeigt die Vorschau, Doppelklick öffnet."
+  es: "La vista previa y la apertura siempre son opuestas: una con doble clic y la otra con el atajo que grabes. Predeterminado: barra espaciadora previsualiza, doble clic abre."
+  pt-BR: "Visualizar e abrir são sempre opostos: um por clique duplo, o outro pelo atalho gravado. Padrão: barra de espaço visualiza, clique duplo abre."
+  ja: "プレビューと開くは常に逆です：一方がダブルクリック、もう一方が登録したショートカットです。既定はスペースでプレビュー、ダブルクリックで開きます。"
+  ru: "Предпросмотр и открытие всегда наоборот: одно по двойному щелчку, другое по записанному вами сочетанию. По умолчанию: пробел — предпросмотр, двойной щелчок — открытие."
+  fr: "L'aperçu et l'ouverture sont toujours opposés : l'un par double-clic, l'autre par le raccourci que vous enregistrez. Par défaut : Espace pour l'aperçu, double-clic pour ouvrir."
+  ko: "미리 보기와 열기는 항상 반대입니다. 하나는 더블 클릭, 다른 하나는 직접 등록한 바로 가기 키입니다. 기본: 스페이스로 미리 보기, 더블 클릭으로 열기."
+  th: "ตัวอย่างและการเปิดจะตรงข้ามเสมอ: อย่างหนึ่งใช้คลิกสองครั้ง อีกอย่างใช้ปุ่มลัดที่คุณบันทึก ค่าเริ่มต้น: เว้นวรรคแสดงตัวอย่าง คลิกสองครั้งเปิด"
+  vi: "Xem trước và mở luôn ngược nhau: một bên dùng nhấp đúp, bên kia dùng phím tắt bạn tự ghi. Mặc định: phím cách xem trước, nhấp đúp mở."
+  it: "Anteprima e apertura sono sempre opposte: una con doppio clic, l'altra con la scorciatoia che registri. Predefinito: spazio per l'anteprima, doppio clic per aprire."
+  pl: "Podgląd i otwieranie są zawsze przeciwne: jedno przez dwuklik, drugie przez nagraný skrót. Domyślnie: spacja pokazuje podgląd, dwuklik otwiera."
+  uk: "Перегляд і відкриття завжди навпаки: одне подвійним клацанням, інше записаним вами скороченням. Типово: пробіл переглядає, подвійне клацання відкриває."
+  sk: "Náhľad a otvorenie sú vždy opačné: jedno dvojklikom, druhé zaznamenanou skratkou. Predvolene: medzerník náhľad, dvojklik otvorenie."
+  cs: "Náhled a otevření jsou vždy opačné: jedno dvojklikem, druhé zaznamenanou zkratkou. Výchozí: mezerník náhled, dvojklik otevření."

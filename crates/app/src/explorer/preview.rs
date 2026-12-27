@@ -61,8 +61,8 @@ use arke_core::format::format_size;
 use arke_core::highlight::Token;
 use arke_core::text::TextEncoding;
 use gpui::{
-    AnyElement, Context, Entity, MouseDownEvent, MouseMoveEvent, Pixels, RenderImage, SharedString,
-    Window, div, prelude::*, px,
+    AnyElement, Context, Entity, Modifiers, MouseDownEvent, MouseMoveEvent, Pixels, RenderImage,
+    ScrollStrategy, SharedString, Window, div, point, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -80,6 +80,9 @@ mod text;
 mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};
+use crate::explorer::ops::OpFollowUp;
+use crate::shell::FileOp;
+use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
 pub(super) use load::media_details_of;
@@ -99,7 +102,7 @@ pub(crate) use zoom::SvgSharp;
 /// Delay after the cursor stops before reading, so holding an arrow key doesn't read every row. The
 /// test clock doesn't advance on its own, so tests skip the delay.
 #[cfg(not(test))]
-const PREVIEW_DELAY: Duration = Duration::from_millis(80);
+const PREVIEW_DELAY: Duration = Duration::from_millis(20);
 #[cfg(test)]
 const PREVIEW_DELAY: Duration = Duration::ZERO;
 /// Only draw the loading skeleton after this long; most items finish first, so it doesn't flicker.
@@ -619,7 +622,30 @@ impl Explorer {
         self.preview.update(cx, |p, cx| p.set_props(props, cx));
         self.follow_external_preview(cx);
         if !(self.quick_look.open || self.preview_shown() || self.hosts_shared_preview()) {
+            self.look_dir = None;
+            self.look_menu = None;
+            self.look_targets = None;
+            self.look_entries = None;
             return;
+        }
+        if !self.quick_look.open {
+            self.look_dir = None;
+            self.look_menu = None;
+            self.look_targets = None;
+            self.look_entries = None;
+            self.look_rename_subs.clear();
+        } else {
+            let split = self
+                .preview
+                .read(cx)
+                .previewer
+                .folder_split
+                .as_ref()
+                .map(|split| (split.dir.clone(), Arc::clone(&split.entries)));
+            self.look_dir = split.as_ref().map(|(dir, _)| dir.clone());
+            self.look_entries = split.map(|(_, entries)| entries);
+            let tab = Self::drop_tab(cx);
+            self.preview.update(cx, |p, _| p.previewer.drop_tab = Some(tab));
         }
         let Some((path, entry)) = self.preview_target() else {
             // A delete in Quick Look has cleared the selection and waits for the list to lose the
@@ -692,7 +718,441 @@ impl Explorer {
             } => {
                 self.open_item_context_menu(path.clone(), *is_dir, *position, window, cx);
             }
+            PreviewEvent::FolderLookSelect {
+                name,
+                modifiers,
+                click_count,
+            } => self.folder_look_select(name, *modifiers, *click_count, cx),
+            PreviewEvent::FolderLookOpen { name } => self.folder_look_open(name, cx),
+            PreviewEvent::FolderLookMenu { name, position } => {
+                self.folder_look_menu(name, *position, window, cx);
+            }
+            PreviewEvent::FolderLookBackgroundMenu { position } => {
+                self.folder_look_background_menu(*position, window, cx);
+            }
+            PreviewEvent::FolderLookKey { key, modifiers } => {
+                self.folder_look_key(key, *modifiers, window, cx);
+            }
+            PreviewEvent::FocusFolderLook(focus) => window.focus(focus, cx),
         }
+    }
+
+    /// The F1 folder preview's left list is a second file list: its selection and highlight are
+    /// its own, and a click also previews that row on the right. A double click opens it.
+    fn folder_look_select(
+        &mut self,
+        name: &Arc<str>,
+        modifiers: Modifiers,
+        click_count: usize,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::press_guard::is_double_click(click_count) {
+            self.folder_look_open(name, cx);
+            return;
+        }
+        let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+            return;
+        };
+        let dir = split.dir.clone();
+        let entries = Arc::clone(&split.entries);
+        let at = entries.iter().position(|e| e.name == *name);
+        let mut selected = split.selected.clone();
+        if modifiers.shift
+            && let Some(anchor) = split.cursor
+        {
+            let to = at.unwrap_or(anchor);
+            let (lo, hi) = (anchor.min(to), anchor.max(to));
+            selected = entries[lo..=hi].iter().map(|e| Arc::clone(&e.name)).collect();
+        } else if modifiers.control {
+            if let Some(pos) = selected.iter().position(|n| n == name) {
+                selected.remove(pos);
+            } else {
+                selected.push(Arc::clone(name));
+            }
+        } else {
+            selected = vec![Arc::clone(name)];
+        }
+        self.preview.update(cx, |p, cx| {
+            if let Some(split) = p.previewer.folder_split.as_mut() {
+                split.selected = selected;
+                split.cursor = at;
+                if let Some(row) = at {
+                    split.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+                }
+            }
+            if let Some(entry) = entries.iter().find(|e| e.name == *name) {
+                p.show_hovered(dir.join(&**name), entry.clone(), cx);
+            }
+            cx.notify();
+        });
+    }
+
+    /// Double click (or Enter) on a row of the F1 folder preview: open the file or enter the
+    /// folder, closing the preview first.
+    fn folder_look_open(&mut self, name: &Arc<str>, cx: &mut Context<Self>) {
+        let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+            return;
+        };
+        let Some(entry) = split.entries.iter().find(|e| e.name == *name) else {
+            return;
+        };
+        let path = split.dir.join(&**name);
+        let is_dir = entry.is_dir_like();
+        self.close_quick_look(cx);
+        if is_dir {
+            self.navigate(path, arke_core::NavKind::New, cx);
+        } else {
+            self.open_file(path, cx);
+        }
+    }
+
+    /// Full file/folder context menu for a row of the F1 folder preview's left list.
+    fn folder_look_menu(
+        &mut self,
+        name: &Arc<str>,
+        position: gpui::Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+            return;
+        };
+        let dir = split.dir.clone();
+        let entry = split.entries.iter().find(|e| e.name == *name).cloned();
+        let Some(entry) = entry else { return };
+        let is_dir = entry.is_dir_like();
+        let selected = split.selected.clone();
+        let at = split.entries.iter().position(|e| e.name == *name);
+        let focus = split.focus.clone();
+        let entries = Arc::clone(&split.entries);
+        let targets: Vec<_> = split
+            .entries
+            .iter()
+            .filter(|e| selected.contains(&e.name))
+            .map(|e| (dir.join(&*e.name), e.is_dir_like()))
+            .collect();
+        let targets = if targets.is_empty() {
+            vec![(dir.join(&**name), is_dir)]
+        } else {
+            targets
+        };
+        self.preview.update(cx, |p, cx| {
+            if let Some(split) = p.previewer.folder_split.as_mut() {
+                if !split.selected.contains(name) {
+                    split.selected = vec![Arc::clone(name)];
+                }
+                split.cursor = at;
+                if let Some(row) = at {
+                    split.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+                }
+            }
+            p.show_hovered(dir.join(&**name), entry, cx);
+            cx.notify();
+        });
+        window.focus(&focus, cx);
+        self.look_entries = Some(entries);
+        if targets.len() > 1 {
+            self.context_menu_target = None;
+            self.look_targets = Some(targets);
+            self.open_context_menu_with(position, window.modifiers().shift, window, cx);
+            self.look_targets = None;
+        } else {
+            self.look_targets = Some(targets);
+            self.open_item_context_menu(dir.join(&**name), is_dir, position, window, cx);
+            self.look_targets = None;
+        }
+    }
+
+    /// The background menu of the F1 folder preview's left list: New, Paste and the rest act on
+    /// the folder that preview shows.
+    fn folder_look_background_menu(
+        &mut self,
+        position: gpui::Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((dir, focus, entries)) = self
+            .preview
+            .read(cx)
+            .previewer
+            .folder_split
+            .as_ref()
+            .map(|s| (s.dir.clone(), s.focus.clone(), Arc::clone(&s.entries)))
+        else {
+            return;
+        };
+        window.focus(&focus, cx);
+        self.look_dir = Some(dir.clone());
+        self.look_menu = Some(dir);
+        self.look_entries = Some(entries);
+        self.context_menu_target = None;
+        self.open_context_menu_with(position, window.modifiers().shift, window, cx);
+    }
+
+    /// Keyboard navigation and file operations in the F1 folder preview's left list, matching the
+    /// main list's keys while that preview is the "second window".
+    fn folder_look_key(
+        &mut self,
+        key: &str,
+        modifiers: Modifiers,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::explorer::menu::MenuCommand as C;
+        if matches!(
+            key,
+            "up" | "down" | "left" | "right" | "home" | "end" | "pageup" | "pagedown"
+        ) {
+            let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+                return;
+            };
+            let len = split.entries.len();
+            if len == 0 {
+                return;
+            }
+            let cur = split.cursor.unwrap_or(0);
+            let next = match key {
+                "up" | "left" => cur.saturating_sub(1),
+                "down" | "right" => (cur + 1).min(len - 1),
+                "home" => 0,
+                "end" => len - 1,
+                "pageup" => cur.saturating_sub(10),
+                "pagedown" => (cur + 10).min(len - 1),
+                _ => cur,
+            };
+            let dir = split.dir.clone();
+            let entry = split.entries[next].clone();
+            let name = Arc::clone(&entry.name);
+            self.preview.update(cx, |p, cx| {
+                if let Some(split) = p.previewer.folder_split.as_mut() {
+                    split.cursor = Some(next);
+                    split.selected = vec![Arc::clone(&name)];
+                    split.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
+                }
+                p.show_hovered(dir.join(&*name), entry, cx);
+                cx.notify();
+            });
+            return;
+        }
+        match key {
+            "f1" | "escape" => self.close_quick_look(cx),
+            // Space stays play/pause in the folder preview: never close it or run a file op.
+            "space" => {
+                self.preview.update(cx, PreviewPane::video_toggle_play);
+            }
+            "enter" if !modifiers.control => {
+                let name = self
+                    .preview
+                    .read(cx)
+                    .previewer
+                    .folder_split
+                    .as_ref()
+                    .and_then(|s| s.selected.first().cloned());
+                if let Some(name) = name {
+                    self.folder_look_open(&name, cx);
+                }
+            }
+            "delete" | "backspace" => self.run_look_command(
+                if key == "delete" && modifiers.shift {
+                    C::DeleteForever
+                } else {
+                    C::Delete
+                },
+                window,
+                cx,
+            ),
+            "f2" => self.start_folder_look_rename(window, cx),
+            "c" if modifiers.control => self.run_look_command(C::Copy, window, cx),
+            "x" if modifiers.control => self.run_look_command(C::Cut, window, cx),
+            "v" if modifiers.control => {
+                if let Some(dir) = self
+                    .preview
+                    .read(cx)
+                    .previewer
+                    .folder_split
+                    .as_ref()
+                    .map(|s| s.dir.clone())
+                {
+                    self.look_menu = Some(dir);
+                    self.run_look_command(C::Paste, window, cx);
+                    self.look_menu = None;
+                }
+            }
+            "a" if modifiers.control => {
+                self.preview.update(cx, |p, cx| {
+                    if let Some(split) = p.previewer.folder_split.as_mut() {
+                        split.selected = split
+                            .entries
+                            .iter()
+                            .map(|e| Arc::clone(&e.name))
+                            .collect();
+                        cx.notify();
+                    }
+                });
+            }
+            "enter" if modifiers.control => self.run_look_command(C::Properties, window, cx),
+            _ => {}
+        }
+    }
+
+    /// F2 in the F1 folder preview's left list: an inline rename box in that row, like the main
+    /// list's rename box. Enter commits, Esc cancels.
+    fn start_folder_look_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (dir, name, entry, max_len) = {
+            let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+                return;
+            };
+            let Some(name) = split.selected.first().cloned() else {
+                return;
+            };
+            let Some(entry) = split.entries.iter().find(|e| e.name == *name) else {
+                return;
+            };
+            let ext_len = if entry.is_dir_like() {
+                0
+            } else {
+                std::path::Path::new(&*name)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map_or(0, |e| e.len() + 1)
+            };
+            (
+                split.dir.clone(),
+                name,
+                entry.clone(),
+                arke_core::path::NAME_MAX.saturating_sub(ext_len),
+            )
+        };
+        let stem = if entry.is_dir_like() {
+            name.to_string()
+        } else {
+            std::path::Path::new(&*name)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| name.to_string())
+        };
+        let input = cx.new(|cx| {
+            let mut input = TextInput::new("", cx);
+            input.set_max_len(max_len);
+            input.set_text(stem.clone(), cx);
+            input.select_range(0..stem.len(), cx);
+            input
+        });
+        let focus = input.read(cx).focus_handle(cx);
+        let commit = cx.subscribe_in(&input, window, |this, _, event: &InputEvent, window, cx| {
+            match event {
+                InputEvent::Confirm => this.commit_folder_look_rename(window, cx),
+                InputEvent::Cancel => this.cancel_folder_look_rename(window, cx),
+                InputEvent::Changed => {}
+            }
+        });
+        self.look_rename_subs = vec![commit];
+        self.preview.update(cx, |p, cx| {
+            p.previewer.folder_look_rename = Some((name, input));
+            cx.notify();
+        });
+        window.focus(&focus, cx);
+    }
+
+    /// Applies the inline rename of a file in the F1 folder preview's left list.
+    fn commit_folder_look_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (dir, old, new_name, focus) = {
+            let Some((old, input)) = self.preview.read(cx).previewer.folder_look_rename.as_ref()
+            else {
+                return;
+            };
+            let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+                return;
+            };
+            let entry = split.entries.iter().find(|e| e.name == *old);
+            let ext = entry
+                .filter(|e| !e.is_dir_like())
+                .and_then(|_| std::path::Path::new(&**old).extension().and_then(|e| e.to_str()))
+                .map(|e| format!(".{e}"))
+                .unwrap_or_default();
+            let text = input.read(cx).text();
+            let new_name = format!("{text}{ext}");
+            (
+                split.dir.clone(),
+                Arc::clone(old),
+                new_name,
+                split.focus.clone(),
+            )
+        };
+        if new_name == &*old {
+            self.cancel_folder_look_rename(window, cx);
+            window.focus(&focus, cx);
+            return;
+        }
+        // An invalid name keeps the box open for fixing, like the main list's rename box.
+        if let Some(problem) = crate::explorer::ops::commit_problem(&new_name) {
+            let _ = problem;
+            let input_focus = self
+                .preview
+                .read(cx)
+                .previewer
+                .folder_look_rename
+                .as_ref()
+                .map(|(_, input)| input.read(cx).focus_handle(cx));
+            if let Some(focus) = input_focus {
+                window.focus(&focus, cx);
+            }
+            return;
+        }
+        self.cancel_folder_look_rename(window, cx);
+        let follow = OpFollowUp {
+            dest: Some(dir.clone()),
+            select: vec![Arc::from(new_name.as_str())],
+            ..OpFollowUp::default()
+        };
+        self.send_rename(dir.join(&*old), new_name, follow, cx);
+        window.focus(&focus, cx);
+    }
+
+    /// Closes the inline rename box of the F1 folder preview's left list.
+    fn cancel_folder_look_rename(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        self.look_rename_subs.clear();
+        self.preview.update(cx, |p, cx| {
+            if p.previewer.folder_look_rename.take().is_some() {
+                cx.notify();
+            }
+        });
+    }
+
+    /// Runs a menu command on the F1 folder preview's selection (or its folder background).
+    fn run_look_command(
+        &mut self,
+        command: crate::explorer::menu::MenuCommand,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (dir, entries, selected) = {
+            let Some(split) = self.preview.read(cx).previewer.folder_split.as_ref() else {
+                return;
+            };
+            (
+                split.dir.clone(),
+                Arc::clone(&split.entries),
+                split.selected.clone(),
+            )
+        };
+        let targets = entries
+            .iter()
+            .filter(|e| selected.contains(&e.name))
+            .map(|e| (dir.join(&*e.name), e.is_dir_like()))
+            .collect();
+        // `run_menu_command` reads the menu's targets and position; give it a synthetic menu for
+        // the folder preview's selection so keyboard commands run the same operations as the menu.
+        let menu = crate::explorer::menu::ContextMenu::new(
+            point(px(0.), px(0.)),
+            Vec::new(),
+            self.list_focus.clone(),
+            targets,
+            None,
+        );
+        self.context_menu.open = Some(menu);
+        self.run_menu_command(command, window, cx);
+        self.look_targets = None;
     }
 
     /// Ctrl+C: the text selected in the preview, while there is some (#273); `false` leaves the
@@ -896,6 +1356,41 @@ impl Explorer {
             self.toggle_quick_look(cx);
             return;
         };
+        self.launch_external_preview(program, item, cx);
+    }
+
+    /// Starts the configured video player (mpv by default) on `item`, with no extra arguments: its
+    /// own `mpv.conf`, scripts and OSC are untouched. Falls back to Quick Look if it can't start.
+    pub(super) fn preview_video(&mut self, cx: &mut Context<Self>) {
+        let player = crate::settings::SettingsStore::try_global(cx)
+            .map(|store| store.read(cx).settings.video_player.clone())
+            .unwrap_or_default();
+        let Some((item, _)) = self
+            .item_target(true)
+            .filter(|(path, entry)| {
+                !arke_core::site::off_disk(path)
+                    && arke_core::filetype::file_kind(entry) == arke_core::filetype::FileKind::Video
+            })
+        else {
+            return;
+        };
+        match video::resolve_video_player(&player) {
+            Some(program) => self.launch_external_preview(Ok(program), item, cx),
+            None => {
+                // No usable player configured: Arke's own Quick Look shows the video.
+                self.toggle_quick_look(cx);
+            }
+        }
+    }
+
+    /// Runs an external preview program from a background thread, falling back to Quick Look when
+    /// it fails to start.
+    fn launch_external_preview(
+        &mut self,
+        program: Result<crate::external::Preview, crate::external::TemplateError>,
+        item: PathBuf,
+        cx: &mut Context<Self>,
+    ) {
         let program = match program {
             Ok(program) => program,
             Err(err) => {
@@ -923,6 +1418,52 @@ impl Explorer {
             });
         })
         .detach();
+    }
+
+    /// The key recorded for the video preview shortcut ("space" by default).
+    pub(super) fn video_preview_key(cx: &gpui::App) -> String {
+        crate::settings::SettingsStore::try_global(cx)
+            .map(|store| {
+                store
+                    .read(cx)
+                    .settings
+                    .shortcuts
+                    .get("video_preview")
+                    .and_then(|keys| keys.first())
+                    .cloned()
+            })
+            .flatten()
+            .unwrap_or_else(|| "space".to_owned())
+    }
+
+    /// The key recorded for the video open shortcut ("enter" by default).
+    pub(super) fn video_open_key(cx: &gpui::App) -> String {
+        crate::settings::SettingsStore::try_global(cx)
+            .map(|store| {
+                store
+                    .read(cx)
+                    .settings
+                    .shortcuts
+                    .get("video_open")
+                    .and_then(|keys| keys.first())
+                    .cloned()
+            })
+            .flatten()
+            .unwrap_or_else(|| "enter".to_owned())
+    }
+
+    /// Whether double-click previews a video (and the recorded open shortcut opens it), instead of
+    /// the default: shortcut previews, double-click opens.
+    pub(super) fn video_click_previews(cx: &gpui::App) -> bool {
+        crate::settings::SettingsStore::try_global(cx)
+            .is_some_and(|store| store.read(cx).settings.video_double_click_preview)
+    }
+
+    /// Whether `chord` is `key` (either the preview or the open shortcut), normalized the same way
+    /// as recorded shortcuts.
+    pub(super) fn video_key_matches(chord: &str, key: &str) -> bool {
+        crate::commands::canonical(chord).as_deref() == crate::commands::canonical(key).as_deref()
+            || chord == key
     }
 
     /// While the external preview is open, a selection that moved to another item is told to the
@@ -991,6 +1532,8 @@ impl Explorer {
         if self.quick_look.open {
             self.quick_look.closing = None;
         } else {
+            self.look_menu = None;
+            self.look_targets = None;
             crate::motion::Leaving::start(self, (), |this| &mut this.quick_look.closing, cx);
             if self.quick_look.closing.is_some() {
                 cx.spawn(async move |this, cx| {

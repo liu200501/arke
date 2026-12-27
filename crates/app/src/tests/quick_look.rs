@@ -521,8 +521,8 @@ fn wheel_turns_pdf_pages_after_scrolling_them(cx: &mut TestAppContext) {
     );
 }
 
-/// The item list of a folder Quick Look shows is clickable, as the preview pane's is: a click
-/// closes Quick Look, enters the folder and selects the item.
+/// The item list of a folder Quick Look is a second file list: a single click selects, highlights
+/// and previews the item without leaving Quick Look; a double click opens it (enters the folder).
 #[gpui::test]
 fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -543,6 +543,47 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
         .debug_bounds("ql-folder-row-1")
         .expect("the second item is drawn in Quick Look");
     cx.simulate_click(row.center(), Modifiers::none());
+    wait_until_app(cx, &view, "the item is selected and previewed", |v, cx| {
+        v.preview.read(cx).shown().is_some_and(|p| {
+            p.path == sub.join("two.txt")
+                && v.preview
+                    .read(cx)
+                    .previewer
+                    .folder_split
+                    .as_ref()
+                    .is_some_and(|s| s.selected.len() == 1 && &*s.selected[0] == "two.txt")
+        })
+    });
+    assert!(
+        view.update(cx, |v, _| v.quick_look.open),
+        "single click keeps the preview open"
+    );
+    // Pressing F1 again closes the folder preview.
+    cx.simulate_keystrokes("f1");
+    assert!(!view.update(cx, |v, _| v.quick_look.open), "F1 toggles off");
+    cx.simulate_keystrokes("f1");
+    wait_until_app(cx, &view, "the folder's items again", |v, cx| {
+        v.preview.read(cx).shown().is_some_and(
+            |p| matches!(&p.body, PreviewBody::Folder { entries, .. } if entries.len() == 2),
+        )
+    });
+    let row = cx
+        .debug_bounds("ql-folder-row-1")
+        .expect("the second item is drawn in Quick Look");
+    cx.simulate_click(row.center(), Modifiers::none());
+    cx.simulate_event(gpui::MouseDownEvent {
+        button: MouseButton::Left,
+        position: row.center(),
+        modifiers: Modifiers::none(),
+        click_count: 2,
+        first_mouse: false,
+    });
+    cx.simulate_event(gpui::MouseUpEvent {
+        button: MouseButton::Left,
+        position: row.center(),
+        modifiers: Modifiers::none(),
+        click_count: 2,
+    });
     wait_until(
         cx,
         &view,

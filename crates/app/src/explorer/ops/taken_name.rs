@@ -138,7 +138,7 @@ impl OpFollowUp {
 
 impl Explorer {
     /// Renames `path`, holding what is opened under its old name meanwhile ([`RenameInFlight`]).
-    pub(super) fn send_rename(
+    pub(in crate::explorer) fn send_rename(
         &mut self,
         path: PathBuf,
         new_name: String,

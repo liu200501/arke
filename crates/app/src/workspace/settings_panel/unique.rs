@@ -114,6 +114,134 @@ pub(super) fn hover_preview(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
     )
 }
 
+/// F1 folder preview: click selects, highlights and previews, instead of hover preview.
+pub(super) fn folder_look_click_select(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.unique_folder_look_click_select"),
+        Some(t!("settings.unique_folder_look_click_select_desc")),
+        switch(
+            "unique-folder-look-click-select",
+            p.s.folder_look_click_select,
+            |st| st.folder_look_click_select = !st.folder_look_click_select,
+        ),
+    )
+}
+
+/// The key button of one of the two opposite video triggers, recorded with the same key capture
+/// as the other shortcut rows of this page.
+fn video_trigger_key(
+    p: &Page<'_>,
+    id: &'static str,
+    default: &'static str,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    let recording = p.panel.unique_key_recording(id);
+    let label = if recording {
+        t!("shortcuts.press").into_owned()
+    } else {
+        crate::commands::key_now(id, cx).unwrap_or_else(|| default.to_owned())
+    };
+    let key_id = SharedString::from(format!("unique-key-{id}"));
+    let key = crate::components::Button::new(key_id, label)
+        .in_row()
+        .key_stop()
+        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
+            window.focus(&this.focus, cx);
+            this.record_unique_key(id, cx);
+        }))
+        .into_any_element();
+    let reset = p.s.shortcuts.contains_key(id).then(|| {
+        let title = t!("settings.unique_video_trigger").into_owned();
+        let label = t!("settings.reset_row", name = title.clone()).into_owned();
+        let reset_id = SharedString::from(format!("unique-reset-key-{id}"));
+        crate::components::IconButton::new(reset_id, Icon::Restore, label.clone())
+            .size(crate::components::IconButtonSize::Small)
+            .key_stop()
+            .tooltip(crate::workspace::tooltip(label))
+            .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+                this.reset_unique_key(id, cx);
+            }))
+            .into_div()
+            .into_any_element()
+    });
+    div()
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(key)
+        .children(reset)
+        .into_any_element()
+}
+
+/// One of the two opposite video triggers: "Preview launch" (`open = false`) or "Open method"
+/// (`open = true`). One is a double click and the other is the recorded shortcut.
+pub(super) fn video_trigger(
+    p: &Page<'_>,
+    cx: &mut Context<SettingsPanel>,
+    open: bool,
+) -> AnyElement {
+    // `video_double_click_preview == false` (default) means: shortcut previews, double click
+    // opens. So the preview row is a shortcut and the open row is a double click, and the two
+    // rows always mirror each other.
+    let is_shortcut = if open {
+        p.s.video_double_click_preview
+    } else {
+        !p.s.video_double_click_preview
+    };
+    let (id, default, title) = if open {
+        (
+            "video_open",
+            "enter",
+            t!("settings.unique_video_open_trigger"),
+        )
+    } else {
+        (
+            "video_preview",
+            "space",
+            t!("settings.unique_video_trigger"),
+        )
+    };
+    let choice = choice(
+        if open {
+            "unique-video-open-trigger"
+        } else {
+            "unique-video-preview-trigger"
+        },
+        &[
+            (false, t!("settings.unique_video_double_click")),
+            (true, t!("settings.unique_video_shortcut")),
+        ],
+        is_shortcut,
+        move |st, v| st.video_double_click_preview = if open { v } else { !v },
+        p.ui,
+    );
+    let control = div()
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(choice)
+        .when(is_shortcut, |d| {
+            d.child(video_trigger_key(p, id, default, cx))
+        })
+        .into_any_element();
+    sub_row_with(
+        title,
+        (!open).then(|| t!("settings.unique_video_trigger_desc")),
+        control,
+    )
+}
+
+pub(super) fn video_preview_trigger(
+    p: &Page<'_>,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    video_trigger(p, cx, false)
+}
+
+pub(super) fn video_open_trigger(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    video_trigger(p, cx, true)
+}
+
 /// Folder contents in the preview pane: direct opening and the old enter-and-select.
 pub(super) fn folder_preview(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

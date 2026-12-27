@@ -149,6 +149,8 @@ pub(crate) enum PreviewEvent {
     Pressed,
     /// The boundary under the frame was dragged or reset: its share is to be saved.
     SplitMoved,
+    /// Focus the F1 folder preview's left list (the "second window") once it opens.
+    FocusFolderLook(gpui::FocusHandle),
     /// A right click on the previewed text, at `position` (window coordinates): the menu with
     /// Copy and Select all.
     TextMenu { position: Point<Pixels> },
@@ -158,6 +160,30 @@ pub(crate) enum PreviewEvent {
         path: PathBuf,
         is_dir: bool,
         position: Point<Pixels>,
+    },
+    /// A row of the F1 folder preview's left list was clicked: select, highlight and preview it.
+    FolderLookSelect {
+        name: Arc<str>,
+        modifiers: gpui::Modifiers,
+        click_count: usize,
+    },
+    /// A row of the F1 folder preview's left list was opened (double click or Enter).
+    FolderLookOpen {
+        name: Arc<str>,
+    },
+    /// Right click on a row of the F1 folder preview's left list.
+    FolderLookMenu {
+        name: Arc<str>,
+        position: Point<Pixels>,
+    },
+    /// Right click on the empty background of the F1 folder preview's left list.
+    FolderLookBackgroundMenu {
+        position: Point<Pixels>,
+    },
+    /// Navigation key pressed in the F1 folder preview's left list (arrows, Home, End, ...).
+    FolderLookKey {
+        key: String,
+        modifiers: gpui::Modifiers,
     },
 }
 
@@ -209,6 +235,65 @@ impl PreviewPane {
         }
     }
 
+    /// Scrolls every left file list of a preview (F1 folder preview, archive preview and the side
+    /// preview pane's folder/archive lists) so its currently selected row is visible. Called when a
+    /// preview opens and whenever a selection is settled, so a selected file beyond the window's
+    /// bottom is brought into view without the user scrolling.
+    pub(in crate::explorer) fn scroll_left_lists_to_selection(&self) {
+        let previewer = &self.previewer;
+        if let Some(split) = &previewer.folder_split {
+            let ix = split
+                .selected
+                .first()
+                .and_then(|name| split.entries.iter().position(|e| e.name == *name))
+                .or_else(|| {
+                    self.preview.as_ref().and_then(|p| {
+                        (p.path.parent() == Some(split.dir.as_path()))
+                            .then(|| {
+                                split
+                                    .entries
+                                    .iter()
+                                    .position(|e| split.dir.join(&*e.name) == p.path)
+                            })
+                            .flatten()
+                    })
+                })
+                .or(split.cursor);
+            if let Some(ix) = ix {
+                split
+                    .scroll
+                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+            }
+        }
+        if let Some(split) = &previewer.archive_split {
+            let ix = previewer
+                .archive_selected
+                .as_deref()
+                .and_then(|rel| split.listing.items.iter().position(|item| item.path == rel));
+            if let Some(ix) = ix {
+                split
+                    .scroll
+                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+            }
+        }
+        if let Some(name) = &previewer.pane_list_selected {
+            let ix = match self.preview.as_ref().map(|p| &p.body) {
+                Some(PreviewBody::Folder { entries, .. }) => {
+                    entries.iter().position(|e| e.name == *name)
+                }
+                Some(PreviewBody::Archive(listing)) => {
+                    listing.items.iter().position(|item| item.path == **name)
+                }
+                _ => None,
+            };
+            if let Some(ix) = ix {
+                previewer
+                    .scroll
+                    .scroll_to_item(ix, gpui::ScrollStrategy::Nearest);
+            }
+        }
+    }
+
     /// The pane's state the preview draws from changed, or may have: redraws only if it did.
     pub(in crate::explorer) fn set_props(&mut self, props: PreviewProps, cx: &mut Context<Self>) {
         // Quick Look closed: the next time it opens, it opens on another first item.
@@ -225,33 +310,46 @@ impl PreviewPane {
                 // Quick Look opens on what the preview already read: an archive listing at hand
                 // becomes the split's left list.
                 let split = self.preview.as_ref().and_then(|preview| match &preview.body {
-                    PreviewBody::Archive(listing) => Some(ArchiveSplit {
-                        archive: preview.path.clone(),
-                        listing: Arc::clone(listing),
-                    }),
+                    PreviewBody::Archive(listing) => Some(ArchiveSplit::new(
+                        preview.path.clone(),
+                        Arc::clone(listing),
+                    )),
                     _ => None,
                 });
                 self.previewer.archive_split = split;
                 // The same for a folder already read in the side preview: its entries become the
-                // F1 split's left list; a hovered file inside it previews on the right.
+                // F1 split's left list; the file shown in it is selected there.
                 self.previewer.folder_split = self.preview.as_ref().and_then(|preview| {
                     if arke_core::archive_path::in_archive(&preview.path) {
                         return None;
                     }
                     match &preview.body {
-                        PreviewBody::Folder { entries, total } => Some(FolderSplit {
-                            dir: preview.path.clone(),
-                            entries: Arc::clone(entries),
-                            total: *total,
-                        }),
+                        PreviewBody::Folder { entries, total } => {
+                            let mut split = FolderSplit::new(
+                                preview.path.clone(),
+                                Arc::clone(entries),
+                                *total,
+                                cx,
+                            );
+                            if preview.path.parent() == Some(split.dir.as_path()) {
+                                split.selected = vec![Arc::clone(&preview.entry.name)];
+                                split.cursor = entries.iter().position(|e| e.name == preview.entry.name);
+                            }
+                            Some(split)
+                        }
                         _ => None,
                     }
                 });
+                if let Some(split) = &self.previewer.folder_split {
+                    cx.emit(PreviewEvent::FocusFolderLook(split.focus.clone()));
+                }
+                self.scroll_left_lists_to_selection();
             }
             if closed {
                 self.previewer.archive_split = None;
                 self.previewer.archive_selected = None;
                 self.previewer.folder_split = None;
+                self.previewer.folder_look_rename = None;
                 self.previewer.video_hover = false;
                 self.previewer.video_bounds.set(None);
                 self.previewer.hover_read = false;
@@ -313,6 +411,7 @@ impl PreviewPane {
         self.previewer.archive_split = None;
         self.previewer.archive_selected = None;
         self.previewer.folder_split = None;
+        self.previewer.folder_look_rename = None;
         self.previewer.video_hover = false;
         self.previewer.video_bounds.set(None);
         self.reset_zoom(cx);
@@ -347,15 +446,73 @@ impl PreviewPane {
 pub(crate) struct ArchiveSplit {
     pub(super) archive: PathBuf,
     pub(super) listing: Arc<arke_core::archive::ArchiveListing>,
+    /// Scroll handle of the left list, so the selected entry can be scrolled into view.
+    pub(super) scroll: gpui::ScrollHandle,
+}
+
+impl ArchiveSplit {
+    pub(super) fn new(
+        archive: PathBuf,
+        listing: Arc<arke_core::archive::ArchiveListing>,
+    ) -> Self {
+        Self {
+            archive,
+            listing,
+            scroll: gpui::ScrollHandle::new(),
+        }
+    }
 }
 
 /// A folder shown in Quick Look (F1): its entries stay on the left while the right half previews
 /// the file the pointer rests on.
 pub(crate) struct FolderSplit {
-    pub(super) dir: PathBuf,
-    pub(super) entries: Arc<Vec<Entry>>,
-    pub(super) total: usize,
+    pub(crate) dir: PathBuf,
+    pub(crate) entries: Arc<Vec<Entry>>,
+    pub(crate) total: usize,
+    /// The selection of the F1 folder preview's left list, like a second file list window.
+    pub(crate) selected: Vec<Arc<str>>,
+    /// Cursor row of the F1 folder preview's left list.
+    pub(super) cursor: Option<usize>,
+    /// Scroll handle of the left list, so the selected row can be scrolled into view.
+    pub(super) scroll: gpui::ScrollHandle,
+    /// Focus handle of the left list, so clicking or opening it gives it the keyboard.
+    pub(crate) focus: gpui::FocusHandle,
 }
+
+impl FolderSplit {
+    pub(super) fn new(
+        dir: PathBuf,
+        entries: Arc<Vec<Entry>>,
+        total: usize,
+        cx: &mut Context<PreviewPane>,
+    ) -> Self {
+        Self {
+            dir,
+            entries,
+            total,
+            selected: Vec::new(),
+            cursor: None,
+            scroll: gpui::ScrollHandle::new(),
+            focus: cx.focus_handle(),
+        }
+    }
+}
+
+/// Key of a decoded image kept for instant revisits while stepping through pictures.
+type ImageKey = (PathBuf, u64, Option<std::time::SystemTime>, u32, u32);
+
+/// A decoded image kept briefly so stepping back and forth doesn't decode it again.
+pub(super) struct CachedImage {
+    pub(super) image: Arc<gpui::RenderImage>,
+    pub(super) width: u32,
+    pub(super) height: u32,
+    pub(super) info: Option<arke_core::exif::PhotoInfo>,
+    /// Monotonic write order, used to evict the oldest decoded image first.
+    seq: u64,
+}
+
+/// How many decoded images to keep per pane (about 120 MB at 1600 px).
+const IMAGE_CACHE_LIMIT: usize = 12;
 
 /// The preview pane's and Quick Look's own state: the read in flight, the boundary under the
 /// pane's frame, the scroll positions and scrollbars of both, Quick Look's zoom and the PDF pages
@@ -403,7 +560,15 @@ pub(crate) struct Previewer {
     /// target: an archive inside the split is shown on the right without replacing the split.
     pub(super) hover_read: bool,
     /// A folder shown in Quick Look, with the split hover preview on the right.
-    pub(super) folder_split: Option<FolderSplit>,
+    pub(crate) folder_split: Option<FolderSplit>,
+    /// An inline rename box open on a row of the F1 folder preview's left list.
+    pub(super) folder_look_rename: Option<(Arc<str>, Entity<crate::text_input::TextInput>)>,
+    /// The Explorer tab that runs drops onto the F1 folder preview's left list.
+    pub(super) drop_tab: Option<crate::spring::Target>,
+    /// Recently decoded images, so reversing through a folder is instant.
+    pub(super) image_cache: std::collections::HashMap<ImageKey, CachedImage>,
+    /// Next write order for [`Self::image_cache`].
+    seq_image: u64,
     /// Height the pane's frame got at the last layout (less than asked for in a short window), so
     /// a PDF's pages fit what is shown.
     pub(super) frame_h: Rc<Cell<Option<Pixels>>>,
@@ -458,6 +623,10 @@ impl Previewer {
             pane_list_selected: None,
             hover_read: false,
             folder_split: None,
+            folder_look_rename: None,
+            drop_tab: None,
+            image_cache: std::collections::HashMap::new(),
+            seq_image: 0,
             frame_h: Rc::default(),
             split: Rc::default(),
             info_scroll: Default::default(),
@@ -497,6 +666,68 @@ impl Previewer {
         self.task = None;
         self.stop_folder_total();
         self.stop_unpacking();
+    }
+
+    /// Keeps a decoded picture for an immediate revisit (fast stepping through images).
+    pub(super) fn cache_image(
+        &mut self,
+        path: &std::path::Path,
+        entry: &Entry,
+        image: Arc<gpui::RenderImage>,
+        width: u32,
+        height: u32,
+        info: Option<arke_core::exif::PhotoInfo>,
+    ) {
+        let key: ImageKey = (
+            path.to_path_buf(),
+            entry.size,
+            entry.modified,
+            width,
+            height,
+        );
+        // Evict the oldest written image first (write-order LRU), never a random HashMap key.
+        self.image_cache.remove(&key);
+        if self.image_cache.len() >= IMAGE_CACHE_LIMIT
+            && let Some(old) = self
+                .image_cache
+                .iter()
+                .min_by_key(|(_, cached)| cached.seq)
+                .map(|(key, _)| key.clone())
+        {
+            self.image_cache.remove(&old);
+        }
+        let seq = self.seq_image;
+        self.seq_image += 1;
+        self.image_cache.insert(
+            key,
+            CachedImage {
+                image,
+                width,
+                height,
+                info,
+                seq,
+            },
+        );
+    }
+
+    /// A picture already decoded for `entry`, so it can be shown without a background read.
+    pub(super) fn cached_image(
+        &self,
+        path: &std::path::Path,
+        entry: &Entry,
+    ) -> Option<CachedImage> {
+        self.image_cache
+            .iter()
+            .find(|((p, size, modified, _, _), _)| {
+                p == path && *size == entry.size && *modified == entry.modified
+            })
+            .map(|(_, cached)| CachedImage {
+                image: Arc::clone(&cached.image),
+                width: cached.width,
+                height: cached.height,
+                info: cached.info.clone(),
+                seq: cached.seq,
+            })
     }
 
     /// The boundary under the pane's frame is being dragged.
