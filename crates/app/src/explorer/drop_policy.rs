@@ -374,6 +374,8 @@ pub(crate) enum Target {
     /// Where folders are added to the favorites and nothing else: a gap between favorites, the
     /// Favorites heading, the "Add to favorites" slot.
     FavoritesGap,
+    /// The starred Favorites list at the top of the sidebar: dropped files and folders join it.
+    StarredFavorites,
     /// A Back button.
     Back,
     /// The path bar's "..." (its collapsed levels).
@@ -827,6 +829,7 @@ fn files(input: &DropInput<'_>) -> DropDecision {
             add_favorite(insert_at(input.zone), input.allowed)
         }
         Target::FavoritesGap if can_pin(input) => add_favorite(Insert::Here, input.allowed),
+        Target::StarredFavorites if can_star(input) => add_starred(input.allowed),
         Target::Folder(role) => into_folder(input, role),
         Target::Program => open_with(input),
         Target::UnreadShortcut => wait_for_shortcut(input),
@@ -847,7 +850,7 @@ fn files(input: &DropInput<'_>) -> DropDecision {
             refused(Some(Label::NoTarget), countdown)
         }
         Target::Outside => hand_out(input),
-        Target::FavoritesGap | Target::SidebarSpace | Target::Nothing => {
+        Target::FavoritesGap | Target::StarredFavorites | Target::SidebarSpace | Target::Nothing => {
             refused(Some(Label::NoTarget), None)
         }
     }
@@ -861,6 +864,16 @@ fn can_pin(input: &DropInput<'_>) -> bool {
         Source::Files | Source::Shelf | Source::External
     ) && matches!(input.payload.folders, Folders::All | Folders::OrPrograms)
         && !input.payload.in_temp
+}
+
+/// Whether the dragged items can join the starred Favorites list: any files or folders on disk
+/// from a list, the shelf or another program.
+fn can_star(input: &DropInput<'_>) -> bool {
+    matches!(
+        input.source,
+        Source::Files | Source::Shelf | Source::External
+    ) && !input.payload.in_temp
+        && input.payload.count > 0
 }
 
 const fn insert_at(zone: Zone) -> Insert {
@@ -1206,6 +1219,21 @@ fn add_favorite(at: Insert, allowed: Allowed) -> DropDecision {
     }
 }
 
+fn add_starred(allowed: Allowed) -> DropDecision {
+    let Some(shown) = allowed.pick(Transfer::Link) else {
+        return refused(Some(Label::NoTarget), None);
+    };
+    DropDecision {
+        op: Op::AddFavorite,
+        accepts: true,
+        ole_effect: Some(shown.effect()),
+        highlight: Highlight::AddTo,
+        label: Some(Label::AddFavorite),
+        keys_matter: false,
+        spring: None,
+    }
+}
+
 /// The drag leaves the window.
 fn hand_out(input: &DropInput<'_>) -> DropDecision {
     if input.button == Button::Touch {
@@ -1261,6 +1289,7 @@ fn favorite(target: Target) -> DropDecision {
         | Target::Back
         | Target::MoreLevels
         | Target::TabPage { .. }
+        | Target::StarredFavorites
         | Target::SidebarSpace => Op::KeepFavorite,
     };
     DropDecision {

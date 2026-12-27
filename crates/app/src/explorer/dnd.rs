@@ -1058,6 +1058,7 @@ const fn shows_ole_effect(external_paths: bool, own_drag_outside: bool) -> bool 
 
 impl Render for DragPreview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::List);
         // Hidden while Windows draws its own drag image outside the window; otherwise it sticks to
         // the edge.
         if cx.has_global::<DraggingOutside>() {
@@ -1551,6 +1552,9 @@ pub(crate) enum Added {
         items: Vec<(PathBuf, bool)>,
         at: Insert,
     },
+    /// The paths, each with whether it is a folder, to join the starred list at the top of the
+    /// sidebar.
+    Starred(Vec<(PathBuf, bool)>),
 }
 
 type AddFn = Rc<dyn Fn(Added, &mut Window, &mut App)>;
@@ -2333,19 +2337,24 @@ fn carry_out(
         }
         (Op::AddFavorite, Some(add)) => {
             finish_drop(cx);
-            let at = match decision.highlight {
-                Highlight::Insert(at) => at,
-                Highlight::Off | Highlight::Into | Highlight::AddTo => Insert::Here,
-            };
-            let programs = drag.programs;
-            let items = Arc::unwrap_or_clone(drag.paths)
-                .into_iter()
-                .map(|path| {
-                    let folder = !programs.contains(&path);
-                    (path, folder)
-                })
-                .collect();
-            add.as_ref()(Added::Favorites { items, at }, window, cx);
+            if place.target == Target::StarredFavorites {
+                let items = shelf_items(cx);
+                add.as_ref()(Added::Starred(items), window, cx);
+            } else {
+                let at = match decision.highlight {
+                    Highlight::Insert(at) => at,
+                    Highlight::Off | Highlight::Into | Highlight::AddTo => Insert::Here,
+                };
+                let programs = drag.programs;
+                let items = Arc::unwrap_or_clone(drag.paths)
+                    .into_iter()
+                    .map(|path| {
+                        let folder = !programs.contains(&path);
+                        (path, folder)
+                    })
+                    .collect();
+                add.as_ref()(Added::Favorites { items, at }, window, cx);
+            }
         }
         (Op::AddToShelf | Op::AddTag | Op::SetIcon | Op::AddFavorite | Op::OpenBeside, None) => {}
         _ => {

@@ -224,6 +224,18 @@ impl Settings {
     pub(crate) fn rename_favorite(&mut self, path: &Path, name: &str, default: &str) {
         set_name(&mut self.favorite_names, path, name, default);
     }
+
+    /// The name the user gave a starred favorite at the top of the sidebar.
+    pub(crate) fn starred_name(&self, path: &Path) -> Option<&str> {
+        self.starred_favorite_names
+            .get(&key(path))
+            .map(String::as_str)
+    }
+
+    /// Gives a starred favorite a name. Empty, or the default name, brings the default back.
+    pub(crate) fn rename_starred_favorite(&mut self, path: &Path, name: &str, default: &str) {
+        set_name(&mut self.starred_favorite_names, path, name, default);
+    }
 }
 
 /// A typed name as it is kept: no control characters, trimmed, at most [`NAME_MAX`] characters.

@@ -426,8 +426,12 @@ impl Decoration {
     }
 
     /// [`Self::name`] as the views draw it, with the words searched for marked.
-    pub(in crate::explorer) fn name_text(&self) -> NameText {
-        self.marked_name(theme::found_wash())
+    pub(in crate::explorer) fn name_text(&self, selected: bool) -> NameText {
+        self.marked_name(if selected {
+            theme::row_found_wash()
+        } else {
+            theme::found_wash()
+        })
     }
 
     /// [`Self::name_text`] over the shade on a picture, which is dark in every theme.
@@ -444,9 +448,10 @@ impl Decoration {
         NameText::new(self.name(), self.found.clone(), wash).telling(self.whole.clone())
     }
 
-    /// `el`, the item's row or tile, in a hidden item's color if it is one, translucent while it
-    /// is cut, and faded while tags it doesn't have are lit.
-    pub(in crate::explorer) fn dress<E: Styled>(&self, el: E) -> E {
+    /// `el`, the item's row or tile, in the selected row's white bold text if it is selected, in a
+    /// hidden item's color if it is one, translucent while it is cut, and faded while tags it
+    /// doesn't have are lit.
+    pub(in crate::explorer) fn dress<E: Styled>(&self, el: E, selected: bool) -> E {
         #[cfg(test)]
         {
             if self.hidden {
@@ -459,11 +464,16 @@ impl Decoration {
                 self.drew("faded for tags");
             }
         }
-        let el = el.text_color(if self.hidden {
-            theme::text_subtle()
+        let el = if selected {
+            el.text_color(theme::row_selected_text())
+                .font_weight(theme::row_selected_weight())
         } else {
-            theme::text()
-        });
+            el.text_color(if self.hidden {
+                theme::text_subtle()
+            } else {
+                theme::text()
+            })
+        };
         let cut = self.cut.then_some(FADED);
         match (cut, self.tags.shows) {
             (None, None) => el,

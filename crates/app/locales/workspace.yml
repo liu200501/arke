@@ -5347,3 +5347,21 @@ sidebar.quick_access:
   uk: Quick Access
   sk: Quick Access
   cs: Quick Access
+sidebar.starred_empty:
+  en: Drag files or folders here to add to favorites
+  zh-TW: 把檔案或資料夾拖到這裡加入最愛
+  zh-CN: 把文件或文件夹拖到这里收藏
+  de: Dateien oder Ordner hierher ziehen, um sie zu den Favoriten hinzuzufügen
+  es: Arrastra archivos o carpetas aquí para añadirlos a favoritos
+  pt-BR: Arraste arquivos ou pastas aqui para adicionar aos favoritos
+  ja: ファイルやフォルダーをここにドラッグしてお気に入りに追加
+  ru: Перетащите сюда файлы или папки, чтобы добавить в избранное
+  fr: "Déposez des fichiers ou dossiers ici pour les ajouter aux favoris"
+  ko: 파일이나 폴더를 여기로 끌어다 즐겨찾기에 추가
+  th: ลากไฟล์หรือโฟลเดอร์มาที่นี่เพื่อเพิ่มในรายการโปรด
+  vi: Kéo tệp hoặc thư mục vào đây để thêm vào mục yêu thích
+  it: Trascina qui file o cartelle per aggiungerli ai preferiti
+  pl: Przeciągnij tutaj pliki lub foldery, aby dodać je do ulubionych
+  uk: Перетягніть сюди файли або папки, щоб додати до вибраного
+  sk: Presuňte sem súbory alebo priečinky na pridanie do obľúbených
+  cs: Přetáhněte sem soubory nebo složky pro přidání do oblíbených

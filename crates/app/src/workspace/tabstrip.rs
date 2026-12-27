@@ -408,6 +408,7 @@ impl Workspace {
         window: &Window,
         cx: &App,
     ) -> Pixels {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
         let widest = self.unpinned_tab_width(side);
         let sidebar = self.sidebar.read(cx);
         let Some(row) = sidebar.props.tabs.rows.get(ix) else {

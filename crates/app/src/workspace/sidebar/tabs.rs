@@ -21,7 +21,7 @@ use crate::assets::Icon;
 use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::TakesDrops as _;
 use crate::settings::SettingsStore;
-use crate::theme;
+use crate::theme::{self, UiFont as _};
 use crate::workspace::{DraggedTab, TooltipBelowExt as _, Workspace};
 
 /// How far the edges of the stacked tabs show under its card (#318).
@@ -588,6 +588,7 @@ impl Sidebar {
         strip_close: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
         let tabs = &self.props.tabs;
         let Some(tab) = tabs.rows.get(ix) else {
             return div().into_any_element();
@@ -623,6 +624,7 @@ impl Sidebar {
         let row = div()
             .id(gpui::ElementId::from(("tab", tab.id)))
             .debug_selector(|| format!("tab-{ix}"))
+            .ui_font()
             // In the sidebar the space under the tab is of the group too (`Self::with_gap`).
             .when(horizontal, |d| d.group(group.clone()))
             .h(row_h)

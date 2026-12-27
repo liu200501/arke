@@ -246,7 +246,7 @@ pub(crate) enum Refused {
     /// Not one of the two flags followed by exactly one path.
     #[error("expected --register-elevated or --unregister-elevated and one exe path")]
     Arguments,
-    /// A portable copy leaves the registry alone (#345).
+    /// Refused by a caller that asks to keep the registry alone (only in tests now).
     #[error("a portable copy leaves the registry alone")]
     Portable,
     /// Not an absolute `.exe` path without a quote.
@@ -260,7 +260,8 @@ pub(crate) enum Refused {
 /// Checks the elevated run's command line (`args` with the program first) against its own exe
 /// `own`: one of the two flags, then exactly one absolute `.exe` path without a quote that names
 /// `own` (letter case aside). Anything else is refused, so the run can't be made to register
-/// another program machine-wide, or a copy that keeps the registry alone (`portable`).
+/// another program machine-wide. The `portable` refusal is kept for callers that deliberately
+/// disable machine-wide registration; `run_cli` passes `false` so portable copies can use it.
 pub(crate) fn parse(args: &[String], own: &Path, portable: bool) -> Result<Elevated, Refused> {
     let [_, flag, path] = args else {
         return Err(Refused::Arguments);

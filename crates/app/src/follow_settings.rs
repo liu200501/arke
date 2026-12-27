@@ -379,7 +379,8 @@ impl gpui::Global for JumpList {}
 /// before the taskbar button can be right-clicked (Arke is no longer in front then), not at every
 /// folder opened. One background thread handles only the latest request, so changes don't queue.
 pub(crate) fn follow_jump_list(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
-    // The jump list lives in the user's profile; portable mode writes nothing there (#345).
+    // The jump list lives in the user's profile and has no manual integration switch: unlike the
+    // Start menu, startup, folder handling and search service, a portable copy never writes it.
     if paths::is_portable() {
         return;
     }

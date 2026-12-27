@@ -620,6 +620,11 @@ impl Preview {
         })
     }
 
+    /// The program a command-line setting starts (`None` for a pipe-only setting).
+    pub(crate) fn program(&self) -> Option<&Path> {
+        self.launch.as_ref().map(|launch| launch.program.as_path())
+    }
+
     /// Previews `item`: writes to the pipe if there is one, and starts the program if there is no
     /// pipe to write to (and a fallback command). Returns once the line is written or the program
     /// has started; an error means neither happened, and the caller shows its own Quick Look.
@@ -655,6 +660,46 @@ impl Preview {
         };
         let message = template(message.trim(), Use::Preview)?;
         pipe.write_with(shell, &message, item)
+    }
+}
+
+/// The program at the start of the command-line form of `line` (`None` for an empty line, a
+/// pipe form or a line with no program). Reads only the text, never the disk.
+pub(crate) fn command_program(line: &str) -> Option<&str> {
+    let line = line.trim();
+    if line.is_empty() || strip_ignore_case(line, PIPE_FORM).is_some() {
+        return None;
+    }
+    let (program, _) = split_program(line);
+    let program = program.trim();
+    (!program.is_empty()).then_some(program)
+}
+
+/// Adds fixed arguments to a command-line setting, directly after its program and before the
+/// user's own arguments (the program is quoted again when it has whitespace). A pipe form and an
+/// empty line are returned as they are. The arguments are literal flags, never run through a
+/// shell.
+pub(crate) fn with_program_args(line: &str, extra: &[&str]) -> String {
+    let line = line.trim();
+    if extra.is_empty() || line.is_empty() || strip_ignore_case(line, PIPE_FORM).is_some() {
+        return line.to_owned();
+    }
+    let (program, args) = split_program(line);
+    let program = program.trim();
+    if program.is_empty() {
+        return line.to_owned();
+    }
+    let program = if line.starts_with('"') || program.contains(char::is_whitespace) {
+        format!("\"{program}\"")
+    } else {
+        program.to_owned()
+    };
+    let extra = extra.join(" ");
+    let args = args.trim();
+    if args.is_empty() {
+        format!("{program} {extra}")
+    } else {
+        format!("{program} {extra} {args}")
     }
 }
 

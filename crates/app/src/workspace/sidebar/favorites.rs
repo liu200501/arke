@@ -16,18 +16,19 @@ use gpui::{
 use rust_i18n::t;
 
 use super::pin_drag::start_pin_drag;
-use super::sections::{section_id, section_rule};
+use super::sections::{section_id, section_label, section_rule};
 use super::tiles::tile_icon_size;
 use super::tree::TreeIcon;
 use super::{
-    DraggedPin, FileDropTarget as _, Sidebar, SidebarAction, SidebarEvent, display_name, place_icon,
+    DraggedPin, FileDropTarget as _, Sidebar, SidebarAction, SidebarEvent, SidebarRow, display_name,
+    place_icon, row,
 };
 use crate::a11y::A11yExt as _;
 use crate::assets::{Icon, folder_glyph};
 use crate::explorer::drop_policy::{Role, Target as DropTarget};
 use crate::explorer::enter::into_zip;
-use crate::explorer::{Added, DropPlace, Edges, Look, TakesDrops as _};
-use crate::settings::{PinSlot, SettingsStore, SidebarSection};
+use crate::explorer::{Added, DropPlace, Edges, Look, TakesDrops as _, path_icon};
+use crate::settings::{PinSlot, SettingsStore, SidebarSection, StarredFavorite};
 use crate::shell::Place;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -207,6 +208,172 @@ impl Sidebar {
         tiles_of(settings, self.places(cx))
     }
 
+    /// The starred Favorites list at the top of the sidebar: its heading, the items dragged there
+    /// and the place they go, or a hint while it is empty. The whole block takes file drags.
+    pub(super) fn render_starred_favorites(
+        &self,
+        current: Option<&Path>,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let enabled = SettingsStore::global(cx).read(cx).settings.starred_favorites_on;
+        if !enabled {
+            return Vec::new();
+        }
+        let entries: Vec<(PathBuf, String, bool, Option<Icon>)> = {
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            let places = self.places(cx);
+            settings
+                .starred_favorites
+                .iter()
+                .filter(|fav| !settings.is_excluded_path(&fav.path))
+                .map(|fav| {
+                    let label = starred_label(settings, places, fav);
+                    let icon = places
+                        .iter()
+                        .find(|p| p.path == fav.path)
+                        .map(|p| place_icon(p.kind));
+                    (fav.path.clone(), label, fav.folder, icon)
+                })
+                .collect()
+        };
+        let mut children: Vec<AnyElement> = Vec::new();
+        children.push(
+            div()
+                .id("starred-favorites-heading")
+                .debug_selector(|| "starred-favorites-heading".to_owned())
+                .flex()
+                .flex_none()
+                .items_center()
+                .child(section_label(
+                    "starred-favorites",
+                    Icon::Star,
+                    SharedString::from(t!("sidebar.favorites").into_owned()),
+                ))
+                .into_any_element(),
+        );
+        if entries.is_empty() {
+            children.push(
+                div()
+                    .debug_selector(|| "starred-favorites-empty".to_owned())
+                    .mx(theme::s_4())
+                    .mb(theme::s_4())
+                    .px(theme::s_8())
+                    .py(theme::s_8())
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_8())
+                    .border_1()
+                    .border_dashed()
+                    .border_color(theme::line())
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(t!("sidebar.starred_empty").into_owned())
+                    .into_any_element(),
+            );
+        } else {
+            for (ix, (path, label, folder, icon)) in entries.into_iter().enumerate() {
+                children.push(self.render_starred_row(
+                    ix, &path, label, folder, icon, current, cx,
+                ));
+            }
+        }
+        let place = Workspace::starred_drop_place(&self.workspace);
+        vec![div()
+            .id("starred-favorites-block")
+            .debug_selector(|| "starred-favorites-block".to_owned())
+            .flex()
+            .flex_none()
+            .flex_col()
+            .pb(theme::s_4())
+            .children(children)
+            .with_file_drop(place, cx)
+            .into_any_element()]
+    }
+
+    /// One row of the starred Favorites list: opens on a click, and its menu renames or removes
+    /// it.
+    fn render_starred_row(
+        &self,
+        ix: usize,
+        path: &Path,
+        label: String,
+        folder: bool,
+        icon: Option<Icon>,
+        current: Option<&Path>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let here = folder && current == Some(path);
+        let glyph = if folder {
+            Some(icon.unwrap_or_else(|| folder_glyph(path)))
+        } else {
+            None
+        };
+        let visual = match glyph {
+            Some(icon) => svg()
+                .path(icon.path())
+                .flex_none()
+                .size(theme::icon())
+                .text_color(theme::text_muted())
+                .into_any_element(),
+            None => path_icon(path, theme::icon()),
+        };
+        let open = path.to_path_buf();
+        let menu_path = path.to_path_buf();
+        let renaming = self.starred_rename_box(path);
+        div()
+            .id(("starred-favorite-row", ix))
+            .debug_selector(move || format!("starred-favorite-row-{ix}"))
+            .h(theme::h_row_side())
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(theme::s_4())
+            .pl(theme::s_4())
+            .pr(theme::s_8())
+            .rounded(theme::r_8())
+            .when(here, |d| d.bg(theme::selection()))
+            .when(!here, |d| d.hover(|s| s.bg(theme::wash())))
+            .cursor_pointer()
+            .child(div().size(theme::s_20()).flex_none())
+            .child(div().flex_none().child(visual))
+            .child(match renaming {
+                Some(input) => crate::place_names::rename_box(input),
+                None => div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .pl(theme::s_4())
+                    .child(label)
+                    .into_any_element(),
+            })
+            .on_click(cx.listener(move |_, e: &ClickEvent, _, cx| {
+                if e.click_count() <= 1 {
+                    if folder {
+                        cx.emit(SidebarEvent::Open {
+                            path: open.clone(),
+                            modifiers: e.modifiers(),
+                        });
+                    } else {
+                        cx.emit(SidebarEvent::Action(SidebarAction::OpenFile(
+                            open.clone(),
+                        )));
+                    }
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |_, e: &MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    cx.emit(SidebarEvent::OpenMenu {
+                        position: e.position,
+                        items: starred_favorite_menu(&menu_path),
+                    });
+                }),
+            )
+            .into_any_element()
+    }
+
     /// Pins section: the "Favorites" heading, then what it owns (#648): the draggable tiles, and
     /// the list below them: favorites whose name doesn't fit on a tile (#174), then the pinned
     /// folders. `rule`: it is right under the tabs, so a rule sets it apart; `offset`: where its
@@ -218,7 +385,11 @@ impl Sidebar {
         offset: usize,
         cx: &mut Context<Self>,
     ) -> (Vec<AnyElement>, Option<usize>) {
-        let renaming = self.favorite_rename.is_some();
+        let mut out = self.render_starred_favorites(current, cx);
+        let renaming = matches!(
+            self.favorite_rename.as_ref().map(|r| &r.what),
+            Some(Renamed::Favorite { .. } | Renamed::Group(_))
+        );
         let settings = &SettingsStore::global(cx).read(cx).settings;
         let pinned = settings.pinned.clone();
         let groups = self.group_blocks(settings);
@@ -278,7 +449,6 @@ impl Sidebar {
                 tiles.push(self.tile_drag_shell(ix, cell, &path, tile, cx));
             }
         }
-        let mut out = Vec::new();
         if heading {
             if rule {
                 out.push(section_rule(section_id(SidebarSection::Favorites).0));
@@ -375,18 +545,8 @@ impl Sidebar {
         if entries.is_empty() {
             return Vec::new();
         }
-        let mut out = vec![
-            div()
-                .id("quick-access-heading")
-                .debug_selector(|| "quick-access-heading".to_owned())
-                .pt(theme::s_8())
-                .pb(theme::s_2())
-                .px(theme::s_8())
-                .text_size(theme::fs_11())
-                .text_color(theme::text_subtle())
-                .child(t!("sidebar.quick_access").into_owned())
-                .into_any_element(),
-        ];
+        // The section's own heading now reads Quick Access: its rows follow it directly.
+        let mut out = Vec::new();
         for (ix, (path, label, icon)) in entries.into_iter().enumerate() {
             let here = current == Some(path.as_path());
             let open = path.clone();
@@ -719,6 +879,14 @@ impl Sidebar {
             .map(|r| r.input.clone())
     }
 
+    /// The box to draw for `path` while it is the starred favorite being renamed.
+    pub(crate) fn starred_rename_box(&self, path: &Path) -> Option<Entity<TextInput>> {
+        self.favorite_rename
+            .as_ref()
+            .filter(|r| matches!(&r.what, Renamed::Starred { path: p, .. } if p == path))
+            .map(|r| r.input.clone())
+    }
+
     /// The same for the group called `name`.
     pub(crate) fn group_rename_box(&self, name: &str) -> Option<Entity<TextInput>> {
         self.favorite_rename
@@ -792,9 +960,58 @@ fn favorite_default(settings: &crate::settings::Settings, places: &[Place], path
     }
 }
 
+/// What a starred favorite is called: the name the user gave it, else its default.
+fn starred_label(
+    settings: &crate::settings::Settings,
+    places: &[Place],
+    fav: &StarredFavorite,
+) -> String {
+    settings
+        .starred_name(&fav.path)
+        .map_or_else(|| starred_default(settings, places, fav), str::to_owned)
+}
+
+/// What a starred favorite is called without a name of its own: the place's name or the folder's,
+/// and a file's without its shortcut extension, as the list shows it.
+fn starred_default(
+    settings: &crate::settings::Settings,
+    places: &[Place],
+    fav: &StarredFavorite,
+) -> String {
+    if fav.folder {
+        if let Some(place) = places.iter().find(|p| p.path == fav.path) {
+            return crate::place_names::place_label(&settings.place_names, place);
+        }
+        display_name(&fav.path)
+    } else {
+        let name = display_name(&fav.path);
+        arke_core::filetype::without_shortcut_extension(&name).to_owned()
+    }
+}
+
+/// The menu of a starred favorite at the top of the sidebar: rename it or take it off the list.
+fn starred_favorite_menu(path: &Path) -> Vec<SidebarRow> {
+    vec![
+        row(
+            t!("menu.rename"),
+            SidebarAction::RenameStarredFavorite(path.to_path_buf()),
+        ),
+        row(
+            t!("sidebar.remove_favorite"),
+            SidebarAction::RemoveStarredFavorite(path.to_path_buf()),
+        ),
+    ]
+}
+
 /// What is renamed in place in the favorites.
 enum Renamed {
     Favorite {
+        path: PathBuf,
+        /// Its name without one of its own; typing it (or nothing) brings it back.
+        default: String,
+    },
+    /// A starred favorite at the top of the sidebar.
+    Starred {
         path: PathBuf,
         /// Its name without one of its own; typing it (or nothing) brings it back.
         default: String,
@@ -913,6 +1130,38 @@ impl Workspace {
         DropPlace::new(DropTarget::RecycleBin, Self::tab_target(ws)).key("recycle-row")
     }
 
+    /// The starred Favorites list at the top of the sidebar as a place that takes file drags:
+    /// files and folders join it.
+    pub(super) fn starred_drop_place(ws: &gpui::WeakEntity<Self>) -> DropPlace {
+        DropPlace::new(DropTarget::StarredFavorites, Self::tab_target(ws))
+            .key("starred-favorites")
+            .on_add(move |added, _, cx| {
+                if let Added::Starred(items) = added {
+                    let _ = ws.update(cx, |ws, cx| ws.add_starred_favorites(items, cx));
+                }
+            })
+    }
+
+    /// Adds dropped files and folders to the starred list, finding out for another program's
+    /// paths which of them are folders.
+    pub(super) fn add_starred_favorites(
+        &mut self,
+        items: Vec<(PathBuf, bool)>,
+        cx: &mut Context<Self>,
+    ) {
+        let items: Vec<(PathBuf, bool)> = items
+            .into_iter()
+            .map(|(path, folder)| {
+                let folder = folder || path.is_dir();
+                (path, folder)
+            })
+            .collect();
+        SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.add_starred(&items), cx);
+        });
+        cx.notify();
+    }
+
     /// Favorite tiles: the user's list, or six common folders by default.
     pub(in crate::workspace) fn favorites(
         &self,
@@ -956,6 +1205,30 @@ impl Workspace {
             .map_or_else(|| default.clone(), str::to_owned);
         let path = path.to_path_buf();
         self.start_rename(Renamed::Favorite { path, default }, text, window, cx);
+    }
+
+    /// Starts renaming a starred favorite at the top of the sidebar in its row.
+    pub(super) fn start_starred_rename(
+        &mut self,
+        path: &Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let places = Arc::clone(&self.active_view().read(cx).places);
+        let settings = &SettingsStore::global(cx).read(cx).settings;
+        let Some(fav) = settings
+            .starred_favorites
+            .iter()
+            .find(|fav| fav.path == path)
+        else {
+            return;
+        };
+        let default = starred_default(settings, &places, fav);
+        let text = settings
+            .starred_name(path)
+            .map_or_else(|| default.clone(), str::to_owned);
+        let path = path.to_path_buf();
+        self.start_rename(Renamed::Starred { path, default }, text, window, cx);
     }
 
     /// Starts renaming the group called `name` (#1272) in its title.
@@ -1030,6 +1303,14 @@ impl Workspace {
             Renamed::Favorite { path, default } => {
                 SettingsStore::global(cx).update(cx, |s, cx| {
                     s.update(|st| st.rename_favorite(path, &typed, default), cx);
+                });
+            }
+            Renamed::Starred { path, default } => {
+                SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(
+                        |st| st.rename_starred_favorite(path, &typed, default),
+                        cx,
+                    );
                 });
             }
             Renamed::Group(name) => self.rename_group(name, &typed, cx),

@@ -3444,23 +3444,23 @@ settings.last_tab_home:
   sk: Otvoriť domovskú stránku
   cs: Otevřít úvodní stránku
 settings.portable:
-  en: "Portable mode: everything stays in the data folder next to arke.exe. The Windows integration options (Start menu, startup, folder handling) can still be enabled here."
-  zh-TW: "可攜模式：所有檔案都放在 arke.exe 旁的 data 資料夾；Windows 整合選項（開始功能表、開機啟動、資料夾接管）仍可在此手動開啟。"
-  zh-CN: "便携模式：所有文件都放在 arke.exe 旁的 data 文件夹；Windows 集成选项（开始菜单、开机启动、文件夹接管）仍可在这里手动开启。"
-  de: "Portabler Modus: Alles bleibt im Ordner data neben arke.exe, daher sind die Optionen, die in Windows schreiben würden (Startmenü, Autostart, Ordnerübernahme, Suchdienst), aus."
-  es: "Modo portátil: todo queda en la carpeta data junto a arke.exe, así que las opciones que escribirían en Windows (menú Inicio, inicio automático, gestión de carpetas, servicio de búsqueda) están desactivadas."
-  pt-BR: "Modo portátil: tudo fica na pasta data ao lado do arke.exe, então as opções que gravariam no Windows (menu Iniciar, inicialização, tratamento de pastas, serviço de pesquisa) estão desativadas."
-  ja: "ポータブルモード: すべてのファイルは arke.exe の隣の data フォルダーに保存されるため、Windows に書き込む設定（スタートメニュー、自動起動、フォルダーの引き継ぎ、検索サービス）はオフです。"
-  ru: "Переносной режим: все хранится в папке данных рядом с arke.exe, поэтому параметры, которые записывали бы данные в Windows (меню «Пуск», автозапуск, обработка папок, служба поиска), отключены."
-  fr: "Mode portable : tout reste dans le dossier de données à côté d'arke.exe ; les options qui écriraient dans Windows (menu Démarrer, démarrage, gestion des dossiers, service de recherche) sont donc désactivées."
-  ko: "포터블 모드: 모든 파일이 arke.exe 옆의 data 폴더에 저장되므로 Windows에 기록하는 옵션(시작 메뉴, 시작 프로그램, 폴더 처리, 검색 서비스)은 꺼져 있습니다."
-  th: "โหมดพกพา: ทุกอย่างอยู่ในโฟลเดอร์ข้อมูลข้าง arke.exe ดังนั้นตัวเลือกที่จะเขียนลง Windows (เมนูเริ่ม การเริ่มต้นระบบ การจัดการโฟลเดอร์ บริการค้นหา) จึงปิดอยู่"
-  vi: "Chế độ di động: mọi thứ nằm trong thư mục data cạnh arke.exe, nên các tùy chọn sẽ ghi vào Windows (menu Bắt đầu, khởi động cùng Windows, xử lý thư mục, dịch vụ tìm kiếm) đều tắt."
-  it: "Modalità portatile: tutto resta nella cartella data accanto ad arke.exe, quindi le opzioni che scriverebbero in Windows (menu Start, avvio automatico, gestione delle cartelle, servizio di ricerca) sono disattivate."
-  pl: "Tryb przenośny: wszystko pozostaje w folderze data obok arke.exe, więc opcje zapisujące dane w systemie Windows (menu Start, uruchamianie, obsługa folderów, usługa wyszukiwania) są wyłączone."
-  uk: "Портативний режим: усе зберігається в папці data поруч з arke.exe, тому параметри, що пишуть у Windows (меню «Пуск», автозапуск, обробка папок, служба пошуку), вимкнено."
-  sk: "Prenosný režim: všetko zostáva v priečinku data vedľa arke.exe, preto sú vypnuté možnosti, ktoré by zapisovali do Windows (ponuka Štart, spúšťanie, spracovanie priečinkov, služba vyhľadávania)."
-  cs: "Přenosný režim: vše zůstává ve složce data vedle arke.exe, proto jsou volby, které by zapisovaly do Windows (nabídka Start, spouštění, zpracování složek, vyhledávací služba), vypnuty."
+  en: "Portable mode: everything stays in the data folder next to arke.exe. The Windows integration options (Start menu, startup, folder handling, Win+E, live search service) can still be enabled here by hand."
+  zh-TW: "可攜模式：所有檔案都放在 arke.exe 旁的 data 資料夾；Windows 整合選項（開始功能表、開機啟動、資料夾接管、Win+E、即時搜尋服務）仍可在此手動開啟。"
+  zh-CN: "便携模式：所有文件都放在 arke.exe 旁的 data 文件夹；Windows 集成选项（开始菜单、开机启动、文件夹接管、Win+E、实时搜索服务）仍可在这里手动开启。"
+  de: "Portabler Modus: Alles bleibt im Ordner data neben arke.exe. Die Windows-Integrationsoptionen (Startmenü, Autostart, Ordnerübernahme, Win+E, Suchdienst für Live-Aktualisierungen) lassen sich hier trotzdem manuell aktivieren."
+  es: "Modo portátil: todo queda en la carpeta data junto a arke.exe. Las opciones de integración con Windows (menú Inicio, inicio automático, gestión de carpetas, Win+E, servicio de búsqueda en vivo) se pueden activar manualmente aquí."
+  pt-BR: "Modo portátil: tudo fica na pasta data ao lado do arke.exe. As opções de integração com o Windows (menu Iniciar, inicialização, tratamento de pastas, Win+E, serviço de pesquisa em tempo real) ainda podem ser ativadas manualmente aqui."
+  ja: "ポータブルモード: すべてのファイルは arke.exe の隣の data フォルダーに保存されます。Windows 連携オプション（スタートメニュー、自動起動、フォルダーの引き継ぎ、Win+E、検索サービス）はここで手動で有効にできます。"
+  ru: "Переносной режим: все файлы хранятся в папке data рядом с arke.exe. Параметры интеграции с Windows (меню «Пуск», автозапуск, обработка папок, Win+E, служба поиска) по-прежнему можно включить вручную здесь."
+  fr: "Mode portable : tout reste dans le dossier data à côté d'arke.exe. Les options d'intégration Windows (menu Démarrer, démarrage automatique, gestion des dossiers, Win+E, service de recherche en direct) peuvent toujours être activées manuellement ici."
+  ko: "포터블 모드: 모든 파일이 arke.exe 옆의 data 폴더에 저장됩니다. Windows 통합 옵션(시작 메뉴, 시작 프로그램, 폴더 처리, Win+E, 실시간 검색 서비스)은 여기서 수동으로 켤 수 있습니다."
+  th: "โหมดพกพา: ทุกอย่างอยู่ในโฟลเดอร์ข้อมูลข้าง arke.exe ตัวเลือกการผสานรวม Windows (เมนูเริ่ม การเริ่มต้นระบบ การจัดการโฟลเดอร์ Win+E บริการค้นหาแบบเรียลไทม์) ยังเปิดใช้งานด้วยตนเองได้ที่นี่"
+  vi: "Chế độ di động: mọi thứ nằm trong thư mục data cạnh arke.exe. Các tùy chọn tích hợp Windows (menu Bắt đầu, khởi động cùng Windows, xử lý thư mục, Win+E, dịch vụ tìm kiếm trực tiếp) vẫn có thể bật thủ công tại đây."
+  it: "Modalità portatile: tutto resta nella cartella data accanto ad arke.exe. Le opzioni di integrazione con Windows (menu Start, avvio automatico, gestione delle cartelle, Win+E, servizio di ricerca in tempo reale) possono comunque essere attivate manualmente qui."
+  pl: "Tryb przenośny: wszystko pozostaje w folderze data obok arke.exe. Opcje integracji z Windows (menu Start, uruchamianie, obsługa folderów, Win+E, usługa wyszukiwania na żywo) można tu nadal włączyć ręcznie."
+  uk: "Портативний режим: усе зберігається в папці data поруч із arke.exe. Параметри інтеграції з Windows (меню «Пуск», автозапуск, обробка папок, Win+E, служба пошуку) і надалі можна ввімкнути вручну тут."
+  sk: "Prenosný režim: všetko zostáva v priečinku data vedľa arke.exe. Možnosti integrácie s Windows (ponuka Štart, spúšťanie, spracovanie priečinkov, Win+E, služba vyhľadávania) sa tu dajú stále zapnúť ručne."
+  cs: "Přenosný režim: vše zůstává ve složce data vedle arke.exe. Možnosti integrace s Windows (nabídka Start, spouštění, zpracování složek, Win+E, vyhledávací služba) lze zde stále zapnout ručně."
 settings.sidebar_peek:
   en: Open the collapsed sidebar when the pointer rests at the window's left edge
   zh-TW: 滑鼠停在視窗左緣時展開收起的側邊欄
@@ -9195,23 +9195,23 @@ settings.unique_hover_preview_desc:
   sk: Zobraziť položku pod ukazovateľom v pravom paneli náhľadu.
   cs: Zobrazit položku pod ukazatelem v pravém panelu náhledu.
 settings.unique_folder_preview:
-  en: Folder preview pane
-  zh-TW: 資料夾預覽窗格
-  zh-CN: 文件夹预览窗格
-  de: Ordner-Vorschaubereich
-  es: Panel de vista previa de carpeta
-  pt-BR: Painel de visualização de pasta
-  ja: フォルダー プレビュー ペイン
-  ru: Панель предпросмотра папки
-  fr: "Volet d'aperçu de dossier"
-  ko: 폴더 미리 보기 창
-  th: แผงตัวอย่างโฟลเดอร์
-  vi: Ngăn xem trước thư mục
-  it: Riquadro anteprima cartella
-  pl: Okno podglądu folderu
-  uk: Панель попереднього перегляду папки
-  sk: Panel náhľadu priečinka
-  cs: Panel náhledu složky
+  en: Folder preview opening
+  zh-TW: 資料夾預覽開啟方式
+  zh-CN: 文件夹预览打开方式
+  de: Öffnen in der Ordner-Vorschau
+  es: Apertura en la vista previa de carpeta
+  pt-BR: Abertura na visualização de pasta
+  ja: フォルダー プレビューの開き方
+  ru: Открытие в предпросмотре папки
+  fr: "Ouverture dans l'aperçu de dossier"
+  ko: 폴더 미리 보기에서 열기
+  th: วิธีเปิดในตัวอย่างโฟลเดอร์
+  vi: Cách mở trong xem trước thư mục
+  it: Apertura nell'anteprima cartella
+  pl: Otwieranie w podglądzie folderu
+  uk: Відкриття у перегляді папки
+  sk: Otváranie v náhľade priečinka
+  cs: Otevírání v náhledu složky
 settings.unique_folder_preview_desc:
   en: Double-click opens directly; modifier + click keeps the old enter-and-select behavior.
   zh-TW: 按兩下直接開啟；修飾鍵加單擊保留原本的進入並選取。
@@ -9356,10 +9356,46 @@ settings.unique_mod_shift:
   uk: Shift + клік
   sk: Shift + klik
   cs: Shift + klik
+settings.unique_folder_ratio:
+  en: Folder preview window preview share (percent)
+  zh-TW: 資料夾預覽視窗預覽區比例（百分比）
+  zh-CN: 文件夹预览窗口预览区比例（百分比）
+  de: "Anteil der Vorschau im Ordner-Vorschaufenster (Prozent)"
+  es: "Proporción del área de vista previa en la ventana de vista previa de carpeta (porcentaje)"
+  pt-BR: "Proporção da área de visualização na janela de visualização de pasta (porcentagem)"
+  ja: "フォルダー プレビュー ウィンドウのプレビュー範囲の割合（％）"
+  ru: "Доля области предпросмотра в окне предпросмотра папки (процент)"
+  fr: "Part de la zone d'aperçu dans la fenêtre d'aperçu de dossier (pourcentage)"
+  ko: "폴더 미리 보기 창에서 미리 보기 영역 비율(백분율)"
+  th: "สัดส่วนพื้นที่แสดงตัวอย่างในหน้าต่างตัวอย่างโฟลเดอร์ (เปอร์เซ็นต์)"
+  vi: "Tỷ lệ vùng xem trước trong cửa sổ xem trước thư mục (phần trăm)"
+  it: "Quota dell'anteprima nella finestra di anteprima cartella (percentuale)"
+  pl: "Udział obszaru podglądu w oknie podglądu folderu (procent)"
+  uk: "Частка області перегляду у вікні перегляду папки (відсоток)"
+  sk: "Podiel oblasti náhľadu v okne náhľadu priečinka (percento)"
+  cs: "Podíl oblasti náhledu v okně náhledu složky (procento)"
+settings.unique_folder_ratio_desc:
+  en: "Number, percent (10–85); share of the folder preview window taken by the right preview area"
+  zh-TW: 數字值，百分比（10–85）；預覽資料夾時右側預覽區佔視窗的比例
+  zh-CN: 数字值，百分比（10–85）；预览文件夹时右侧预览区占窗口的比例
+  de: "Zahl, Prozent (10–85); Anteil des Ordner-Vorschaufensters, den der rechte Vorschaubereich einnimmt"
+  es: "Número, porcentaje (10–85); parte de la ventana de vista previa de carpeta que ocupa el área de vista previa derecha"
+  pt-BR: "Número, porcentagem (10–85); parte da janela de visualização de pasta ocupada pela área de visualização à direita"
+  ja: "数値、パーセント（10–85）；フォルダー プレビュー ウィンドウのうち右側のプレビュー領域が占める割合"
+  ru: "Число, процент (10–85): доля окна предпросмотра папки, занимаемая правой областью предпросмотра"
+  fr: "Nombre, pourcentage (10–85) : part de la fenêtre d'aperçu de dossier occupée par la zone d'aperçu de droite"
+  ko: "숫자, 백분율(10–85); 폴더 미리 보기 창에서 오른쪽 미리 보기 영역이 차지하는 비율"
+  th: "ตัวเลข เปอร์เซ็นต์ (10–85) สัดส่วนของหน้าต่างตัวอย่างโฟลเดอร์ที่พื้นที่แสดงตัวอย่างด้านขวาใช้"
+  vi: "Số, phần trăm (10–85); tỷ lệ cửa sổ xem trước thư mục do vùng xem trước bên phải chiếm"
+  it: "Numero, percentuale (10–85); quota della finestra di anteprima cartella occupata dall’anteprima a destra"
+  pl: "Liczba, procent (10–85); udział okna podglądu folderu zajmowany przez prawy obszar podglądu"
+  uk: "Число, відсоток (10–85); частка вікна перегляду папки, яку займає права область перегляду"
+  sk: "Číslo, percento (10–85); podiel okna náhľadu priečinka, ktorý zaberá pravá oblasť náhľadu"
+  cs: "Číslo, procento (10–85); podíl okna náhledu složky, který zabírá pravá oblast náhledu"
 settings.unique_video_player:
-  en: Video player path for preview
-  zh-TW: 空格預覽影片播放器路徑
-  zh-CN: 空格预览视频播放器路径
+  en: Player path for Space video preview
+  zh-TW: 空格預覽影片的播放器路徑
+  zh-CN: 空格预览视频的播放器路径
   de: Videoplayer für Leertaste
   es: Reproductor de vídeo para la barra espaciadora
   pt-BR: Player de vídeo para a barra de espaço
@@ -9375,149 +9411,419 @@ settings.unique_video_player:
   sk: Prehrávač videa pre náhľad medzerníkom
   cs: Přehrávač videa pro náhled mezerníkem
 settings.unique_video_player_desc:
-  en: Path to the player (mpv by default). Leave empty to use the built-in preview.
-  zh-TW: 播放器路徑（預設 mpv）。留空則使用內建預覽。
-  zh-CN: 播放器程序路径（默认 mpv）。留空则使用内置预览。
-  de: Pfad zum Player (standardmäßig mpv). Leer lassen für die eingebaute Vorschau.
-  es: Ruta del reproductor (mpv por defecto). Déjalo vacío para usar la vista previa integrada.
-  pt-BR: Caminho do player (mpv por padrão). Deixe vazio para usar a visualização integrada.
-  ja: プレーヤーのパス（既定は mpv）。空にすると内蔵プレビューを使用します。
-  ru: Путь к плееру (по умолчанию mpv). Оставьте пустым для встроенного предпросмотра.
-  fr: "Chemin du lecteur (mpv par défaut). Laissez vide pour l'aperçu intégré."
-  ko: 플레이어 경로(기본값 mpv). 비워 두면 내장 미리 보기를 사용합니다.
-  th: พาธของเครื่องเล่น (ค่าเริ่มต้น mpv) เว้นว่างไว้เพื่อใช้ตัวอย่างในตัว
-  vi: Đường dẫn trình phát (mặc định mpv). Để trống để dùng xem trước tích hợp.
-  it: "Percorso del lettore (mpv per impostazione predefinita). Lascia vuoto per l'anteprima integrata."
-  pl: "Ścieżka do odtwarzacza (domyślnie mpv). Pozostaw puste, aby użyć wbudowanego podglądu."
-  uk: Шлях до плеєра (типово mpv). Залиште порожнім для вбудованого перегляду.
-  sk: Cesta k prehrávaču (predvolene mpv). Prázdne použije vstavaný náhľad.
-  cs: Cesta k přehrávači (výchozí mpv). Prázdné použije vestavěný náhled.
+  en: "Path to the player used for Space video preview (mpv by default). Only Space preview uses it; the right preview pane keeps its own player. If the path is missing, preview falls back to Arke's Quick Look."
+  zh-TW: 空格預覽影片的播放器程式路徑（預設 mpv）。僅供空格預覽呼叫，右側預覽窗格仍沿用內建播放器；路徑不存在時回退內建 Quick Look。
+  zh-CN: 空格预览视频的播放器路径（默认 mpv）。仅空格预览调用，右侧预览窗格仍沿用内置播放器；路径不存在时回退内置 Quick Look。
+  de: "Pfad zum Player für die Leertasten-Vorschau (standardmäßig mpv). Nur die Leertasten-Vorschau nutzt ihn; der rechte Vorschaubereich behält seinen eigenen Player. Fehlt der Pfad, wird die eingebaute Vorschau verwendet."
+  es: "Ruta del reproductor para la vista previa con la barra espaciadora (mpv por defecto). Solo la usa esa vista previa; el panel derecho mantiene su propio reproductor. Si falta la ruta, se usa la vista previa integrada."
+  pt-BR: "Caminho do player para a visualização com a barra de espaço (mpv por padrão). Só essa visualização o usa; o painel direito mantém o próprio player. Se o caminho não existir, usa a visualização integrada."
+  ja: スペース プレビュー用のプレーヤーのパス（既定は mpv）。スペース プレビューでのみ使用し、右のプレビュー ペインは独自のプレーヤーを使います。パスが見つからない場合は内蔵プレビューに戻ります。
+  ru: "Путь к плееру для предпросмотра пробелом (по умолчанию mpv). Используется только им; правая панель предпросмотра сохраняет свой плеер. Если путь не найден, откроется встроенный предпросмотр."
+  fr: "Chemin du lecteur pour l'aperçu par la barre d'espace (mpv par défaut). Seul cet aperçu l'utilise ; le volet droit garde son propre lecteur. Si le chemin est introuvable, l'aperçu intégré prend le relais."
+  ko: "스페이스 미리 보기에 사용할 플레이어 경로(기본값 mpv)입니다. 스페이스 미리 보기에서만 사용하며 오른쪽 미리 보기 창은 자체 플레이어를 유지합니다. 경로가 없으면 내장 미리 보기로 돌아갑니다."
+  th: "พาธเครื่องเล่นสำหรับแสดงตัวอย่างด้วยปุ่มเว้นวรรค (ค่าเริ่มต้น mpv) ใช้เฉพาะการแสดงตัวอย่างด้วยเว้นวรรคเท่านั้น แผงตัวอย่างด้านขวายังใช้เครื่องเล่นของตัวเอง หากไม่พบพาธจะกลับไปใช้ตัวอย่างในตัว"
+  vi: "Đường dẫn trình phát cho xem trước bằng phím cách (mặc định là mpv). Chỉ xem trước bằng phím cách dùng nó; ngăn xem trước bên phải vẫn dùng trình phát riêng. Nếu đường dẫn không tồn tại, sẽ quay về xem trước tích hợp."
+  it: "Percorso del lettore per l'anteprima con la barra spaziatrice (mpv per impostazione predefinita). La usa solo questa anteprima; il riquadro destro mantiene il proprio lettore. Se il percorso manca, si usa l'anteprima integrata."
+  pl: "Ścieżka do odtwarzacza dla podglądu spacją (domyślnie mpv). Używa jej tylko podgląd spacją; prawe okienko podglądu ma własny odtwarzacz. Jeśli ścieżka nie istnieje, używany jest wbudowany podgląd."
+  uk: "Шлях до плеєра для попереднього перегляду пробілом (типово mpv). Використовується лише ним; права панель перегляду має власний плеєр. Якщо шлях відсутній, відкриється вбудований перегляд."
+  sk: "Cesta k prehrávaču pre náhľad medzerníkom (predvolene mpv). Používa ho iba tento náhľad; pravý panel náhľadu má vlastný prehrávač. Ak cesta chýba, použije sa vstavaný náhľad."
+  cs: "Cesta k přehrávači pro náhled mezerníkem (výchozí mpv). Používá ji jen tento náhled; pravý panel náhledu má vlastní přehrávač. Pokud cesta chybí, použije se vestavěný náhled."
+settings.unique_video_section:
+  en: Video preview
+  zh-TW: 影片預覽
+  zh-CN: 视频预览
+  de: Videovorschau
+  es: Vista previa de vídeo
+  pt-BR: Pré-visualização de vídeo
+  ja: 動画プレビュー
+  ru: Предпросмотр видео
+  fr: Aperçu vidéo
+  ko: 비디오 미리 보기
+  th: ตัวอย่างวิดีโอ
+  vi: Xem trước video
+  it: Anteprima video
+  pl: Podgląd wideo
+  uk: Попередній перегляд відео
+  sk: Náhľad videa
+  cs: Náhled videa
+settings.unique_video_mpv_adapt:
+  en: Cache mpv and adapt it
+  zh-TW: 快取 mpv 並專門適配
+  zh-CN: 缓存 mpv 并专门适配
+  de: mpv zwischenspeichern und anpassen
+  es: Cachear mpv y adaptarlo
+  pt-BR: Armazenar mpv em cache e adaptar
+  ja: mpv をキャッシュして専用に調整
+  ru: Кэшировать mpv и настроить его
+  fr: Mettre mpv en cache et l'adapter
+  ko: mpv 캐시 및 전용 설정
+  th: แคช mpv และปรับแต่งโดยเฉพาะ
+  vi: Lưu đệm mpv và tùy chỉnh riêng
+  it: Metti in cache mpv e adattalo
+  pl: Buforuj mpv i dostosuj
+  uk: Кешувати mpv і налаштувати
+  sk: Uložiť mpv do vyrovnávacej pamäte a prispôsobiť
+  cs: Uložit mpv do mezipaměti a přizpůsobit
+settings.unique_video_mpv_adapt_desc:
+  en: 'Use mpv-specific arguments such as forced window for mpv.exe; off uses a generic command line. Example: D:\tools\mpv\mpv.exe'
+  zh-TW: '對 mpv.exe 啟用強制開窗等專門參數；關閉後使用通用命令列。範例：D:\tools\mpv\mpv.exe'
+  zh-CN: '对 mpv.exe 启用强制开窗等专门参数；关闭后使用通用命令行。示例：D:\tools\mpv\mpv.exe'
+  de: 'Für mpv.exe spezielle Argumente wie erzwungenes Fenster verwenden; aus nutzt eine allgemeine Kommandozeile. Beispiel: D:\tools\mpv\mpv.exe'
+  es: 'Usa argumentos específicos de mpv como forzar ventana para mpv.exe; desactivado usa una línea de comandos genérica. Ejemplo: D:\tools\mpv\mpv.exe'
+  pt-BR: 'Usa argumentos específicos do mpv, como forçar a janela, para mpv.exe; desligado usa uma linha de comando genérica. Exemplo: D:\tools\mpv\mpv.exe'
+  ja: 'mpv.exe では強制ウィンドウなどの専用引数を使用します。オフでは汎用コマンドラインを使います。例: D:\tools\mpv\mpv.exe'
+  ru: 'Для mpv.exe использовать специальные аргументы, например принудительное окно; выключено — общая командная строка. Пример: D:\tools\mpv\mpv.exe'
+  fr: 'Utilise des arguments spécifiques à mpv comme la fenêtre forcée pour mpv.exe ; désactivé utilise une ligne de commande générique. Exemple : D:\tools\mpv\mpv.exe'
+  ko: 'mpv.exe에는 강제 창 등의 mpv 전용 인수를 사용하고, 끄면 일반 명령줄을 사용합니다. 예: D:\tools\mpv\mpv.exe'
+  th: 'ใช้ตัวเลือกเฉพาะของ mpv เช่น บังคับเปิดหน้าต่างสำหรับ mpv.exe เมื่อปิดจะใช้บรรทัดคำสั่งทั่วไป ตัวอย่าง: D:\tools\mpv\mpv.exe'
+  vi: 'Dùng đối số riêng của mpv như buộc mở cửa sổ cho mpv.exe; khi tắt dùng dòng lệnh chung. Ví dụ: D:\tools\mpv\mpv.exe'
+  it: 'Usa argomenti specifici di mpv come la finestra forzata per mpv.exe; disattivato usa una riga di comando generica. Esempio: D:\tools\mpv\mpv.exe'
+  pl: 'Dla mpv.exe włącza argumenty mpv, np. wymuszone okno; wyłączone używa ogólnej linii poleceń. Przykład: D:\tools\mpv\mpv.exe'
+  uk: 'Для mpv.exe вмикати спеціальні аргументи, як-от примусове вікно; вимкнено — загальний командний рядок. Приклад: D:\tools\mpv\mpv.exe'
+  sk: 'Pre mpv.exe použije špeciálne argumenty, napríklad vynútené okno; vypnuté použije všeobecný príkazový riadok. Príklad: D:\tools\mpv\mpv.exe'
+  cs: 'Pro mpv.exe použije speciální argumenty, například vynucené okno; vypnuto použije obecný příkazový řádek. Příklad: D:\tools\mpv\mpv.exe'
+settings.unique_video_pane_player:
+  en: Embedded player in the preview pane
+  zh-TW: 預覽窗格內嵌播放器
+  zh-CN: 预览窗格内嵌播放器
+  de: Eingebetteter Player im Vorschaubereich
+  es: Reproductor integrado en el panel de vista previa
+  pt-BR: Player integrado no painel de visualização
+  ja: プレビュー ペインの埋め込みプレーヤー
+  ru: Встроенный плеер в панели предпросмотра
+  fr: "Lecteur intégré dans le volet d'aperçu"
+  ko: 미리 보기 창에 포함된 플레이어
+  th: เครื่องเล่นฝังตัวในแผงตัวอย่าง
+  vi: Trình phát nhúng trong ngăn xem trước
+  it: Lettore integrato nel riquadro di anteprima
+  pl: Wbudowany odtwarzacz w okienku podglądu
+  uk: Вбудований програвач у панелі попереднього перегляду
+  sk: Vložený prehrávač v paneli náhľadu
+  cs: Vložený přehrávač v panelu náhledu
+settings.unique_video_pane_player_desc:
+  en: "Leave empty for the built-in minimal player. With an external player path, the preview pane shows the poster and its play button opens that player."
+  zh-TW: 留空使用內建最簡播放器；填入外部播放器路徑後，預覽窗格顯示封面，點擊標題欄的播放按鈕用該外部播放器開啟。
+  zh-CN: 留空使用内置最简播放器；填入外部播放器路径后，预览窗格显示封面，点击标题栏的播放按钮用该外部播放器打开。
+  de: "Leer lassen für den eingebauten minimalen Player. Mit einem externen Player-Pfad zeigt der Vorschaubereich das Cover und seine Schaltfläche zum Abspielen öffnet diesen Player."
+  es: "Déjalo vacío para usar el reproductor mínimo integrado. Con una ruta de reproductor externo, el panel muestra la portada y su botón de reproducir abre ese reproductor."
+  pt-BR: "Deixe vazio para usar o player mínimo integrado. Com o caminho de um player externo, o painel mostra a capa e o botão de reproduzir abre esse player."
+  ja: 空にすると内蔵の最小プレーヤーを使用します。外部プレーヤーのパスを入れると、プレビュー ペインにポスターが表示され、再生ボタンでそのプレーヤーが開きます。
+  ru: "Оставьте пустым для встроенного минимального плеера. При указании внешнего плеера панель показывает постер, а кнопка воспроизведения открывает этот плеер."
+  fr: "Laissez vide pour le lecteur minimal intégré. Avec un chemin de lecteur externe, le volet affiche l'affiche et son bouton de lecture ouvre ce lecteur."
+  ko: "비워 두면 내장 최소 플레이어를 사용합니다. 외부 플레이어 경로를 입력하면 미리 보기 창에 포스터가 표시되고 재생 버튼으로 해당 플레이어를 엽니다."
+  th: "เว้นว่างไว้เพื่อใช้เครื่องเล่นขนาดเล็กในตัว หากใส่พาธเครื่องเล่นภายนอก แผงตัวอย่างจะแสดงภาพปกและปุ่มเล่นจะเปิดเครื่องเล่นนั้น"
+  vi: "Để trống để dùng trình phát tối giản tích hợp. Khi nhập đường dẫn trình phát bên ngoài, ngăn xem trước hiển thị ảnh bìa và nút phát sẽ mở trình phát đó."
+  it: "Lascia vuoto per il lettore minimo integrato. Con il percorso di un lettore esterno, il riquadro mostra la copertina e il pulsante di riproduzione apre quel lettore."
+  pl: "Pozostaw puste, aby użyć wbudowanego minimalnego odtwarzacza. Po podaniu ścieżki zewnętrznego odtwarzacza okienko pokazuje okładkę, a przycisk odtwarzania otwiera ten odtwarzacz."
+  uk: "Залиште порожнім для вбудованого мінімального програвача. Якщо вказати шлях зовнішнього програвача, панель покаже обкладинку, а кнопка відтворення відкриє цей програвач."
+  sk: "Prázdne použije vstavaný minimálny prehrávač. Pri ceste k externému prehrávaču panel zobrazí plagát a tlačidlo prehrávania otvorí tento prehrávač."
+  cs: "Prázdné použije vestavěný minimální přehrávač. Při cestě k externímu přehrávači panel zobrazí plakát a tlačítko přehrávání otevře tento přehrávač."
+settings.unique_video_pane_builtin:
+  en: Built-in minimal player
+  zh-TW: 內建最簡播放器
+  zh-CN: 内置最简播放器
+  de: Eingebauter minimaler Player
+  es: Reproductor mínimo integrado
+  pt-BR: Player mínimo integrado
+  ja: 内蔵の最小プレーヤー
+  ru: Встроенный минимальный плеер
+  fr: Lecteur minimal intégré
+  ko: 내장 최소 플레이어
+  th: เครื่องเล่นขนาดเล็กในตัว
+  vi: Trình phát tối giản tích hợp
+  it: Lettore minimo integrato
+  pl: Wbudowany minimalny odtwarzacz
+  uk: Вбудований мінімальний програвач
+  sk: Vstavaný minimálny prehrávač
+  cs: Vestavěný minimální přehrávač
+settings.unique_video_autoplay:
+  en: Autoplay
+  zh-TW: 自動播放
+  zh-CN: 自动播放
+  de: Automatisch abspielen
+  es: Reproducir automáticamente
+  pt-BR: Reproduzir automaticamente
+  ja: 自動再生
+  ru: Автовоспроизведение
+  fr: Lecture automatique
+  ko: 자동 재생
+  th: เล่นอัตโนมัติ
+  vi: Tự động phát
+  it: Riproduzione automatica
+  pl: Autoodtwarzanie
+  uk: Автовідтворення
+  sk: Automatické prehrávanie
+  cs: Automatické přehrávání
+settings.unique_video_wheel_seek:
+  en: Wheel fast-forward / rewind
+  zh-TW: 滾輪快進 / 快退
+  zh-CN: 滚轮快进 / 快退
+  de: Mausrad Spulen
+  es: Rueda avance / retroceso
+  pt-BR: Roda avançar / retroceder
+  ja: ホイールで早送り / 巻き戻し
+  ru: Колесо перемотка вперёд / назад
+  fr: Molette avance / recul
+  ko: 휠 빨리 감기 / 되감기
+  th: ลูกกลิ้งกรอไปข้างหน้า / ย้อนกลับ
+  vi: Cuộn nhanh / tua lại
+  it: Rotella avanti / indietro
+  pl: Kółko przewijanie do przodu / do tyłu
+  uk: Колесо перемотування вперед / назад
+  sk: Koliesko rýchle vpred / vzad
+  cs: Kolečko rychle vpřed / vzad
+settings.unique_video_ctrl_wheel_volume:
+  en: Ctrl + wheel adjusts volume
+  zh-TW: Ctrl + 滾輪調整音量
+  zh-CN: Ctrl + 滚轮调整音量
+  de: Strg + Mausrad Lautstärke
+  es: Ctrl + rueda ajusta el volumen
+  pt-BR: Ctrl + roda ajusta o volume
+  ja: Ctrl + ホイールで音量調整
+  ru: Ctrl + колесо регулирует громкость
+  fr: Ctrl + molette règle le volume
+  ko: Ctrl + 휠로 볼륨 조절
+  th: Ctrl + ลูกกลิ้งปรับระดับเสียง
+  vi: Ctrl + cuộn điều chỉnh âm lượng
+  it: Ctrl + rotella regola il volume
+  pl: Ctrl + kółko reguluje głośność
+  uk: Ctrl + колесо регулює гучність
+  sk: Ctrl + koliesko nastavuje hlasitosť
+  cs: Ctrl + kolečko upravuje hlasitost
+settings.unique_video_space_pause:
+  en: Space pause / resume
+  zh-TW: 空格暫停 / 繼續
+  zh-CN: 空格暂停 / 继续
+  de: Leertaste Pause / Weiter
+  es: Espacio pausa / reanudar
+  pt-BR: Espaço pausa / continuar
+  ja: スペースで一時停止 / 再開
+  ru: Пробел пауза / продолжить
+  fr: Espace pause / reprise
+  ko: 스페이스 일시 정지 / 계속
+  th: เว้นวรรคหยุด / เล่นต่อ
+  vi: Phím cách tạm dừng / tiếp tục
+  it: Spazio pausa / riprendi
+  pl: Spacja pauza / wznów
+  uk: Пробіл пауза / продовжити
+  sk: Medzerník pauza / pokračovať
+  cs: Mezerník pauza / pokračovat
+settings.unique_video_space_pause_desc:
+  en: Only while the pointer is over the video picture
+  zh-TW: 僅當滑鼠停在影片預覽畫面上時生效
+  zh-CN: 仅当鼠标悬停在视频预览画面上时生效
+  de: Nur wenn der Zeiger über dem Videobild steht
+  es: Solo cuando el puntero está sobre la imagen del vídeo
+  pt-BR: Só quando o ponteiro está sobre a imagem do vídeo
+  ja: ポインターが動画の画面上にあるときのみ有効
+  ru: Только когда указатель находится над изображением видео
+  fr: "Uniquement lorsque le pointeur est sur l'image de la vidéo"
+  ko: 포인터가 동영상 화면 위에 있을 때만 적용
+  th: ทำงานเฉพาะเมื่อตัวชี้อยู่บนภาพวิดีโอ
+  vi: Chỉ có hiệu lực khi con trỏ đang ở trên hình ảnh video
+  it: Solo quando il puntatore è sopra il video
+  pl: Tylko gdy wskaźnik jest nad obrazem wideo
+  uk: Лише коли вказівник над зображенням відео
+  sk: Iba keď je ukazovateľ nad obrazom videa
+  cs: Pouze když je ukazatel nad obrazem videa
+settings.unique_video_wheel_note:
+  en: Wheel up rewinds, wheel down goes forward.
+  zh-TW: 滾輪向上 = 快退，滾輪向下 = 快進。
+  zh-CN: 滚轮向上 = 快退，滚轮向下 = 快进。
+  de: Mausrad hoch = zurück, unten = vor.
+  es: Rueda arriba = retroceder, abajo = avanzar.
+  pt-BR: Roda para cima = retroceder, para baixo = avançar.
+  ja: ホイール上 = 巻き戻し、下 = 早送り。
+  ru: Колесо вверх = назад, вниз = вперёд.
+  fr: Molette vers le haut = recul, vers le bas = avance.
+  ko: 휠 위 = 되감기, 아래 = 빨리 감기.
+  th: ลูกกลิ้งขึ้น = ย้อนกลับ, ลง = กรอไปข้างหน้า
+  vi: Cuộn lên = tua lại, cuộn xuống = tua nhanh.
+  it: Rotella su = indietro, giù = avanti.
+  pl: Kółko w górę = do tyłu, w dół = do przodu.
+  uk: Колесо вгору = назад, вниз = вперед.
+  sk: Koliesko nahor = vzad, nadol = vpred.
+  cs: Kolečko nahoru = vzad, dolů = vpřed.
 settings.unique_archive_hover:
   en: Archive Quick Look split preview on hover
-  zh-TW: 壓縮檔空白鍵預覽右半邊懸停預覽
-  zh-CN: 压缩包空格预览右半边悬停预览
-  de: Archive Quick Look split preview on hover
-  es: Archive Quick Look split preview on hover
-  pt-BR: Archive Quick Look split preview on hover
-  ja: Archive Quick Look split preview on hover
-  ru: Archive Quick Look split preview on hover
-  fr: Archive Quick Look split preview on hover
-  ko: Archive Quick Look split preview on hover
-  th: Archive Quick Look split preview on hover
-  vi: Archive Quick Look split preview on hover
-  it: Archive Quick Look split preview on hover
-  pl: Archive Quick Look split preview on hover
-  uk: Archive Quick Look split preview on hover
-  sk: Archive Quick Look split preview on hover
-  cs: Archive Quick Look split preview on hover
+  zh-TW: 空白鍵預覽視窗右半邊懸停預覽
+  zh-CN: 空格预览窗口右半边悬停预览
+  de: "Geteilte Schnellansicht beim Zeigen auf eine Datei im Archiv"
+  es: "Vista previa dividida al pasar el cursor por un archivo del archivo comprimido"
+  pt-BR: "Visualização dividida ao passar o cursor em um arquivo do pacote"
+  ja: "アーカイブ内のファイルにカーソルを合わせたときの分割プレビュー"
+  ru: "Разделённый предпросмотр при наведении на файл в архиве"
+  fr: "Aperçu fractionné au survol d'un fichier de l'archive"
+  ko: "압축 파일 내 항목에 마우스를 올리면 분할 미리 보기"
+  th: "แสดงตัวอย่างแบบแบ่งครึ่งเมื่อชี้ที่ไฟล์ในไฟล์เก็บถาวร"
+  vi: "Xem trước chia đôi khi rê chuột vào tệp trong kho lưu trữ"
+  it: "Anteprima divisa al passaggio del mouse su un file nell'archivio"
+  pl: "Podzielony podgląd po najechaniu na plik w archiwum"
+  uk: "Розділений перегляд при наведенні на файл в архіві"
+  sk: "Rozdelený náhľad pri prejdení myšou na súbor v archíve"
+  cs: "Rozdělený náhled při najetí na soubor v archivu"
 settings.unique_archive_hover_desc:
   en: "While previewing an archive, the right half shows the hovered file."
   zh-TW: 按空白鍵預覽壓縮檔時，視窗右半邊顯示滑鼠懸停檔案的預覽內容
   zh-CN: 按空格预览压缩包时，窗口右半边显示鼠标悬停文件的预览内容
-  de: "While previewing an archive, the right half shows the hovered file."
-  es: "While previewing an archive, the right half shows the hovered file."
-  pt-BR: "While previewing an archive, the right half shows the hovered file."
-  ja: "While previewing an archive, the right half shows the hovered file."
-  ru: "While previewing an archive, the right half shows the hovered file."
-  fr: "While previewing an archive, the right half shows the hovered file."
-  ko: "While previewing an archive, the right half shows the hovered file."
-  th: "While previewing an archive, the right half shows the hovered file."
-  vi: "While previewing an archive, the right half shows the hovered file."
-  it: "While previewing an archive, the right half shows the hovered file."
-  pl: "While previewing an archive, the right half shows the hovered file."
-  uk: "While previewing an archive, the right half shows the hovered file."
-  sk: "While previewing an archive, the right half shows the hovered file."
-  cs: "While previewing an archive, the right half shows the hovered file."
+  de: "Bei der Archivvorschau zeigt die rechte Hälfte die Datei unter dem Zeiger."
+  es: "Al previsualizar un archivo comprimido, la mitad derecha muestra el archivo sobre el que se pasa el cursor."
+  pt-BR: "Ao visualizar um pacote, a metade direita mostra o arquivo sob o cursor."
+  ja: "アーカイブをプレビュー中、右半分にカーソル下のファイルが表示されます。"
+  ru: "При предпросмотре архива правая половина показывает файл под курсором."
+  fr: "Lors de l'aperçu d'une archive, la moitié droite affiche le fichier survolé."
+  ko: "압축 파일을 미리 볼 때 오른쪽 절반에 커서 아래 항목이 표시됩니다."
+  th: "เมื่อแสดงตัวอย่างไฟล์เก็บถาวร ครึ่งขวาจะแสดงไฟล์ที่เคอร์เซอร์ชี้อยู่"
+  vi: "Khi xem trước kho lưu trữ, nửa bên phải hiển thị tệp dưới con trỏ."
+  it: "Durante l'anteprima di un archivio, la metà destra mostra il file sotto il cursore."
+  pl: "Podczas podglądu archiwum prawa połowa pokazuje plik pod kursorem."
+  uk: "Під час перегляду архіву права половина показує файл під курсором."
+  sk: "Počas náhľadu archívu pravá polovica zobrazí súbor pod kurzorom."
+  cs: "Při náhledu archivu pravá polovina zobrazí soubor pod kurzorem."
 settings.unique_archive_ratio:
   en: Archive preview share of the window (percent)
-  zh-TW: 壓縮檔預覽區占視窗比例（百分比）
-  zh-CN: 压缩包预览区占窗口比例（百分比）
-  de: Archive preview share of the window (percent)
-  es: Archive preview share of the window (percent)
-  pt-BR: Archive preview share of the window (percent)
-  ja: Archive preview share of the window (percent)
-  ru: Archive preview share of the window (percent)
-  fr: Archive preview share of the window (percent)
-  ko: Archive preview share of the window (percent)
-  th: Archive preview share of the window (percent)
-  vi: Archive preview share of the window (percent)
-  it: Archive preview share of the window (percent)
-  pl: Archive preview share of the window (percent)
-  uk: Archive preview share of the window (percent)
-  sk: Archive preview share of the window (percent)
-  cs: Archive preview share of the window (percent)
+  zh-TW: 預覽區占視窗比例（百分比）
+  zh-CN: 预览区占窗口比例（百分比）
+  de: "Anteil der Archivvorschau am Fenster (Prozent)"
+  es: "Proporción del área de vista previa en la ventana del archivo comprimido (porcentaje)"
+  pt-BR: "Proporção da visualização na janela do pacote (porcentagem)"
+  ja: "アーカイブ プレビュー ウィンドウのプレビュー範囲の割合（％）"
+  ru: "Доля области предпросмотра в окне архива (процент)"
+  fr: "Part de l'aperçu dans la fenêtre de l'archive (pourcentage)"
+  ko: "압축 파일 미리 보기 창에서 미리 보기 영역 비율(백분율)"
+  th: "สัดส่วนพื้นที่แสดงตัวอย่างในหน้าต่างไฟล์เก็บถาวร (เปอร์เซ็นต์)"
+  vi: "Tỷ lệ vùng xem trước trong cửa sổ kho lưu trữ (phần trăm)"
+  it: "Quota dell'anteprima nella finestra dell'archivio (percentuale)"
+  pl: "Udział podglądu w oknie archiwum (procent)"
+  uk: "Частка перегляду у вікні архіву (відсоток)"
+  sk: "Podiel náhľadu v okne archívu (percento)"
+  cs: "Podíl náhledu v okně archivu (procento)"
+settings.unique_archive_section:
+  en: Archive preview
+  zh-TW: 壓縮檔預覽
+  zh-CN: 压缩包预览
+  de: "Archivvorschau"
+  es: "Vista previa de archivos comprimidos"
+  pt-BR: "Visualização de pacotes"
+  ja: "アーカイブのプレビュー"
+  ru: "Предпросмотр архива"
+  fr: "Aperçu de l'archive"
+  ko: "압축 파일 미리 보기"
+  th: "ตัวอย่างไฟล์เก็บถาวร"
+  vi: "Xem trước kho lưu trữ"
+  it: "Anteprima archivio"
+  pl: "Podgląd archiwum"
+  uk: "Перегляд архіву"
+  sk: "Náhľad archívu"
+  cs: "Náhled archivu"
+settings.unique_archive_ratio_desc:
+  en: "Number, percent (10–85)"
+  zh-TW: 數字值，百分比（10–85）
+  zh-CN: 数字值，百分比（10–85）
+  de: "Zahl, Prozent (10–85)"
+  es: "Número, porcentaje (10–85)"
+  pt-BR: "Número, porcentagem (10–85)"
+  ja: "数値、パーセント（10–85）"
+  ru: "Число, процент (10–85)"
+  fr: "Nombre, pourcentage (10–85)"
+  ko: "숫자, 백분율(10–85)"
+  th: "ตัวเลข เปอร์เซ็นต์ (10–85)"
+  vi: "Số, phần trăm (10–85)"
+  it: "Numero, percentuale (10–85)"
+  pl: "Liczba, procent (10–85)"
+  uk: "Число, відсоток (10–85)"
+  sk: "Číslo, percento (10–85)"
+  cs: "Číslo, procento (10–85)"
+settings.unique_archive_note:
+  en: "Videos inside an archive support: autoplay, wheel up to rewind / down to fast-forward, Ctrl+wheel for volume, and Space to pause/resume while hovering the picture."
+  zh-TW: 壓縮檔內的影片同樣支援：自動播放、滾輪向上快退 / 向下快進、Ctrl+滾輪調整音量、滑鼠懸停在畫面上時按空白鍵暫停 / 繼續。
+  zh-CN: 压缩包内的视频同样支持：自动播放、滚轮向上快退 / 向下快进、Ctrl+滚轮调整音量、鼠标悬停在画面上时按空格暂停 / 继续。
+  de: "Videos in einem Archiv unterstützen: automatische Wiedergabe, Mausrad nach oben zurück / nach unten vor, Strg+Mausrad für die Lautstärke und Leertaste zum Anhalten/Fortsetzen bei Zeiger auf dem Bild."
+  es: "Los vídeos dentro de un archivo comprimido admiten: reproducción automática, rueda arriba para retroceder / abajo para avanzar, Ctrl+rueda para el volumen y Espacio para pausar/reanudar al pasar el cursor por la imagen."
+  pt-BR: "Vídeos dentro de um pacote oferecem: reprodução automática, roda para cima voltar / para baixo avançar, Ctrl+roda para volume e Espaço para pausar/retomar ao passar o cursor sobre a imagem."
+  ja: "アーカイブ内の動画も対応：自動再生、ホイール上で巻き戻し／下で早送り、Ctrl+ホイールで音量調整、画像上にカーソルがあるときは Space で一時停止／再開。"
+  ru: "Видео внутри архива поддерживают: автовоспроизведение, колесо вверх — назад / вниз — вперёд, Ctrl+колесо для громкости и Пробел для паузы/продолжения при наведении на изображение."
+  fr: "Les vidéos dans une archive prennent en charge : lecture automatique, molette vers le haut pour reculer / vers le bas pour avancer, Ctrl+molette pour le volume et Espace pour mettre en pause/reprendre au survol de l'image."
+  ko: "압축 파일 안의 동영상도 지원합니다: 자동 재생, 휠 위로 되감기 / 아래로 빨리 감기, Ctrl+휠로 볼륨 조절, 화면에 마우스를 올린 상태에서 Space로 일시 정지/재개."
+  th: "วิดีโอในไฟล์เก็บถาวรรองรับ: เล่นอัตโนมัติ เลื่อนล้อขึ้นย้อนหลัง / ลงเลื่อนไปข้างหน้า Ctrl+ล้อปรับระดับเสียง และกด Space เพื่อหยุดชั่วคราว/เล่นต่อเมื่อชี้ที่ภาพ"
+  vi: "Video trong kho lưu trữ hỗ trợ: tự phát, cuộn lên tua lùi / xuống tua tới, Ctrl+cuộn chỉnh âm lượng và Space để tạm dừng/tiếp tục khi rê chuột lên hình."
+  it: "I video dentro un archivio supportano: riproduzione automatica, rotella su per riavvolgere / giù per avanzare, Ctrl+rotella per il volume e Spazio per mettere in pausa/riprendere passando il mouse sull'immagine."
+  pl: "Filmy w archiwum obsługują: automatyczne odtwarzanie, rolka w górę cofa / w dół przyspiesza, Ctrl+rolka zmienia głośność, a Spacja wstrzymuje/wznawia po najechaniu na obraz."
+  uk: "Відео всередині архіву підтримують: автопрогравання, колесо вгору — назад / вниз — вперед, Ctrl+колесо для гучності та Пробіл для паузи/продовження при наведенні на зображення."
+  sk: "Videá v archíve podporujú: automatické prehrávanie, koliesko nahor späť / nadol dopredu, Ctrl+koliesko pre hlasitosť a medzerník na pozastavenie/pokračovanie pri prejdení myšou na obrázok."
+  cs: "Videa v archivu podporují: automatické přehrávání, kolečko nahoru zpět / dolů vpřed, Ctrl+kolečko pro hlasitost a mezerník pro pozastavení/pokračování při najetí na obrázek."
 settings.unique_font_global:
   en: Global font
   zh-TW: 全域字型
   zh-CN: 全局字体
-  de: Global font
-  es: Global font
-  pt-BR: Global font
-  ja: Global font
-  ru: Global font
-  fr: Global font
-  ko: Global font
-  th: Global font
-  vi: Global font
-  it: Global font
-  pl: Global font
-  uk: Global font
-  sk: Global font
-  cs: Global font
+  de: "Globale Schriftart"
+  es: "Fuente global"
+  pt-BR: "Fonte global"
+  ja: "グローバル フォント"
+  ru: "Общий шрифт"
+  fr: "Police globale"
+  ko: "전역 글꼴"
+  th: "แบบอักษรส่วนกลาง"
+  vi: "Phông chữ toàn cục"
+  it: "Carattere globale"
+  pl: "Czcionka globalna"
+  uk: "Загальний шрифт"
+  sk: "Globálne písmo"
+  cs: "Globální písmo"
 settings.unique_font_list:
   en: File list font
   zh-TW: 檔案清單字型
   zh-CN: 文件列表字体
-  de: File list font
-  es: File list font
-  pt-BR: File list font
-  ja: File list font
-  ru: File list font
-  fr: File list font
-  ko: File list font
-  th: File list font
-  vi: File list font
-  it: File list font
-  pl: File list font
-  uk: File list font
-  sk: File list font
-  cs: File list font
+  de: "Schriftart der Dateiliste"
+  es: "Fuente de la lista de archivos"
+  pt-BR: "Fonte da lista de arquivos"
+  ja: "ファイル一覧のフォント"
+  ru: "Шрифт списка файлов"
+  fr: "Police de la liste de fichiers"
+  ko: "파일 목록 글꼴"
+  th: "แบบอักษรรายการไฟล์"
+  vi: "Phông chữ danh sách tệp"
+  it: "Carattere dell'elenco file"
+  pl: "Czcionka listy plików"
+  uk: "Шрифт списку файлів"
+  sk: "Písmo zoznamu súborov"
+  cs: "Písmo seznamu souborů"
 settings.unique_font_sidebar:
   en: Sidebar font
   zh-TW: 側邊欄字型
   zh-CN: 侧栏字体
-  de: Sidebar font
-  es: Sidebar font
-  pt-BR: Sidebar font
-  ja: Sidebar font
-  ru: Sidebar font
-  fr: Sidebar font
-  ko: Sidebar font
-  th: Sidebar font
-  vi: Sidebar font
-  it: Sidebar font
-  pl: Sidebar font
-  uk: Sidebar font
-  sk: Sidebar font
-  cs: Sidebar font
+  de: "Schriftart der Seitenleiste"
+  es: "Fuente de la barra lateral"
+  pt-BR: "Fonte da barra lateral"
+  ja: "サイドバーのフォント"
+  ru: "Шрифт боковой панели"
+  fr: "Police de la barre latérale"
+  ko: "측면 모음 글꼴"
+  th: "แบบอักษรแถบด้านข้าง"
+  vi: "Phông chữ thanh bên"
+  it: "Carattere della barra laterale"
+  pl: "Czcionka paska bocznego"
+  uk: "Шрифт бічної панелі"
+  sk: "Písmo bočného panela"
+  cs: "Písmo bočního panelu"
 settings.unique_font_preview:
   en: Preview pane font
   zh-TW: 預覽窗格字型
   zh-CN: 预览窗格字体
-  de: Preview pane font
-  es: Preview pane font
-  pt-BR: Preview pane font
-  ja: Preview pane font
-  ru: Preview pane font
-  fr: Preview pane font
-  ko: Preview pane font
-  th: Preview pane font
-  vi: Preview pane font
-  it: Preview pane font
-  pl: Preview pane font
-  uk: Preview pane font
-  sk: Preview pane font
-  cs: Preview pane font
+  de: "Schriftart des Vorschaubereichs"
+  es: "Fuente del panel de vista previa"
+  pt-BR: "Fonte do painel de visualização"
+  ja: "プレビュー ペインのフォント"
+  ru: "Шрифт области предпросмотра"
+  fr: "Police du volet d’aperçu"
+  ko: "미리 보기 창 글꼴"
+  th: "แบบอักษรแผงตัวอย่าง"
+  vi: "Phông chữ ngăn xem trước"
+  it: "Carattere del riquadro di anteprima"
+  pl: "Czcionka okienka podglądu"
+  uk: "Шрифт області перегляду"
+  sk: "Písmo panela náhľadu"
+  cs: "Písmo panely náhledu"
 settings.unique_font_tabs:
   en: Tabs font
   zh-TW: 分頁字型
@@ -9540,53 +9846,305 @@ settings.unique_font_dialog:
   en: Dialog font
   zh-TW: 對話方塊字型
   zh-CN: 对话框字体
-  de: Dialog font
-  es: Dialog font
-  pt-BR: Dialog font
-  ja: Dialog font
-  ru: Dialog font
-  fr: Dialog font
-  ko: Dialog font
-  th: Dialog font
-  vi: Dialog font
-  it: Dialog font
-  pl: Dialog font
-  uk: Dialog font
-  sk: Dialog font
-  cs: Dialog font
+  de: "Schriftart der Dialoge"
+  es: "Fuente de los cuadros de diálogo"
+  pt-BR: "Fonte das caixas de diálogo"
+  ja: "ダイアログのフォント"
+  ru: "Шрифт диалогов"
+  fr: "Police des boîtes de dialogue"
+  ko: "대화 상자 글꼴"
+  th: "แบบอักษรกล่องโต้ตอบ"
+  vi: "Phông chữ hộp thoại"
+  it: "Carattere delle finestre di dialogo"
+  pl: "Czcionka okien dialogowych"
+  uk: "Шрифт діалогів"
+  sk: "Písmo dialógov"
+  cs: "Písmo dialogů"
 settings.font_follow_global:
   en: Follow global font
   zh-TW: 跟隨全域字型
   zh-CN: 跟随全局字体
-  de: Follow global font
-  es: Follow global font
-  pt-BR: Follow global font
-  ja: Follow global font
-  ru: Follow global font
-  fr: Follow global font
-  ko: Follow global font
-  th: Follow global font
-  vi: Follow global font
-  it: Follow global font
-  pl: Follow global font
-  uk: Follow global font
-  sk: Follow global font
-  cs: Follow global font
+  de: "Globaler Schriftart folgen"
+  es: "Seguir la fuente global"
+  pt-BR: "Seguir a fonte global"
+  ja: "グローバル フォントに従う"
+  ru: "Следовать общему шрифту"
+  fr: "Suivre la police globale"
+  ko: "전역 글꼴 따름"
+  th: "ตามแบบอักษรส่วนกลาง"
+  vi: "Theo phông chữ toàn cục"
+  it: "Segui il carattere globale"
+  pl: "Zgodnie z czcionką globalną"
+  uk: "Дотримуватися загального шрифту"
+  sk: "Podľa globálneho písma"
+  cs: "Podle globálního písma"
 settings.archive_hover_hint:
   en: Hover a file on the left to preview it
   zh-TW: 把滑鼠移到左側檔案上查看預覽
   zh-CN: 把鼠标移到左侧文件上查看预览
-  de: Hover a file on the left to preview it
-  es: Hover a file on the left to preview it
-  pt-BR: Hover a file on the left to preview it
-  ja: Hover a file on the left to preview it
-  ru: Hover a file on the left to preview it
-  fr: Hover a file on the left to preview it
-  ko: Hover a file on the left to preview it
-  th: Hover a file on the left to preview it
-  vi: Hover a file on the left to preview it
-  it: Hover a file on the left to preview it
-  pl: Hover a file on the left to preview it
-  uk: Hover a file on the left to preview it
-  sk: Hover a file on the left to preview it
-  cs: Hover a file on the left to preview it
+  de: "Zeigen Sie auf eine Datei links, um sie in der Vorschau zu sehen"
+  es: "Pasa el cursor por un archivo de la izquierda para ver su vista previa"
+  pt-BR: "Passe o cursor em um arquivo à esquerda para visualizá-lo"
+  ja: "左側のファイルにカーソルを合わせるとプレビューを表示します"
+  ru: "Наведите курсор на файл слева, чтобы увидеть его предпросмотр"
+  fr: "Survolez un fichier à gauche pour l'afficher en aperçu"
+  ko: "왼쪽 파일에 마우스를 올리면 미리 보기가 표시됩니다"
+  th: "ชี้ที่ไฟล์ด้านซ้ายเพื่อแสดงตัวอย่าง"
+  vi: "Rê chuột vào tệp bên trái để xem trước"
+  it: "Passa il mouse su un file a sinistra per vedere l'anteprima"
+  pl: "Najedź na plik po lewej, aby zobaczyć jego podgląd"
+  uk: "Наведіть курсор на файл ліворуч, щоб переглянути його"
+  sk: "Prejdite myšou na súbor vľavo pre zobrazenie náhľadu"
+  cs: "Najeďte na soubor vlevo pro zobrazení náhledu"
+settings.unique_starred:
+  en: "Quick Access & Favorites"
+  zh-TW: 快速存取與最愛
+  zh-CN: 快速访问与收藏夹
+  de: "Schnellzugriff & Favoriten"
+  es: Acceso rápido y favoritos
+  pt-BR: Acesso rápido e favoritos
+  ja: クイック アクセスとお気に入り
+  ru: Быстрый доступ и избранное
+  fr: Accès rapide et favoris
+  ko: 빠른 액세스 및 즐겨찾기
+  th: การเข้าถึงด่วนและรายการโปรด
+  vi: "Truy cập nhanh & Mục yêu thích"
+  it: Accesso rapido e preferiti
+  pl: Szybki dostęp i ulubione
+  uk: Швидкий доступ і вибране
+  sk: Rýchly prístup a obľúbené
+  cs: Rychlý přístup a oblíbené
+settings.unique_starred_desc:
+  en: "Show the starred Favorites list at the top of the sidebar and drag files or folders into it. The original Favorites section is now Quick Access."
+  zh-TW: "在側邊欄頂部顯示最愛清單，可把檔案或資料夾拖入；原「最愛」已改名為「快速存取」。"
+  zh-CN: "在侧栏顶部显示收藏夹，可把文件或文件夹拖入；原“收藏夹”已改名为“快速访问”。"
+  de: "Zeigt die Favoritenliste oben in der Seitenleiste an; Dateien oder Ordner hineinziehen. Der ursprüngliche Favoriten-Bereich heißt jetzt Schnellzugriff."
+  es: "Muestra la lista de favoritos destacados en la parte superior de la barra lateral; arrastra archivos o carpetas a ella. La sección Favoritos original ahora es Acceso rápido."
+  pt-BR: "Mostra a lista de favoritos no topo da barra lateral; arraste arquivos ou pastas para ela. A seção Favoritos original agora é Acesso rápido."
+  ja: "サイドバーの上部にお気に入りリストを表示し、ファイルやフォルダーをドラッグして追加できます。元の「お気に入り」セクションは「クイック アクセス」になりました。"
+  ru: "Показывает список избранного вверху боковой панели; перетаскивайте в него файлы или папки. Прежний раздел «Избранное» теперь называется «Быстрый доступ»."
+  fr: "Affiche la liste des favoris en haut de la barre latérale ; déposez-y des fichiers ou dossiers. L'ancienne section Favoris s'appelle désormais Accès rapide."
+  ko: "사이드바 상단에 즐겨찾기 목록을 표시하며 파일이나 폴더를 끌어다 놓을 수 있습니다. 기존 즐겨찾기 섹션은 빠른 액세스가 되었습니다."
+  th: "แสดงรายการโปรดที่ด้านบนแถบด้านข้าง แล้วลากไฟล์หรือโฟลเดอร์มาวางได้ ส่วนรายการโปรดเดิมเปลี่ยนชื่อเป็นการเข้าถึงด่วนแล้ว"
+  vi: "Hiển thị danh sách mục yêu thích ở đầu thanh bên; kéo tệp hoặc thư mục vào đó. Mục yêu thích gốc giờ là Truy cập nhanh."
+  it: "Mostra l'elenco dei preferiti in cima alla barra laterale; trascina qui file o cartelle. La sezione Preferiti originale ora è Accesso rapido."
+  pl: "Pokazuje listę ulubionych u góry paska bocznego; przeciągnij do niej pliki lub foldery. Pierwotna sekcja Ulubione to teraz Szybki dostęp."
+  uk: "Показує список вибраного вгорі бічної панелі; перетягуйте до нього файли або папки. Попередній розділ «Вибране» тепер називається «Швидкий доступ»."
+  sk: "Zobrazuje zoznam obľúbených v hornej časti bočného panela; presuňte doň súbory alebo priečinky. Pôvodná sekcia Obľúbené sa teraz volá Rýchly prístup."
+  cs: "Zobrazuje seznam oblíbených v horní části bočního panelu; přetáhněte do něj soubory nebo složky. Původní sekce Oblíbené se nyní jmenuje Rychlý přístup."
+settings.unique_starred_count:
+  en: Starred count
+  zh-TW: 已收藏數量
+  zh-CN: 已收藏数量
+  de: Anzahl der Favoriten
+  es: Cantidad de favoritos
+  pt-BR: Quantidade de favoritos
+  ja: お気に入りの数
+  ru: Количество избранного
+  fr: Nombre de favoris
+  ko: 즐겨찾기 수
+  th: จำนวนรายการโปรด
+  vi: Số mục yêu thích
+  it: Numero di preferiti
+  pl: Liczba ulubionych
+  uk: Кількість вибраного
+  sk: Počet obľúbených
+  cs: Počet oblíbených
+settings.unique_starred_count_value:
+  en: "%{count} items"
+  zh-TW: "%{count} 項"
+  zh-CN: "%{count} 项"
+  de: "%{count} Elemente"
+  es: "%{count} elementos"
+  pt-BR: "%{count} itens"
+  ja: "%{count} 件"
+  ru: "%{count} элементов"
+  fr: "%{count} éléments"
+  ko: "%{count}개"
+  th: "%{count} รายการ"
+  vi: "%{count} mục"
+  it: "%{count} elementi"
+  pl: "%{count} elementów"
+  uk: "%{count} елементів"
+  sk: "%{count} položiek"
+  cs: "%{count} položek"
+settings.unique_open_folder_key:
+  en: Open folder shortcut
+  zh-TW: 開啟資料夾快速鍵
+  zh-CN: 打开文件夹快捷键
+  de: Tastenkürzel zum Öffnen von Ordnern
+  es: Atajo para abrir carpetas
+  pt-BR: Atalho para abrir pastas
+  ja: フォルダーを開くショートカット
+  ru: Сочетание клавиш для открытия папки
+  fr: Raccourci pour ouvrir un dossier
+  ko: 폴더 열기 단축키
+  th: ปุ่มลัดเปิดโฟลเดอร์
+  vi: Phím tắt mở thư mục
+  it: Scorciatoia per aprire la cartella
+  pl: Skrót otwierania folderu
+  uk: Комбінація клавіш для відкриття папки
+  sk: Klávesová skratka na otvorenie priečinka
+  cs: Klávesová zkratka pro otevření složky
+settings.unique_open_folder_key_desc:
+  en: "Click the key box and press a new key (Esc cancels). Opens the folder under the cursor directly; the same key previews other files."
+  zh-TW: "點擊按鍵框後按下新按鍵即可錄製（Esc 取消）。直接開啟游標所在的資料夾；同一按鍵也用於預覽其他檔案。"
+  zh-CN: "点击按键框后按下新按键即可录入（Esc 取消）。直接打开光标所在的文件夹；同一按键也用于预览其他文件。"
+  de: "Klicken Sie auf das Tastenfeld und drücken Sie eine neue Taste (Esc bricht ab). Öffnet den Ordner unter dem Cursor direkt; dieselbe Taste zeigt andere Dateien in der Vorschau."
+  es: "Haz clic en el recuadro de la tecla y pulsa una nueva (Esc cancela). Abre directamente la carpeta bajo el cursor; la misma tecla previsualiza los demás archivos."
+  pt-BR: "Clique na caixa da tecla e pressione uma nova (Esc cancela). Abre diretamente a pasta sob o cursor; a mesma tecla visualiza os outros arquivos."
+  ja: "キーの欄をクリックして新しいキーを押します（Esc でキャンセル）。カーソル下のフォルダーを直接開き、同じキーで他のファイルをプレビューします。"
+  ru: "Щёлкните по полю клавиши и нажмите новую (Esc отменяет). Открывает папку под курсором напрямую; та же клавиша показывает другие файлы."
+  fr: "Cliquez sur la case de la touche et appuyez sur une nouvelle (Échap annule). Ouvre directement le dossier sous le curseur ; la même touche affiche les autres fichiers en aperçu."
+  ko: "키 상자를 클릭한 뒤 새 키를 누르세요(Esc 취소). 커서 아래 폴더를 바로 열며, 같은 키로 다른 파일을 미리 봅니다."
+  th: "คลิกช่องปุ่มแล้วกดปุ่มใหม่ (Esc ยกเลิก) เปิดโฟลเดอร์ใต้เคอร์เซอร์โดยตรง ปุ่มเดียวกันใช้แสดงตัวอย่างไฟล์อื่น"
+  vi: "Nhấp vào ô phím rồi nhấn phím mới (Esc hủy). Mở trực tiếp thư mục dưới con trỏ; cùng phím đó xem trước các tệp khác."
+  it: "Fai clic sulla casella del tasto e premi un nuovo tasto (Esc annulla). Apre direttamente la cartella sotto il cursore; lo stesso tasto mostra l'anteprima degli altri file."
+  pl: "Kliknij pole klawisza i naciśnij nowy (Esc anuluje). Otwiera bezpośrednio folder pod kursorem; ten sam klawisz pokazuje podgląd innych plików."
+  uk: "Натисніть на поле клавіші та натисніть нову (Esc скасовує). Відкриває папку під курсором напряму; та сама клавіша показує інші файли."
+  sk: "Kliknutím na pole klávesy stlačte novú (Esc zruší). Priamo otvorí priečinok pod kurzorom; rovnaká klávesa zobrazí náhľad ostatných súborov."
+  cs: "Klikněte na pole klávesy a stiskněte novou (Esc zruší). Otevře přímo složku pod kurzorem; stejná klávesa zobrazí náhled ostatních souborů."
+settings.unique_folder_preview_key:
+  en: Folder preview shortcut
+  zh-TW: 資料夾預覽快速鍵
+  zh-CN: 文件夹预览快捷键
+  de: Tastenkürzel für Ordnervorschau
+  es: Atajo de vista previa de carpeta
+  pt-BR: Atalho de visualização de pasta
+  ja: フォルダー プレビューのショートカット
+  ru: Сочетание клавиш для предпросмотра папки
+  fr: Raccourci d'aperçu de dossier
+  ko: 폴더 미리 보기 단축키
+  th: ปุ่มลัดแสดงตัวอย่างโฟลเดอร์
+  vi: Phím tắt xem trước thư mục
+  it: Scorciatoia anteprima cartella
+  pl: Skrót podglądu folderu
+  uk: Комбінація клавіш для попереднього перегляду папки
+  sk: Klávesová skratka náhľadu priečinka
+  cs: Klávesová zkratka náhledu složky
+settings.unique_folder_preview_key_desc:
+  en: "Click the key box and press a new key (Esc cancels). Previews the folder under the cursor in Quick Look; other files keep using the open/preview key."
+  zh-TW: "點擊按鍵框後按下新按鍵即可錄製（Esc 取消）。以快速預覽檢視游標所在的資料夾；其他檔案仍使用開啟／預覽按鍵。"
+  zh-CN: "点击按键框后按下新按键即可录入（Esc 取消）。以快速预览查看光标所在的文件夹；其他文件仍使用打开／预览按键。"
+  de: "Klicken Sie auf das Tastenfeld und drücken Sie eine neue Taste (Esc bricht ab). Zeigt den Ordner unter dem Cursor in der Schnellansicht; andere Dateien nutzen weiterhin die Taste zum Öffnen/Vorschauen."
+  es: "Haz clic en el recuadro de la tecla y pulsa una nueva (Esc cancela). Muestra la carpeta bajo el cursor en Vista rápida; los demás archivos siguen usando la tecla de abrir/vista previa."
+  pt-BR: "Clique na caixa da tecla e pressione uma nova (Esc cancela). Mostra a pasta sob o cursor no Quick Look; os outros arquivos continuam usando a tecla de abrir/visualizar."
+  ja: "キーの欄をクリックして新しいキーを押します（Esc でキャンセル）。カーソル下のフォルダーをクイック ルックでプレビューします。他のファイルは開く／プレビューのキーを使います。"
+  ru: "Щёлкните по полю клавиши и нажмите новую (Esc отменяет). Показывает папку под курсором в быстром просмотре; другие файлы по-прежнему открываются клавишей открытия/просмотра."
+  fr: "Cliquez sur la case de la touche et appuyez sur une nouvelle (Échap annule). Affiche le dossier sous le curseur dans Aperçu rapide ; les autres fichiers utilisent toujours la touche d'ouverture/d'aperçu."
+  ko: "키 상자를 클릭한 뒤 새 키를 누르세요(Esc 취소). 커서 아래 폴더를 빠른 보기로 미리 봅니다. 다른 파일은 계속 열기/미리 보기 키를 사용합니다."
+  th: "คลิกช่องปุ่มแล้วกดปุ่มใหม่ (Esc ยกเลิก) แสดงตัวอย่างโฟลเดอร์ใต้เคอร์เซอร์ใน Quick Look ไฟล์อื่นยังใช้ปุ่มเปิด/แสดงตัวอย่าง"
+  vi: "Nhấp vào ô phím rồi nhấn phím mới (Esc hủy). Xem trước thư mục dưới con trỏ trong Quick Look; các tệp khác vẫn dùng phím mở/xem trước."
+  it: "Fai clic sulla casella del tasto e premi un nuovo tasto (Esc annulla). Mostra in anteprima la cartella sotto il cursore in Quick Look; gli altri file usano ancora il tasto apri/anteprima."
+  pl: "Kliknij pole klawisza i naciśnij nowy (Esc anuluje). Pokazuje podgląd folderu pod kursorem w Quick Look; pozostałe pliki nadal używają klawisza otwierania/podglądu."
+  uk: "Натисніть на поле клавіші та натисніть нову (Esc скасовує). Показує папку під курсором у швидкому перегляді; інші файли й далі використовують клавішу відкриття/перегляду."
+  sk: "Kliknutím na pole klávesy stlačte novú (Esc zruší). Zobrazí náhľad priečinka pod kurzorom v rýchlom náhľade; ostatné súbory stále používajú klávesu otvorenia/náhľadu."
+  cs: "Klikněte na pole klávesy a stiskněte novou (Esc zruší). Zobrazí náhled složky pod kurzorem v rychlém náhledu; ostatní soubory stále používají klávesu otevření/náhledu."
+settings.unique_column_order:
+  en: Column order
+  zh-TW: 欄順序
+  zh-CN: 列顺序
+  de: Spaltenreihenfolge
+  es: Orden de columnas
+  pt-BR: Ordem das colunas
+  ja: 列の順序
+  ru: Порядок столбцов
+  fr: Ordre des colonnes
+  ko: 열 순서
+  th: ลำดับคอลัมน์
+  vi: Thứ tự cột
+  it: Ordine delle colonne
+  pl: Kolejność kolumn
+  uk: Порядок стовпців
+  sk: Poradie stĺpcov
+  cs: Pořadí sloupců
+settings.unique_column_order_desc:
+  en: "Drag the main window's column headers to adjust the order. Once a folder is adjusted, the change applies to that folder only."
+  zh-TW: "拖動主介面欄標題即可調整；某個資料夾調整後只作用於該資料夾。"
+  zh-CN: "拖动主界面表头即可调整；某个文件夹调整后只作用于该文件夹。"
+  de: "Ziehen Sie die Spaltenköpfe im Hauptfenster, um die Reihenfolge anzupassen. Eine Änderung in einem Ordner gilt nur für diesen Ordner."
+  es: "Arrastra los encabezados del panel principal para ajustar el orden. Un cambio en una carpeta solo se aplica a esa carpeta."
+  pt-BR: "Arraste os cabeçalhos da janela principal para ajustar a ordem. Depois de ajustar uma pasta, a alteração vale só para ela."
+  ja: "メイン画面の列ヘッダーをドラッグして並べ替えられます。フォルダーで調整した場合は、そのフォルダーにだけ適用されます。"
+  ru: "Перетаскивайте заголовки столбцов в главном окне, чтобы изменить порядок. Настройка для папки действует только на эту папку."
+  fr: "Faites glisser les en-têtes du panneau principal pour ajuster l'ordre. Une modification dans un dossier ne s'applique qu'à ce dossier."
+  ko: "기본 화면의 열 머리글을 끌어 순서를 바꿀 수 있습니다. 폴더에서 조정한 순서는 해당 폴더에만 적용됩니다."
+  th: "ลากหัวคอลัมน์ในหน้าต่างหลักเพื่อปรับลำดับ เมื่อปรับในโฟลเดอร์ใดแล้วจะมีผลเฉพาะโฟลเดอร์นั้น"
+  vi: "Kéo tiêu đề cột ở cửa sổ chính để điều chỉnh thứ tự. Sau khi điều chỉnh trong một thư mục, thay đổi chỉ áp dụng cho thư mục đó."
+  it: "Trascina le intestazioni della finestra principale per regolare l'ordine. Una modifica in una cartella vale solo per quella cartella."
+  pl: "Przeciągnij nagłówki kolumn w głównym oknie, aby zmienić kolejność. Zmiana w folderze działa tylko na ten folder."
+  uk: "Перетягуйте заголовки стовпців у головному вікні, щоб змінити порядок. Зміна в папці діє лише для цієї папки."
+  sk: "Potiahnutím hlavičiek stĺpcov v hlavnom okne upravíte poradie. Úprava v priečinku platí len pre tento priečinok."
+  cs: "Přetažením záhlaví sloupců v hlavním okně upravíte pořadí. Změna ve složce platí jen pro tuto složku."
+settings.unique_column_order_reset:
+  en: Reset current folder to global default
+  zh-TW: 將目前資料夾重設為全域預設
+  zh-CN: 重置当前文件夹为全局默认
+  de: Aktuellen Ordner auf globalen Standard zurücksetzen
+  es: Restablecer la carpeta actual al valor global predeterminado
+  pt-BR: Redefinir a pasta atual para o padrão global
+  ja: 現在のフォルダーをグローバル既定にリセット
+  ru: Сбросить текущую папку к глобальному значению по умолчанию
+  fr: Réinitialiser le dossier actuel sur la valeur globale par défaut
+  ko: 현재 폴더를 전역 기본값으로 재설정
+  th: รีเซ็ตโฟลเดอร์ปัจจุบันเป็นค่าเริ่มต้นส่วนกลาง
+  vi: Đặt lại thư mục hiện tại về mặc định toàn cục
+  it: Reimposta la cartella corrente sul valore predefinito globale
+  pl: Przywróć bieżący folder do domyślnego ustawienia globalnego
+  uk: Скинути поточну папку до глобального значення за замовчуванням
+  sk: Obnoviť aktuálny priečinok na globálne predvolené
+  cs: Obnovit aktuální složku na globální výchozí
+settings.unique_column_order_current:
+  en: Current folder
+  zh-TW: 目前資料夾
+  zh-CN: 当前文件夹
+  de: Aktueller Ordner
+  es: Carpeta actual
+  pt-BR: Pasta atual
+  ja: 現在のフォルダー
+  ru: Текущая папка
+  fr: Dossier actuel
+  ko: 현재 폴더
+  th: โฟลเดอร์ปัจจุบัน
+  vi: Thư mục hiện tại
+  it: Cartella corrente
+  pl: Bieżący folder
+  uk: Поточна папка
+  sk: Aktuálny priečinok
+  cs: Aktuální složka
+settings.unique_column_order_custom:
+  en: Using this folder's custom order
+  zh-TW: 使用本資料夾的自訂順序
+  zh-CN: 使用本文件夹自定义顺序
+  de: Eigene Reihenfolge dieses Ordners
+  es: Usando el orden personalizado de esta carpeta
+  pt-BR: Usando a ordem personalizada desta pasta
+  ja: このフォルダーのカスタム順序を使用中
+  ru: Используется собственный порядок этой папки
+  fr: Ordre personnalisé de ce dossier
+  ko: 이 폴더의 사용자 지정 순서 사용 중
+  th: ใช้ลำดับกำหนดเองของโฟลเดอร์นี้
+  vi: Đang dùng thứ tự tùy chỉnh của thư mục này
+  it: Ordine personalizzato di questa cartella
+  pl: Używana jest własna kolejność tego folderu
+  uk: Використовується власний порядок цієї папки
+  sk: Používa sa vlastné poradie tohto priečinka
+  cs: Používá se vlastní pořadí této složky
+settings.unique_column_order_global:
+  en: Following global default
+  zh-TW: 跟隨全域預設
+  zh-CN: 跟随全局默认
+  de: Folgt dem globalen Standard
+  es: Siguiendo el valor global predeterminado
+  pt-BR: Seguindo o padrão global
+  ja: グローバル既定に従っています
+  ru: Следует глобальному значению по умолчанию
+  fr: Suit la valeur globale par défaut
+  ko: 전역 기본값 따름
+  th: ตามค่าเริ่มต้นส่วนกลาง
+  vi: Theo mặc định toàn cục
+  it: Segue il valore predefinito globale
+  pl: Zgodnie z globalnym ustawieniem domyślnym
+  uk: Відповідає глобальному значенню за замовчуванням
+  sk: Podľa globálneho predvoleného nastavenia
+  cs: Podle globálního výchozího nastavení

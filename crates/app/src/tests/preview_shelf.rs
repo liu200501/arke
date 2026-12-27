@@ -83,6 +83,46 @@ fn quick_look_turns_pdf_pages(cx: &mut TestAppContext) {
     );
 }
 
+/// Quick Look PDF paging stays in sync under rapid turns and a failed render: superseded renders
+/// are ignored instead of pulling the page back or leaving the pending request stuck, and a failed
+/// turn can be retried with the next key.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn quick_look_pdf_turns_stay_in_sync(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\p", vec![file("a.pdf", 100)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
+    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    cx.simulate_keystrokes("down space");
+    wait_page(cx, &view, 0);
+    cx.run_until_parked();
+
+    // Three turns in one burst: only the newest render may win.
+    cx.simulate_keystrokes("right right right");
+    wait_page(cx, &view, 3);
+    cx.run_until_parked();
+    assert_eq!(view.update(cx, |v, cx| pdf_page(v, cx)), Some((3, 5)));
+    assert_eq!(view.update(cx, |v, cx| v.pdf_page_request_for_test(cx)), None);
+
+    // A failed render keeps the current page and clears the pending request; the next key retries.
+    *shell.pdf_fails_with.lock() = Some(-2_147_024_891);
+    cx.simulate_keystrokes("right");
+    cx.run_until_parked();
+    assert_eq!(view.update(cx, |v, cx| pdf_page(v, cx)), Some((3, 5)));
+    assert_eq!(view.update(cx, |v, cx| v.pdf_page_request_for_test(cx)), None);
+    *shell.pdf_fails_with.lock() = None;
+    cx.simulate_keystrokes("right");
+    wait_page(cx, &view, 4);
+
+    // Every Quick Look page is rendered for Quick Look's box, not the side pane's.
+    cx.simulate_keystrokes("home");
+    wait_page(cx, &view, 0);
+    cx.run_until_parked();
+    let looked = view.update(cx, |v, cx| v.preview.read(cx).pdf_target_for_test());
+    assert_eq!(shell.pdf_renders.lock().last().map(|r| r.2), Some(looked));
+}
+
 /// An online-only PDF is never rendered (that would download it).
 #[gpui::test]
 fn online_only_pdfs_are_not_rendered(cx: &mut TestAppContext) {

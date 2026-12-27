@@ -891,8 +891,8 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
     (
         "workspace/sidebar/favorites.rs",
         3,
-        3,
-        "a favorite's folder, the gaps between favorites, the Recycle Bin; favorites reordered",
+        4,
+        "a favorite's folder, the gaps between favorites, the Recycle Bin, the starred list; favorites reordered",
     ),
     (
         "workspace/sidebar/foot.rs",

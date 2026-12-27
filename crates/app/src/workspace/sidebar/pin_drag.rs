@@ -67,6 +67,7 @@ impl Render for PinPreview {
         reason = "one card in two shapes, a tile and a row, and the change between them"
     )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Sidebar);
         let (out, tile_now, morph, cell) =
             self.workspace
                 .upgrade()

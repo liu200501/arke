@@ -17,8 +17,8 @@ use rust_i18n::t;
 
 use super::exclude_box::exclude;
 use super::rows::{
-    card, card_min_h, choice, needs, readable, row, row_control, row_desc, row_icon, row_path_text,
-    set, sub_row_with, switch, text_button, two_controls,
+    card, card_min_h, choice, readable, row, row_control, row_desc, row_icon, row_path_text, set,
+    sub_row_with, switch, text_button, two_controls,
 };
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
@@ -387,16 +387,13 @@ fn hot_excluded_row(ix: usize, entry: HotEntry) -> AnyElement {
     )
 }
 
-/// The background service, which a portable copy can't install (#345).
+/// The background service, which a portable copy can install too (with administrator approval).
 pub(super) fn service(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    needs(
-        !crate::paths::is_portable(),
-        card(
-            Icon::Bolt,
-            t!("settings.service"),
-            Some(service_desc(cx)),
-            service_control(cx),
-        ),
+    card(
+        Icon::Bolt,
+        t!("settings.service"),
+        Some(service_desc(cx)),
+        service_control(cx),
     )
 }
 

@@ -456,6 +456,18 @@ impl Workspace {
             }
             SidebarAction::RenamePlace(path) => self.start_place_rename(&path, window, cx),
             SidebarAction::RenameFavorite(path) => self.start_favorite_rename(&path, window, cx),
+            SidebarAction::RenameStarredFavorite(path) => {
+                self.start_starred_rename(&path, window, cx);
+            }
+            SidebarAction::RemoveStarredFavorite(path) => {
+                SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(|st| st.remove_starred(&path), cx);
+                });
+                self.active_view().update(cx, |view, cx| {
+                    view.notice.text = Some(t!("sidebar.favorite_removed").into_owned());
+                    cx.notify();
+                });
+            }
             SidebarAction::ChooseIcon(path) => self.choose_favorite_icon(path, window, cx),
             SidebarAction::ResetIcon(path) => {
                 SettingsStore::global(cx).update(cx, |s, cx| {

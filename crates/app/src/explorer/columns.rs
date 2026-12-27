@@ -701,11 +701,11 @@ impl Explorer {
 
     /// Row `ix` of `level`'s column, drawn as the current column's rows are: as high, so the rows
     /// of all columns line up, as wide as its column, and with their highlight
-    /// ([`row_wash`](super::view::cells::row_wash)). `marked`: what the path goes on to, in the
-    /// neutral selection color, for the focus is in the current column. `picked`: it is what the
-    /// commands are for ([`Self::level_pick`]), selected like a row of the current column, and
-    /// whether the list has the keyboard. `told` says whether the highlight shows a drag over it
-    /// ([`accept_drops`]).
+    /// ([`row_wash`](super::view::cells::row_wash)). `marked`: what the path goes on to, shown in
+    /// the same selected highlight as `picked`, for the focus is in the current column. `picked`: it
+    /// is what the commands are for ([`Self::level_pick`]), selected like a row of the current
+    /// column, and whether the list has the keyboard. `told` says whether the highlight shows a
+    /// drag over it ([`accept_drops`]).
     fn level_row(
         &self,
         level: usize,
@@ -727,8 +727,7 @@ impl Explorer {
             focused,
             self.display.alternating_rows && ix % 2 == 1,
             told,
-        )
-        .when(marked && picked.is_none(), |d| d.bg(theme::selection()));
+        );
         div()
             .id((part, ix))
             .debug_selector(move || level_selector(up, &format!("{part}-{ix}")))
@@ -874,6 +873,7 @@ impl Explorer {
                 // The folder shown on the right is marked.
                 let told = Told::default();
                 let is_picked = picked.as_ref() == Some(&name);
+                let selected = current || is_picked;
                 self.level_row(level, ("row", ix), current, is_picked.then_some(focused), &told)
                     .map(|row| Self::with_level_menu(row, (dir.clone(), Arc::clone(&name)), cx))
                     .a11y_item(ix, current || is_picked, false, || {
@@ -897,14 +897,14 @@ impl Explorer {
                             this.hover_info_left(spot, cx);
                         }
                     }))
-                    .map(|row| decor.dress(row))
+                    .map(|row| decor.dress(row, selected))
                     .child(decor.visual(
                         entry,
                         theme::icon(),
                         theme::icon(),
                         self.measured.ui_scale,
                     ))
-                    .child(self.level_name(entry, &dir, &decor, cx))
+                    .child(self.level_name(entry, &dir, &decor, selected, cx))
                     .when(is_dir, |d| d.child(chevron()))
                     .when_some(shortcut, |d, place| {
                         d.drop_target(place.look(Look::Told(Rc::clone(&told))))
@@ -957,7 +957,14 @@ impl Explorer {
     }
 
     /// The name of `entry` in the level on `dir`, with its tags, or the box while it is renamed.
-    fn level_name(&self, entry: &Entry, dir: &Path, decor: &Decoration, cx: &Context<Self>) -> Div {
+    fn level_name(
+        &self,
+        entry: &Entry,
+        dir: &Path,
+        decor: &Decoration,
+        selected: bool,
+        cx: &Context<Self>,
+    ) -> Div {
         let rename = self
             .renaming
             .as_ref()
@@ -973,14 +980,19 @@ impl Explorer {
             cell.child(name_cell(
                 entry,
                 rename,
-                decor.name_text(),
+                decor.name_text(selected),
                 RenamePlace::Row,
                 None,
                 rename_box_h(self.row_height()),
                 None,
             ))
         } else {
-            cell.child(div().min_w_0().truncate().child(decor.name_text()))
+            cell.child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .child(decor.name_text(selected)),
+            )
                 .children(Self::row_tags(decor, false, cx))
         }
     }
@@ -1036,12 +1048,17 @@ impl Explorer {
                     )
                     .a11y_item(ix, current, false, || label.to_string())
                     .when(cut, |d| d.tooltip(crate::workspace::tooltip(tip)))
-                    .text_color(theme::text())
+                    .text_color(if current {
+                        theme::row_selected_text()
+                    } else {
+                        theme::text()
+                    })
+                    .when(current, |d| d.font_weight(theme::row_selected_weight()))
                     .child(crate::assets::place_visual(
                         &root,
                         icon,
                         theme::icon(),
-                        theme::text_muted(),
+                        theme::row_text_muted(current),
                     ))
                     .child(div().flex_1().min_w_0().truncate().child(label))
                     .child(chevron());

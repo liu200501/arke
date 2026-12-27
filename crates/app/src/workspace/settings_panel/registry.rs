@@ -1536,6 +1536,23 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
     // Integration › 独有改动: the controls this fork adds.
     Row::new(
+        (P::Integration, G::Unique, 5),
+        "unique-starred-favorites",
+        "settings.unique_starred",
+        unique::starred_favorites,
+    )
+    .words(&["quick access", "favorites", "starred", "sidebar", "drag"])
+    .holds(on_off!(starred_favorites_on)),
+    Row::new(
+        (P::Integration, G::Unique, 6),
+        "unique-starred-count",
+        "settings.unique_starred_count",
+        unique::starred_count,
+    )
+    .sub()
+    .words(&["favorites", "starred", "count"])
+    .holds(Holds::Nothing),
+    Row::new(
         (P::Integration, G::Unique, 10),
         "unique-stripe",
         "settings.unique_stripe",
@@ -1543,6 +1560,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["zebra", "stripes", "contrast", "strength"])
     .holds(plain!(alternating_rows_strength, unique::stripe_words)),
+    Row::new(
+        (P::Integration, G::Unique, 12),
+        "unique-open-folder-key",
+        "settings.unique_open_folder_key",
+        unique::shortcut_open_folder,
+    )
+    .words(&["shortcut", "key", "space", "open", "folder"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::Integration, G::Unique, 14),
+        "unique-folder-preview-key",
+        "settings.unique_folder_preview_key",
+        unique::shortcut_folder_preview,
+    )
+    .words(&["shortcut", "key", "f1", "folder", "preview"])
+    .holds(Holds::UserData),
     Row::new(
         (P::Integration, G::Unique, 20),
         "unique-hover-preview",
@@ -1582,37 +1615,167 @@ pub(super) static ROWS: &[Row] = &[
         &s.folder_preview_original_modifier.min(2)
     ))),
     Row::new(
+        (P::Integration, G::Unique, 51),
+        "unique-folder-ratio",
+        "settings.unique_folder_ratio",
+        unique::folder_ratio,
+    )
+    .sub()
+    .words(&["folder", "preview", "ratio", "percent", "width", "f1"])
+    .holds(plain!(folder_preview_ratio, |s| unique::folder_ratio_words(
+        s
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 55),
+        "unique-column-order",
+        "settings.unique_column_order",
+        unique::column_order,
+    )
+    .words(&["columns", "order", "header", "drag", "reset"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::Unique, 56),
+        "unique-column-order-status",
+        "settings.unique_column_order_current",
+        unique::column_order_status,
+    )
+    .sub()
+    .words(&["columns", "order", "folder", "global", "default"])
+    .holds(Holds::Nothing),
+    Row::new(
         (P::Integration, G::Unique, 60),
+        "unique-video-section",
+        "settings.unique_video_section",
+        unique::video_section,
+    )
+    .words(&["video", "preview", "player", "mpv"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::Unique, 61),
         "unique-video-player",
         "settings.unique_video_player",
         unique::video_player,
     )
+    .sub()
     .words(&["video", "mpv", "player", "space"])
     .holds(plain!(video_player, |s| command_words(&s.video_player))),
     Row::new(
+        (P::Integration, G::Unique, 62),
+        "unique-video-mpv-adapt",
+        "settings.unique_video_mpv_adapt",
+        unique::video_mpv_adapt,
+    )
+    .sub()
+    .words(&["video", "mpv", "adapt", "force window"])
+    .holds(on_off!(video_mpv_adapt)),
+    Row::new(
+        (P::Integration, G::Unique, 63),
+        "unique-video-pane-player",
+        "settings.unique_video_pane_player",
+        unique::video_pane_player,
+    )
+    .sub()
+    .words(&["video", "player", "pane", "embedded", "built-in"])
+    .holds(plain!(video_pane_player, |s| unique::pane_player_words(
+        &s.video_pane_player
+    ))),
+    Row::new(
+        (P::Integration, G::Unique, 64),
+        "unique-video-autoplay",
+        "settings.unique_video_autoplay",
+        unique::video_autoplay,
+    )
+    .sub()
+    .words(&["video", "autoplay", "play", "pane"])
+    .holds(on_off!(video_autoplay)),
+    Row::new(
+        (P::Integration, G::Unique, 65),
+        "unique-video-wheel-seek",
+        "settings.unique_video_wheel_seek",
+        unique::video_wheel_seek,
+    )
+    .sub()
+    .words(&["video", "wheel", "seek", "fast forward", "rewind"])
+    .holds(on_off!(video_wheel_seek)),
+    Row::new(
+        (P::Integration, G::Unique, 66),
+        "unique-video-ctrl-wheel-volume",
+        "settings.unique_video_ctrl_wheel_volume",
+        unique::video_ctrl_wheel_volume,
+    )
+    .sub()
+    .words(&["video", "ctrl", "wheel", "volume"])
+    .holds(on_off!(video_ctrl_wheel_volume)),
+    Row::new(
+        (P::Integration, G::Unique, 67),
+        "unique-video-space-pause",
+        "settings.unique_video_space_pause",
+        unique::video_space_pause,
+    )
+    .sub()
+    .words(&["video", "space", "pause", "resume", "hover"])
+    .holds(on_off!(video_space_pause)),
+    Row::new(
+        (P::Integration, G::Unique, 68),
+        "unique-video-note",
+        "settings.unique_video_wheel_note",
+        unique::video_note,
+    )
+    .sub()
+    .words(&["video", "wheel", "seek", "rewind"])
+    .holds(Holds::Nothing),
+    Row::new(
         (P::Integration, G::Unique, 70),
+        "unique-archive-section",
+        "settings.unique_archive_section",
+        unique::archive_section,
+    )
+    .words(&["zip", "archive", "preview", "split"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::Unique, 71),
         "unique-archive-hover",
         "settings.unique_archive_hover",
         unique::archive_hover,
     )
+    .sub()
     .words(&["zip", "archive", "hover", "preview", "split"])
     .holds(on_off!(archive_hover_preview)),
     Row::new(
-        (P::Integration, G::Unique, 80),
+        (P::Integration, G::Unique, 72),
         "unique-archive-ratio",
         "settings.unique_archive_ratio",
         unique::archive_ratio,
     )
     .sub()
+    .words(&["zip", "archive", "preview", "ratio", "percent", "width"])
     .holds(plain!(archive_preview_ratio, |s| command_words(
         &s.archive_preview_ratio
     ))),
+    Row::new(
+        (P::Integration, G::Unique, 73),
+        "unique-archive-note",
+        "settings.unique_archive_note",
+        unique::archive_note,
+    )
+    .sub()
+    .words(&["video", "archive", "wheel", "seek", "volume", "space"])
+    .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::Unique, 85),
+        "unique-font-card",
+        "settings.font",
+        unique::font_section,
+    )
+    .words(&["font", "typeface", "preview"])
+    .holds(Holds::Nothing),
     Row::new(
         (P::Integration, G::Unique, 90),
         "unique-font-global",
         "settings.unique_font_global",
         unique::font_global,
     )
+    .sub()
     .words(&["font", "typeface"])
     .holds(plain!(font, |s| if s.font.is_empty() {
         t!("settings.font_default")
@@ -1661,6 +1824,15 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .holds(plain!(font_dialog, |s| unique::font_words(&s.font_dialog))),
+    Row::new(
+        (P::Integration, G::Unique, 150),
+        "unique-font-sample",
+        "settings.font_sample",
+        unique::font_preview_sample,
+    )
+    .sub()
+    .words(&["font", "preview", "sample"])
+    .holds(Holds::Nothing),
     // About and updates.
     Row::new(
         (P::About, G::AboutHead, 10),

@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Quick Look's zoom: an image fits the stage until the wheel zooms it or a click shows it at
-//! actual size; everything else zooms in steps with Ctrl+wheel or Ctrl+= and Ctrl+-.
+//! Quick Look's and the side preview pane's image zoom: fits the area until the wheel zooms
+//! around the pointer (20%–800% of actual size), or a click shows it at actual size; everything
+//! else in Quick Look zooms in steps with Ctrl+wheel or Ctrl+= and Ctrl+-.
 
 use std::cell::Cell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -40,6 +41,9 @@ pub(super) struct Zoom {
     pub(super) press: Option<(Point<Pixels>, Point<Pixels>)>,
     /// Image area bounds, known after paint
     pub(super) view: Rc<Cell<Bounds<Pixels>>>,
+    /// Side preview pane's image bounds, known after paint; kept apart from Quick Look's so the
+    /// two areas never compute a zoom focus in each other's coordinates.
+    pub(super) pane_view: Rc<Cell<Bounds<Pixels>>>,
     /// A zoomed-in SVG drawn again from its vectors.
     pub(super) svg: SvgZoom,
 }
@@ -56,6 +60,7 @@ impl Default for Zoom {
             pan: Point::default(),
             press: None,
             view: Rc::default(),
+            pane_view: Rc::default(),
             svg: SvgZoom::default(),
         }
     }
@@ -224,8 +229,10 @@ pub(super) const PDF_ZOOM_SIDE: f32 = 4096.;
 pub(super) const ZOOM_SIDE: u32 = 4096;
 /// Zoom change per wheel notch
 pub(super) const ZOOM_STEP: f32 = 1.2;
+/// Smallest zoom (relative to actual size)
+pub(super) const ZOOM_MIN: f32 = 0.2;
 /// Largest zoom (relative to actual size)
-pub(super) const ZOOM_MAX: f32 = 16.;
+pub(super) const ZOOM_MAX: f32 = 8.;
 /// A touchpad pinch that reaches the window as Ctrl+wheel sends many small deltas, each a fraction
 /// of a notch, which at the notch's own rate zoomed about 1 % in a whole gesture (#1921). Deltas
 /// under a notch count this many times over; a notch and more keep [`ZOOM_STEP`].
@@ -323,6 +330,8 @@ impl PreviewPane {
         }
         self.previewer.zoom.svg = SvgZoom::default();
         self.previewer.zoom.on = false;
+        self.previewer.zoom.scale = 0.;
+        self.previewer.zoom.pan = Point::default();
         self.previewer.zoom.press = None;
         self.previewer.zoom.generation += 1;
     }
@@ -463,7 +472,7 @@ impl PreviewPane {
         };
         let (width, height, path) = (*width, *height, path.clone());
         if self.previewer.zoom.on {
-            self.previewer.zoom.on = false;
+            self.reset_zoom(cx);
             cx.notify();
             return;
         }
@@ -483,10 +492,37 @@ impl PreviewPane {
         cx.notify();
     }
 
-    /// Wheel over the image: zoom in or out by `notches` (positive = in), keeping the image point
-    /// under the pointer `at` in place. Zooming out past fit-to-window goes back to fit.
+    /// Wheel over Quick Look's image: zoom in or out by `notches` (positive = in), keeping the
+    /// image point under the pointer `at` in place. A zoomed-in SVG is drawn again from vectors.
     pub(super) fn wheel_zoom(
         &mut self,
+        at: Point<Pixels>,
+        notches: f32,
+        scale: f32,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.previewer.zoom.view.get();
+        self.zoom_at(view, at, notches, scale, cx);
+        self.sharpen_svg(scale, cx);
+    }
+
+    /// Wheel over the side preview pane's image: the same zoom in the pane's own coordinates.
+    pub(super) fn pane_wheel_zoom(
+        &mut self,
+        at: Point<Pixels>,
+        notches: f32,
+        scale: f32,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.previewer.zoom.pane_view.get();
+        self.zoom_at(view, at, notches, scale, cx);
+    }
+
+    /// Zoom by `notches` (positive = in) around `at` in the area `view`, from 20% to 800% of the
+    /// image's actual size, landing on fit when the zoom crosses it.
+    fn zoom_at(
+        &mut self,
+        view: Bounds<Pixels>,
         at: Point<Pixels>,
         notches: f32,
         scale: f32,
@@ -501,11 +537,13 @@ impl PreviewPane {
             return;
         };
         let (width, height, path) = (*width, *height, path.clone());
-        let view = self.previewer.zoom.view.get();
-        if view.size.width <= px(0.) || notches == 0. {
+        if view.size.width <= px(0.) || view.size.height <= px(0.) || notches == 0. {
             return;
         }
         let actual = actual_size(width, height, scale);
+        if actual.width <= px(0.) || actual.height <= px(0.) {
+            return;
+        }
         // Everything below is relative to the image area's top-left.
         let fit = shown_rect(
             Bounds::new(Point::default(), view.size),
@@ -519,9 +557,17 @@ impl PreviewPane {
         } else {
             (fit_scale, fit.origin)
         };
-        let next = (current * ZOOM_STEP.powf(notches)).min(ZOOM_MAX);
-        if next <= fit_scale {
-            self.previewer.zoom.on = false;
+        // A fit below 20% stays reachable; otherwise the wheel can shrink past fit to 20%.
+        let min = ZOOM_MIN.min(fit_scale);
+        let next = (current * ZOOM_STEP.powf(notches)).clamp(min, ZOOM_MAX);
+        if next == current {
+            return;
+        }
+        // Starting from fit zooms either way; coming back across it settles on fit.
+        let crosses_fit = (current < fit_scale && next >= fit_scale)
+            || (current > fit_scale && next <= fit_scale);
+        if crosses_fit {
+            self.reset_zoom(cx);
             cx.notify();
             return;
         }
@@ -538,7 +584,6 @@ impl PreviewPane {
         self.previewer.zoom.scale = next;
         self.previewer.zoom.on = true;
         self.load_full_image(path, width, height);
-        self.sharpen_svg(scale, cx);
         cx.notify();
     }
 
@@ -603,10 +648,50 @@ impl PreviewPane {
         cx.notify();
     }
 
+    /// The share of Quick Look's stage the F1 folder split's preview takes, when `path` is the
+    /// folder the split lists or a file inside it. `None` when the split is off elsewhere.
+    pub(super) fn folder_split_share(&self, path: &Path) -> Option<f32> {
+        if !self.props.look_open {
+            return None;
+        }
+        let split = self.previewer.folder_split.as_ref()?;
+        (path == split.dir || path.parent() == Some(split.dir.as_path())).then(|| {
+            f32::from(crate::settings::folder_preview_share(
+                &self.props.folder_preview_ratio,
+            )) / 100.
+        })
+    }
+
+    /// The share of Quick Look's stage the archive split's preview takes, when `path` is the
+    /// archive the split lists or a file inside it. `None` when the split is off elsewhere.
+    pub(super) fn archive_split_share(&self, path: &Path) -> Option<f32> {
+        if !self.props.look_open || !self.props.archive_hover_preview {
+            return None;
+        }
+        let split = self.previewer.archive_split.as_ref()?;
+        super::belongs_to_archive(path, &split.archive).then(|| {
+            f32::from(crate::settings::archive_preview_share(
+                &self.props.archive_preview_ratio,
+            )) / 100.
+        })
+    }
+
     /// Quick Look's image area: the stage between the title and bottom bars. Computed from the
-    /// window rather than measured, so the first frame and the PDF render size already match.
+    /// window rather than measured, so the first frame and the PDF render size already match. In
+    /// an archive's split preview it is the right-hand preview's share of that stage.
     pub(super) fn look_area(&self) -> gpui::Size<Pixels> {
-        look_stage(self.props.screen.0)
+        let stage = look_stage(self.props.screen.0);
+        match self
+            .preview
+            .as_ref()
+            .and_then(|preview| {
+                self.archive_split_share(&preview.path)
+                    .or_else(|| self.folder_split_share(&preview.path))
+            })
+        {
+            Some(share) => gpui::size((stage.width * share).max(px(1.)), stage.height),
+            None => stage,
+        }
     }
 
     /// Box a PDF page fits in on the stage (inside the room around it).
@@ -702,7 +787,7 @@ impl PreviewPane {
             }
             Some(steps) => self.step_doc_zoom(steps, cx),
             None if image => {
-                self.previewer.zoom.on = false;
+                self.reset_zoom(cx);
                 cx.notify();
             }
             None => self.reset_doc_zoom(cx),
@@ -778,7 +863,7 @@ impl PreviewPane {
     pub(super) fn look_page(&self) -> Option<usize> {
         match self.preview.as_ref().map(|p| &p.body) {
             Some(PreviewBody::Pdf(view)) => {
-                Some(view.pending.map_or(view.page, |(page, _)| page) as usize)
+                Some(view.pending.map_or(view.page, |r| r.page) as usize)
             }
             Some(PreviewBody::Slides(view)) => Some(view.page),
             _ => None,

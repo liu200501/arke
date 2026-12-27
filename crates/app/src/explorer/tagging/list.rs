@@ -1432,6 +1432,7 @@ struct TagPreview {
 
 impl Render for TagPreview {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::List);
         div()
             .pl(self.grab.x + theme::s_12())
             .pt(self.grab.y + theme::s_8())

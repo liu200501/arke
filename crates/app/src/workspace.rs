@@ -332,6 +332,7 @@ struct DraggedTab {
 
 impl Render for DraggedTab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::Tabs);
         // Past the window's edge the tab is drawn beside the pointer instead (`tabghost`).
         if tabghost::shown() {
             return div().into_any_element();

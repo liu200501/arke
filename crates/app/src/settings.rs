@@ -40,6 +40,31 @@ pub(crate) const RECENT_MAX: usize = 50;
 /// Max favorite tiles; further pins go to the list below.
 pub(crate) const FAVORITES_MAX: usize = 12;
 
+/// A split preview's share of the stage, as a percentage: 10 to 85, 55 when the setting isn't a
+/// number (a hand-edited file), with an optional trailing `%`.
+fn preview_share(setting: &str) -> u8 {
+    let text = setting.trim();
+    let digits = text.strip_suffix('%').unwrap_or(text).trim();
+    digits.parse::<u32>().unwrap_or(55).clamp(10, 85) as u8
+}
+
+/// The archive Quick Look preview's share of the stage, as a percentage.
+pub(crate) fn archive_preview_share(setting: &str) -> u8 {
+    preview_share(setting)
+}
+
+/// The F1 folder preview's share of the window, as a percentage.
+pub(crate) fn folder_preview_share(setting: &str) -> u8 {
+    preview_share(setting)
+}
+
+/// An item starred in the new Favorites list at the top of the sidebar: a file or a folder.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct StarredFavorite {
+    pub(crate) path: PathBuf,
+    pub(crate) folder: bool,
+}
+
 /// Where a pin ended up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PinPlace {
@@ -1083,6 +1108,14 @@ pub(crate) struct Settings {
     /// (#45). `None` until the first sync. Kept so a folder removed from the favorites here is not
     /// added back while it stays pinned in Windows.
     pub(crate) quick_access_seen: Option<Vec<PathBuf>>,
+    /// The starred Favorites list at the top of the sidebar: files and folders the user dragged
+    /// there, separate from the original Favorites section below (now Quick Access).
+    pub(crate) starred_favorites: Vec<StarredFavorite>,
+    /// Names the user gave starred favorites (empty restores the default), by the key their names
+    /// have.
+    pub(crate) starred_favorite_names: crate::place_names::Names,
+    /// Show the starred Favorites list at the top of the sidebar.
+    pub(crate) starred_favorites_on: bool,
     /// Recycle Bin row at the end of the pinned list.
     pub(crate) recycle_pinned: bool,
     pub(crate) tab_layout: TabLayout,
@@ -1105,12 +1138,28 @@ pub(crate) struct Settings {
     pub(crate) hover_preview: bool,
     /// Video player launched by Space on a video (a command line with `{file}`, or a bare path).
     pub(crate) video_player: String,
+    /// Space preview video: give an mpv program its dedicated arguments (forced window, keep
+    /// open). Off uses the same generic command line as any other player.
+    pub(crate) video_mpv_adapt: bool,
+    /// Right preview pane video player: empty uses the built-in minimal player; a command line
+    /// uses that external player from the pane's play button instead of embedding the video.
+    pub(crate) video_pane_player: String,
+    /// Right preview pane video: start playing as soon as it opens.
+    pub(crate) video_autoplay: bool,
+    /// Right preview pane video: wheel up rewinds, wheel down goes forward.
+    pub(crate) video_wheel_seek: bool,
+    /// Right preview pane video: Ctrl + wheel changes the volume.
+    pub(crate) video_ctrl_wheel_volume: bool,
+    /// Space pauses or resumes the video under the pointer instead of opening preview.
+    pub(crate) video_space_pause: bool,
     /// Folder contents shown in the preview pane: double-click (or single-click) opens the item
     /// directly; the modifier + click keeps the old enter-and-select behavior.
     pub(crate) folder_preview_enabled: bool,
     pub(crate) folder_preview_single_click: bool,
     /// 0 = Ctrl, 1 = Alt, 2 = Shift.
     pub(crate) folder_preview_original_modifier: u8,
+    /// F1 folder preview: the share of the card the hover preview on the right takes (percent).
+    pub(crate) folder_preview_ratio: String,
     /// Archive Quick Look: split with a hover preview on the right, and its share of the card.
     pub(crate) archive_hover_preview: bool,
     pub(crate) archive_preview_ratio: String,
@@ -1548,6 +1597,9 @@ impl Default for Settings {
             pinned: Vec::new(),
             favorites: None,
             quick_access_seen: None,
+            starred_favorites: Vec::new(),
+            starred_favorite_names: crate::place_names::Names::new(),
+            starred_favorites_on: true,
             recycle_pinned: true,
             tab_layout: TabLayout::default(),
             tab_strip_place: TabStripPlace::default(),
@@ -1560,9 +1612,16 @@ impl Default for Settings {
             preview_pane: false,
             hover_preview: true,
             video_player: r"D:\tools\mpv\mpv.exe".to_owned(),
+            video_mpv_adapt: true,
+            video_pane_player: String::new(),
+            video_autoplay: true,
+            video_wheel_seek: true,
+            video_ctrl_wheel_volume: true,
+            video_space_pause: true,
             folder_preview_enabled: true,
             folder_preview_single_click: false,
             folder_preview_original_modifier: 0,
+            folder_preview_ratio: "55".to_owned(),
             archive_hover_preview: true,
             archive_preview_ratio: "55".to_owned(),
             font_list: String::new(),
@@ -2100,6 +2159,32 @@ impl Settings {
         }
     }
 
+    /// Whether `path` is starred in the new Favorites list at the top of the sidebar.
+    pub(crate) fn is_starred(&self, path: &Path) -> bool {
+        self.starred_favorites.iter().any(|fav| fav.path == path)
+    }
+
+    /// Adds files and folders to the starred list, in order, skipping ones already there or left
+    /// out of Arke's sidebar everywhere.
+    pub(crate) fn add_starred(&mut self, items: &[(PathBuf, bool)]) {
+        for (path, folder) in items {
+            if self.is_excluded_path(path) || self.is_starred(path) {
+                continue;
+            }
+            self.starred_favorites.push(StarredFavorite {
+                path: path.clone(),
+                folder: *folder,
+            });
+        }
+    }
+
+    /// Takes `path` off the starred list and forgets the name it was given.
+    pub(crate) fn remove_starred(&mut self, path: &Path) {
+        self.starred_favorites.retain(|fav| fav.path != path);
+        self.starred_favorite_names
+            .remove(&crate::place_names::key(path));
+    }
+
     /// Gives a favorite an icon of its own; `None` brings back the one it has without.
     pub(crate) fn set_favorite_icon(&mut self, path: &Path, picture: Option<PathBuf>) {
         let key = crate::place_names::key(path);
@@ -2275,7 +2360,7 @@ impl Settings {
                 *picture = new;
             }
         }
-        let (mut names, mut icons) = (Vec::new(), Vec::new());
+        let (mut names, mut starred_names, mut icons) = (Vec::new(), Vec::new(), Vec::new());
         let mut moved = false;
         let members = self.favorite_groups.iter_mut().flat_map(|g| &mut g.items);
         for path in members {
@@ -2297,6 +2382,16 @@ impl Settings {
             *path = new;
             moved = true;
         }
+        for fav in &mut self.starred_favorites {
+            let Some(new) = renames.rebased(&fav.path) else {
+                continue;
+            };
+            if let Some(name) = self.starred_favorite_names.remove(&key(&fav.path)) {
+                starred_names.push((key(&new), name));
+            }
+            fav.path = new;
+            moved = true;
+        }
         if !moved {
             return;
         }
@@ -2307,6 +2402,7 @@ impl Settings {
         }
         // Put back once all are read: one may take the name another gave up.
         self.favorite_names.extend(names);
+        self.starred_favorite_names.extend(starred_names);
         self.favorite_icons.extend(icons);
         let mut seen = std::collections::HashSet::new();
         if let Some(tiles) = &mut self.favorites {
@@ -2874,6 +2970,7 @@ impl Settings {
     fn migrate_to_2(&mut self, _bytes: &[u8]) {
         rekey_paths(&mut self.place_names);
         rekey_paths(&mut self.favorite_names);
+        rekey_paths(&mut self.starred_favorite_names);
         let lists = [
             &mut self.pinned,
             &mut self.search_skipped_drives,
@@ -2885,6 +2982,11 @@ impl Settings {
         for path in lists.flatten() {
             if let Some(root) = path.to_str().and_then(bare_drive_root) {
                 *path = root;
+            }
+        }
+        for fav in &mut self.starred_favorites {
+            if let Some(root) = fav.path.to_str().and_then(bare_drive_root) {
+                fav.path = root;
             }
         }
     }

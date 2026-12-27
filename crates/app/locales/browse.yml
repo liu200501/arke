@@ -6994,6 +6994,24 @@ preview.video_cant_play:
   uk: Це відео не можна відтворити тут.
   sk: Toto video sa tu nedá prehrať.
   cs: Toto video zde nelze přehrát.
+preview.video_play_external:
+  en: Play with the external player
+  zh-TW: 用外部播放器播放
+  zh-CN: 用外部播放器播放
+  de: Mit externem Player abspielen
+  es: Reproducir con el reproductor externo
+  pt-BR: Reproduzir com o player externo
+  ja: 外部プレーヤーで再生
+  ru: Воспроизвести во внешнем плеере
+  fr: "Lire avec le lecteur externe"
+  ko: 외부 플레이어로 재생
+  th: เล่นด้วยเครื่องเล่นภายนอก
+  vi: Phát bằng trình phát bên ngoài
+  it: Riproduci con il lettore esterno
+  pl: Odtwórz w zewnętrznym odtwarzaczu
+  uk: Відтворити у зовнішньому програвачі
+  sk: Prehrať v externom prehrávači
+  cs: Přehrát v externím přehrávači
 preview.no_preview:
   en: No preview available
   zh-TW: 無法預覽

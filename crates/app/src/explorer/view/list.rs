@@ -391,6 +391,9 @@ impl Explorer {
             .pl(layout::row_pad_l())
             .pr(layout::row_pad_r())
             .gap(layout::col_gap())
+            .when(!is_selected, |d| {
+                d.hover(|s| s.text_color(theme::row_hover_text()))
+            })
             .child(wash)
     }
 
@@ -421,8 +424,25 @@ impl Explorer {
             } else {
                 theme::clear()
             })
-            .when(is_selected, |d| d.bg(theme::list_selection(focused)))
-            .when(!is_selected, |d| d.hover(|s| s.bg(theme::wash())))
+            .when(is_selected, |d| {
+                d.border_2()
+                    .border_color(theme::row_selected_border())
+                    .bg(theme::row_selected_bg())
+                    .shadow(theme::row_selected_glow())
+            })
+            .when(!is_selected, |d| {
+                let hover_border = !(is_cursor && focused);
+                d.hover(move |s| {
+                    let s = s
+                        .bg(theme::row_hover_bg())
+                        .text_color(theme::row_hover_text());
+                    if hover_border {
+                        s.border_color(theme::row_hover_border())
+                    } else {
+                        s
+                    }
+                })
+            })
             .drag_over::<TagDrag>(|s, _, _, _| tag_over(s))
     }
 
@@ -554,6 +574,7 @@ impl Explorer {
         entry: &Entry,
         rename_input: Option<(Entity<TextInput>, Option<NameError>)>,
         decor: &Decoration,
+        is_selected: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let press: NamePress =
@@ -571,7 +592,7 @@ impl Explorer {
             .child(name_cell(
                 entry,
                 rename_input,
-                decor.name_text(),
+                decor.name_text(is_selected),
                 RenamePlace::Row,
                 Some(press),
                 rename_box_h(self.row_height()),
@@ -644,7 +665,7 @@ impl Explorer {
                         self.item_a11y_label(entry, &decor)
                     })
                     .map(|row| self.tree_a11y(ix, entry, row, cx))
-                    .map(|row| decor.dress(row))
+                    .map(|row| decor.dress(row, is_selected))
                     // Just copied: a flash over the row's wash, under its content.
                     .children(copied.map(|serial| copy_flash(serial, false)))
                     .child(
@@ -661,10 +682,12 @@ impl Explorer {
                                 ),
                                 cx,
                             ))
-                            .child(self.name_column(ix, entry, rename_input, &decor, cx)),
+                            .child(
+                                self.name_column(ix, entry, rename_input, &decor, is_selected, cx),
+                            ),
                     )
                     .when(columns, |d| d.children(Self::column_row_tail(entry)))
-                    .when(cells, |d| d.children(self.detail_cells(entry)))
+                    .when(cells, |d| d.children(self.detail_cells(entry, is_selected)))
                     .children(ime_anchor)
                     .into_any_element()
             })
@@ -1104,7 +1127,7 @@ impl Explorer {
                         let decor = self.decoration(k, entry, &marks);
                         let decor = self.hover_info.watch(Spot::List(ix), decor);
                         let play = self.play_mark(entry, decor.picture(), tile);
-                        let shown = decor.name_text();
+                        let shown = decor.name_text(is_selected);
                         let tag = Self::tile_tag(&decor, tile.image);
                         let label = Self::tile_label(ix, entry, rename_input, shown, tag, cx);
                         let corner = self.corner_marks(ix, entry, &decor, None);
@@ -1130,7 +1153,7 @@ impl Explorer {
                             .pt(theme::s_4())
                             .px(theme::s_4())
                             .gap(theme::s_4())
-                            .map(|tile| decor.dress(tile))
+                            .map(|tile| decor.dress(tile, is_selected))
                             // Just copied: a flash under the tile's content.
                             .children(flash_at(flash.as_ref(), k).map(|s| copy_flash(s, true)))
                             .child(
@@ -1720,7 +1743,7 @@ impl Explorer {
             .a11y_item(ix, is_selected, cursor == Some(ix), || {
                 self.row_a11y_label(&name, entry, decor, Some((hit, location.as_str())))
             })
-            .map(|row| decor.dress(row))
+            .map(|row| decor.dress(row, is_selected))
             // The Name column, as wide as the header's. A content match shows its line
             // after the name.
             .child(
@@ -1763,7 +1786,7 @@ impl Explorer {
                                             })
                                             .min_w_0()
                                             .truncate()
-                                            .child(decor.name_text())
+                                            .child(decor.name_text(is_selected))
                                             .on_mouse_down(
                                                 MouseButton::Left,
                                                 cx.listener(move |this, _: &MouseDownEvent, _, _| {
@@ -1779,25 +1802,31 @@ impl Explorer {
                                     .min_w_0()
                                     .truncate()
                                     .text_size(theme::fs_12())
-                                    .text_color(theme::text_muted())
+                                    .text_color(theme::row_text_muted(is_selected))
                                     .child(SharedString::from(line))
                             }))
                             // At the end of the column, where Details has it.
                             .children(states_together(decor, ix).map(gpui::Styled::ml_auto)),
                     ),
             )
-            .child(Self::location_cell(ix, &hit.rel, location, cx))
+            .child(Self::location_cell(ix, &hit.rel, location, is_selected, cx))
             .child(
                 date_cell(
                     self.date_text(entry.modified, true),
                     crate::prefs::modified_width(),
+                    is_selected,
                 )
                 .debug_selector({
                     let rel = Arc::clone(&hit.rel);
                     move || format!("date:{rel}")
                 }),
             )
-            .child(size_cell(entry, self.hit_size(hit), crate::prefs::size_width()))
+            .child(size_cell(
+                entry,
+                self.hit_size(hit),
+                crate::prefs::size_width(),
+                is_selected,
+            ))
             .into_any_element()
     }
 
@@ -1807,13 +1836,21 @@ impl Explorer {
         ix: usize,
         rel: &Arc<str>,
         location: String,
+        selected: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let rel = Arc::clone(rel);
-        location_box(crate::prefs::width(crate::prefs::Col::Location))
+        location_box(crate::prefs::width(crate::prefs::Col::Location), selected)
             .debug_selector(move || format!("location:{rel}"))
             .cursor_pointer()
-            .hover(|s| s.text_color(theme::text()).underline())
+            .hover(|s| {
+                s.text_color(if selected {
+                    theme::row_selected_text()
+                } else {
+                    theme::text()
+                })
+                .underline()
+            })
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, _: &MouseDownEvent, _, _| this.on_location_pressed(ix)),

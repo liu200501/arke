@@ -366,11 +366,15 @@ impl Workspace {
 
     pub(crate) fn activate(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         if ix < self.tabs.len() {
+            let changed = ix != self.active;
             if ix != self.active {
                 self.opener_run = None;
             }
             self.active = ix;
             self.focus_active(window, cx);
+            if changed {
+                self.refresh_settings_page(cx);
+            }
             cx.notify();
         }
     }
@@ -386,9 +390,13 @@ impl Workspace {
             return;
         };
         if pane_ix < tab.panes.len() {
+            let changed = self.active != tab_ix || tab.active_pane != pane_ix;
             tab.active_pane = pane_ix;
             self.active = tab_ix;
             self.focus_active(window, cx);
+            if changed {
+                self.refresh_settings_page(cx);
+            }
             cx.notify();
         }
     }

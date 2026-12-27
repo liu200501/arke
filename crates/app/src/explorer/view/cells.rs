@@ -65,7 +65,8 @@ pub(crate) fn shown_file_name(path: &Path, show_ext: bool) -> SharedString {
     shown_name(&file, show_ext)
 }
 
-/// A list row's highlight: its selection background, cursor ring, hover wash and drop target.
+/// A list row's highlight: its bright selection wash, 2 px outline and glow, cursor ring, lighter
+/// hover wash and outline, and drop target.
 /// It stays [`theme::row_wash_inset`] inside the row at the top and bottom, so neighbouring
 /// highlighted rows keep a gap, as in File Explorer (#448), while the whole row stays the pointer
 /// target. It lies under the row's content and follows the row's hover and the drag over it
@@ -81,6 +82,7 @@ pub(in crate::explorer) fn row_wash(
     drop_ok: Option<Rc<Cell<bool>>>,
 ) -> gpui::Div {
     let inset = theme::row_wash_inset();
+    let hover_border = (!(is_cursor && focused)).then(|| theme::row_hover_border());
     div()
         .debug_selector(move || format!("row-wash-{ix}"))
         .absolute()
@@ -90,15 +92,27 @@ pub(in crate::explorer) fn row_wash(
         .bottom(inset)
         .rounded(theme::r_row())
         .border_1()
-        .border_color(if is_cursor && focused {
+        .when(is_selected, |d| d.border_2())
+        .border_color(if is_selected {
+            theme::row_selected_border()
+        } else if is_cursor && focused {
             theme::signal_line()
         } else {
             theme::clear()
         })
         .when(alternate && !is_selected, |d| d.bg(theme::row_stripe()))
-        .when(is_selected, |d| d.bg(theme::list_selection(focused)))
+        .when(is_selected, |d| {
+            d.bg(theme::row_selected_bg())
+                .shadow(theme::row_selected_glow())
+        })
         .when(!is_selected, |d| {
-            d.group_hover(group.clone(), |s| s.bg(theme::wash()))
+            d.group_hover(group.clone(), move |s| {
+                let s = s.bg(theme::row_hover_bg());
+                match hover_border {
+                    Some(color) => s.border_color(color),
+                    None => s,
+                }
+            })
         })
         .when_some(drop_ok, |d, drop_ok| {
             told_highlight(d, group.clone(), drop_ok)
@@ -795,7 +809,7 @@ fn is_small(size: gpui::Pixels) -> bool {
 /// value while computing).
 /// The Location column's cell, `width` wide. A path that doesn't fit loses its middle, as in
 /// Explorer: the drive and the first folders stay, and so does the folder the hit is in.
-pub(crate) fn location_box(width: Pixels) -> gpui::Div {
+pub(crate) fn location_box(width: Pixels, selected: bool) -> gpui::Div {
     div()
         .w(width)
         .flex_none()
@@ -803,7 +817,7 @@ pub(crate) fn location_box(width: Pixels) -> gpui::Div {
         .whitespace_nowrap()
         .text_ellipsis_middle()
         .text_size(theme::fs_12())
-        .text_color(theme::text_muted())
+        .text_color(theme::row_text_muted(selected))
 }
 
 /// Where a search hit is, as its Location column shows it. `base` is the folder searched when
@@ -822,14 +836,14 @@ pub(in crate::explorer) fn hit_location(base: Option<&Path>, hit: &arke_core::Se
 
 /// The Size column's cell without its text, `width` wide: at its right edge, in the other detail
 /// columns' size (#2752).
-pub(crate) fn size_box(width: Pixels) -> gpui::Div {
+pub(crate) fn size_box(width: Pixels, selected: bool) -> gpui::Div {
     div()
         .w(width)
         .flex_none()
         .flex()
         .justify_end()
         .text_size(theme::fs_12())
-        .text_color(theme::text_muted())
+        .text_color(theme::row_text_muted(selected))
 }
 
 /// The Size column's cell, `width` wide (the folder's own column, or the app-wide one).
@@ -837,11 +851,12 @@ pub(in crate::explorer) fn size_cell(
     entry: &Entry,
     folder: super::super::sizes::FolderSize,
     width: gpui::Pixels,
+    selected: bool,
 ) -> impl IntoElement {
     let (text, subtle) = size_text(entry, folder);
-    size_box(width)
+    size_box(width, selected)
         .debug_selector(|| format!("size:{}:{text}", entry.name))
-        .when(subtle, |d| d.text_color(theme::text_subtle()))
+        .when(subtle, |d| d.text_color(theme::row_text_subtle(selected)))
         .child(text)
 }
 
@@ -863,14 +878,14 @@ pub(in crate::explorer) fn size_text(
 }
 
 /// Date column (modified, created) showing `text`, from [`Explorer::date_text`].
-pub(crate) fn date_cell(text: SharedString, width: Pixels) -> gpui::Div {
+pub(crate) fn date_cell(text: SharedString, width: Pixels, selected: bool) -> gpui::Div {
     div()
         .w(width)
         .flex_none()
         // A narrow column cuts the text; it never draws over the next one.
         .truncate()
         .text_size(theme::fs_12())
-        .text_color(theme::text_muted())
+        .text_color(theme::row_text_muted(selected))
         .child(text)
 }
 

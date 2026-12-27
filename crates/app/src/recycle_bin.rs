@@ -2165,6 +2165,7 @@ fn purge_tally(origins: &[PathBuf], failed: &[ItemFailure]) -> (usize, usize) {
 
 impl Render for RecycleBin {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _area = crate::theme::enter_area(crate::theme::FontArea::List);
         crate::redraw::drawing(cx.entity_id());
         if self.only_asks {
             self.sync_ask_keys(window, cx);
@@ -2217,6 +2218,7 @@ impl RecycleBin {
             .size_full()
             .flex()
             .flex_col()
+            .ui_font()
             .child(self.render_bar(window, cx))
             .children(self.render_unreadable())
             // Tiles have no columns to head, as in a folder (#1042).
@@ -2941,8 +2943,22 @@ impl RecycleBin {
                     .flex()
                     .items_center()
                     .rounded(theme::r_8())
-                    .when(selected, |d| d.bg(theme::selection()))
-                    .when(!selected, |d| d.hover(|s| s.bg(theme::wash())))
+                    .border_1()
+                    .when(selected, |d| {
+                        d.border_2()
+                            .border_color(theme::row_selected_border())
+                            .bg(theme::row_selected_bg())
+                            .shadow(theme::row_selected_glow())
+                            .text_color(theme::row_selected_text())
+                            .font_weight(theme::row_selected_weight())
+                    })
+                    .when(!selected, |d| {
+                        d.border_color(theme::clear()).hover(|s| {
+                            s.bg(theme::row_hover_bg())
+                                .border_color(theme::row_hover_border())
+                                .text_color(theme::row_hover_text())
+                        })
+                    })
                     .when(faded, |d| d.opacity(0.5))
                     .children(self.cursor_probe(ix))
                     .child(entry_visual(
@@ -2963,7 +2979,7 @@ impl RecycleBin {
                         d.child(
                             // A long path loses its middle, as search results' Location does
                             // (#625): the drive stays, and so does the folder it was in (#1218).
-                            crate::explorer::location_box(width)
+                            crate::explorer::location_box(width, selected)
                                 .debug_selector(move || format!("recycle-from-{ix}"))
                                 .child(SharedString::from(item.from.display().to_string())),
                         )
@@ -2971,11 +2987,15 @@ impl RecycleBin {
                     .child(
                         // The file list's date cell: one line, ending in "…" when the column is
                         // narrower than the date (#1304: it wrapped to two lines).
-                        crate::explorer::date_cell(deleted.into(), crate::prefs::modified_width())
+                        crate::explorer::date_cell(
+                            deleted.into(),
+                            crate::prefs::modified_width(),
+                            selected,
+                        )
                             .debug_selector(move || format!("recycle-deleted-{ix}")),
                     )
                     .child(
-                        crate::explorer::size_box(crate::prefs::size_width())
+                        crate::explorer::size_box(crate::prefs::size_width(), selected)
                             .debug_selector(move || format!("recycle-size-{ix}"))
                             .child(size),
                     );

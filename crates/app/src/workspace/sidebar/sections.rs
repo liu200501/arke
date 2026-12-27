@@ -229,8 +229,8 @@ pub(super) fn section_id(section: SidebarSection) -> (&'static str, SharedString
     let (id, title) = match section {
         // Home has its row, not a heading.
         SidebarSection::Home => ("open-home", t!("home.title")),
-        // Kept from when the heading only labelled the pinned list.
-        SidebarSection::Favorites => ("pin-list-label", t!("sidebar.favorites")),
+        // The original Favorites section, now named Quick Access.
+        SidebarSection::Favorites => ("pin-list-label", t!("sidebar.quick_access")),
         SidebarSection::ThisPc => ("this-pc-header", t!("sidebar.this_pc")),
         SidebarSection::Network => ("network-header", t!("sidebar.network")),
         // The Shelf's row, not a heading; the name is what the menu of the empty space lists.
