@@ -2095,6 +2095,25 @@ pub fn row_stripe() -> Rgba {
     )
 }
 
+/// The brighter zebra pair laid over the Name column alone (`upper`: a lighter row), as Everything
+/// draws its name column: the names stand off the stripes the other columns carry. Both parities
+/// get it, the lighter row the stronger, so the column itself still alternates.
+pub fn row_name_stripe(upper: bool) -> Rgba {
+    let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
+    let strength = if is_dark() {
+        if upper {
+            percent * 1.6
+        } else {
+            percent * 2.5
+        }
+    } else if upper {
+        percent * 1.1
+    } else {
+        percent * 1.7
+    };
+    alpha(p().ink, strength.min(0.5))
+}
+
 // --- Semantic: signal ---
 
 /// Accent (Arke orange by default): selection, focus, primary buttons, progress.

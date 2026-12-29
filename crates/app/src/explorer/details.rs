@@ -28,7 +28,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use arke_core::{Entry, Gen, SearchColumn};
 use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, Pixels,
-    SharedString, Window, div, prelude::*, px, svg,
+    SharedString, Window, canvas, div, prelude::*, px, svg,
 };
 
 use super::view::cells::{date_cell, size_cell};
@@ -461,6 +461,9 @@ impl Explorer {
         let key = sort_column.and_then(|c| self.sort.key_of(c));
         let primary = key.is_some_and(|(ix, _)| ix == 0);
         let several = self.sort.key_count() > 1;
+        let is_type = col == Col::Type;
+        let type_open = is_type && self.type_filter.is_open();
+        let type_picked = is_type && self.has_type_filter();
         // Sort direction: small arrow from the same icon set (up for ascending), and the key's
         // place when sorting by more than one column.
         let arrow = key.map(|(_, ascending)| {
@@ -484,20 +487,70 @@ impl Explorer {
         });
         let label: SharedString = col.label().into_owned().into();
         let order = self.col_order();
-        let cell = div()
+        // The Type header alone carries a dropdown indicator and opens its checkbox filter.
+        let type_caret = is_type.then(|| {
+            div()
+                .debug_selector(|| "type-filter-caret".to_owned())
+                .flex_none()
+                .child(
+                    svg()
+                        .path(Icon::ChevronRight.path())
+                        .size(theme::icon_sm())
+                        .text_color(if type_open || type_picked {
+                            theme::signal()
+                        } else {
+                            theme::text_muted()
+                        })
+                        .with_transformation(gpui::Transformation::rotate(gpui::radians(
+                            std::f32::consts::FRAC_PI_2,
+                        ))),
+                )
+        });
+        let mut cell = div()
             .id(("details-header", col as usize))
             .debug_selector(move || format!("details-header-{}", col.key()))
             .a11y_column_header(label.clone(), key.map(|(_, ascending)| ascending))
+            .relative()
             .flex()
             .h_full()
             .items_center()
             .gap(theme::s_4())
-            .when(key.is_some(), |d| d.text_color(theme::text()))
+            .when(key.is_some() || type_picked, |d| d.text_color(theme::text()))
             .when(primary, |d| d.font_weight(theme::FW_STRONG))
             .child(div().min_w_0().truncate().child(label.clone()))
+            .children(type_caret)
             .children(arrow)
-            .children(place)
-            .when_some(sort_column, |d, column| {
+            .children(place);
+        if is_type {
+            let focus = self.type_filter.button_focus.clone().tab_stop(true);
+            let drawn = Rc::clone(&self.type_filter.bounds);
+            cell = cell
+                .track_focus(&focus)
+                .tab_index(0)
+                .focus_visible(|s| s.shadow(theme::focus_ring()))
+                .a11y_open_close(type_open, cx.entity().downgrade(), |this, window, cx| {
+                    this.toggle_type_filter_by_key(window, cx);
+                })
+                .aria_description(t!("filter.type_pick_desc").into_owned())
+                .when(type_open, |d| d.bg(theme::wash_strong()).rounded(theme::r_8()))
+                .cursor_pointer()
+                .hover(|s| s.text_color(theme::text()))
+                .tooltip_below(t!("filter.type_pick").into_owned())
+                .child(
+                    canvas(
+                        move |bounds, _, _| drawn.set(Some(bounds)),
+                        |_, (), _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
+                .on_click(cx.listener(move |this, e: &ClickEvent, window, cx| {
+                    this.click_type_header(e, window, cx);
+                }));
+        } else {
+            cell = cell.when_some(sort_column, |d, column| {
                 d.cursor_pointer()
                     .hover(|s| s.text_color(theme::text()))
                     .tooltip_below(t!("col.sort_hint").into_owned())
@@ -509,7 +562,9 @@ impl Explorer {
                         };
                         this.set_sort(sort, cx);
                     }))
-            })
+            });
+        }
+        let cell = cell
             // Reordering: drag any header but Name, and those of a zip, onto another.
             .when(Col::MOVABLE.contains(&col), |d| {
                 d.on_drag(DraggedHeader(col), move |_, _, _, cx| {

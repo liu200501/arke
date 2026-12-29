@@ -15,7 +15,11 @@ use arke_core::{SearchHit, SearchResults, SearchService, SearchSort};
 use gpui::{Context, ScrollStrategy, UniformListScrollHandle};
 
 use super::search_select::Fresh;
-use super::{Explorer, similar};
+use super::{AppEvent, Explorer, similar, spawn_thread};
+
+/// OpenList search pages: 100 items a request, at most five pages kept for one query.
+const OPENLIST_SEARCH_PER_PAGE: u64 = 100;
+const OPENLIST_SEARCH_MAX: usize = 500;
 
 /// A pane's search: its mode, the walk and what it found. The search ends with
 /// [`Search::end`], which drops all of it at once.
@@ -133,6 +137,7 @@ impl Explorer {
         self.hover_row = None;
         self.refresh_placeholders(&rust_i18n::locale(), cx);
         if on {
+            self.type_filter.dismiss();
             self.update_search(cx);
         } else {
             self.search.end();
@@ -181,6 +186,18 @@ impl Explorer {
         else {
             return;
         };
+        if arke_core::remote::RemoteUrl::from_path(&root)
+            .is_some_and(|url| url.scheme.is_openlist())
+        {
+            self.search.stale = false;
+            self.search.root = Some((root.clone(), self.display.show_hidden));
+            self.search.gone.clear();
+            self.run_openlist_search(root, cx);
+            self.search.scroll.scroll_to_item(0, ScrollStrategy::Top);
+            self.search.cursor = None;
+            self.similar.unfocus();
+            return;
+        }
         let key = (root.clone(), self.display.show_hidden);
         // Names as typed first; similar ones once asked for (#396, `explorer/similar.rs`).
         let query = self.search_query();
@@ -200,6 +217,90 @@ impl Explorer {
         self.search.scroll.scroll_to_item(0, ScrollStrategy::Top);
         self.search.cursor = None;
         self.similar.unfocus();
+    }
+
+    /// Runs the search box's query against OpenList's own search index (`/api/fs/search`) for
+    /// the OpenList folder shown (or "Search in this folder"). Results are shaped as ordinary
+    /// [`SearchResults`], so sorting, selection, navigation and preview use the existing paths.
+    /// `service.stop()` bumps its generation, dropping any late local walk or older OpenList
+    /// answer when the query or folder changes.
+    fn run_openlist_search(&mut self, root: PathBuf, cx: &mut Context<Self>) {
+        let Some(url) = arke_core::remote::RemoteUrl::from_path(&root) else {
+            return;
+        };
+        let parsed = arke_core::index_query::Query::parse(
+            &self.query,
+            crate::platform::sys::clock(),
+        );
+        let keywords = parsed.text.trim().to_owned();
+        let generation = {
+            self.search.service.stop();
+            self.search.service.current_gen()
+        };
+        if keywords.is_empty() {
+            let results = openlist_search_results(generation, root, Vec::new(), 0, false);
+            self.show_search_results(results, Fresh::Query);
+            cx.notify();
+            return;
+        }
+        // Search nodes have no timestamps; apply the filters that only need name/kind/size here.
+        let mut filter = parsed;
+        filter.modified = None;
+        filter.tags.clear();
+        filter.content = None;
+        let show_hidden = self.display.show_hidden;
+        let parent = url.path.clone();
+        let remotes = Arc::clone(&self.services.remotes);
+        let tx = self.events_tx.clone();
+        spawn_thread("openlist-search", move || {
+            let mut items = Vec::new();
+            let mut total = 0u64;
+            let mut page = 1u64;
+            loop {
+                match remotes.openlist_search(
+                    &url,
+                    &parent,
+                    &keywords,
+                    0,
+                    page,
+                    OPENLIST_SEARCH_PER_PAGE,
+                ) {
+                    Ok((batch, count)) => {
+                        total = count;
+                        let got = batch.len();
+                        items.extend(batch);
+                        if got < OPENLIST_SEARCH_PER_PAGE as usize
+                            || items.len() >= OPENLIST_SEARCH_MAX
+                            || (total > 0 && items.len() as u64 >= total)
+                        {
+                            break;
+                        }
+                        page += 1;
+                        if page > 50 {
+                            break;
+                        }
+                    }
+                    Err(err) => {
+                        let results = openlist_search_results(
+                            generation,
+                            root.clone(),
+                            Vec::new(),
+                            0,
+                            false,
+                        );
+                        let _ = tx.send(AppEvent::Search(results));
+                        let _ = tx.send(AppEvent::Notice(Err(err.to_string())));
+                        return;
+                    }
+                }
+            }
+            let fetched = items.len() as u64;
+            let total = total.max(fetched);
+            let truncated = total > fetched;
+            let hits = openlist_hits(&parent, items, &filter, show_hidden);
+            let results = openlist_search_results(generation, root, hits, total, truncated);
+            let _ = tx.send(AppEvent::Search(results));
+        });
     }
 
     /// What the pane lists for `root`, when that is the folder it shows and the listing is
@@ -359,5 +460,90 @@ impl Explorer {
             self.sync_search_pick();
         }
         cx.notify();
+    }
+}
+
+fn openlist_search_results(
+    generation: arke_core::service::Gen,
+    root: PathBuf,
+    hits: Vec<Arc<SearchHit>>,
+    total: u64,
+    truncated: bool,
+) -> SearchResults {
+    let matched = u32::try_from(total.max(hits.len() as u64)).unwrap_or(u32::MAX);
+    let scanned = total.max(hits.len() as u64);
+    SearchResults {
+        generation,
+        root,
+        hits: Arc::new(hits),
+        matched,
+        scanned,
+        errors: 0,
+        searching: false,
+        truncated,
+        contents: false,
+        read: 0,
+        similar: 0,
+    }
+}
+
+/// Turns OpenList search nodes into hits relative to the search root, applying the same
+/// name/filter rules the local subfolder search applies. OpenList's search node has no modified
+/// time, so date filters were cleared by the caller.
+fn openlist_hits(
+    root_path: &str,
+    items: Vec<(String, arke_core::Entry)>,
+    filter: &arke_core::index_query::Query,
+    show_hidden: bool,
+) -> Vec<Arc<SearchHit>> {
+    let mut hits = Vec::new();
+    for (parent, entry) in items {
+        let name = entry.name.as_ref();
+        if !arke_remote::hub::plain_name(name) || (!show_hidden && name.starts_with('.')) {
+            continue;
+        }
+        if !filter.accepts(name, entry.is_dir_like(), entry.size, 0) {
+            continue;
+        }
+        let rel = openlist_rel(root_path, &parent, name);
+        hits.push(Arc::new(SearchHit {
+            rel: Arc::from(rel.as_str()),
+            entry,
+            snippet: None,
+        }));
+    }
+    hits
+}
+
+/// Path of a search hit relative to the OpenList folder searched, e.g. `sub/trip.mp4`.
+fn openlist_rel(root_path: &str, parent: &str, name: &str) -> String {
+    let root = root_path.trim_end_matches('/');
+    let parent = parent.trim_end_matches('/');
+    let dir = if parent == root {
+        ""
+    } else if root.is_empty() {
+        parent.trim_start_matches('/')
+    } else if let Some(rest) = parent.strip_prefix(root).and_then(|r| r.strip_prefix('/')) {
+        rest
+    } else {
+        parent.trim_start_matches('/')
+    };
+    if dir.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{dir}/{name}")
+    }
+}
+
+#[cfg(test)]
+mod openlist_search_tests {
+    use super::openlist_rel;
+
+    #[test]
+    fn openlist_hits_are_relative_to_the_folder_searched() {
+        assert_eq!(openlist_rel("/drive", "/drive", "trip.mp4"), "trip.mp4");
+        assert_eq!(openlist_rel("/drive", "/drive/sub", "trip.mp4"), "sub/trip.mp4");
+        assert_eq!(openlist_rel("/", "/drive/sub", "trip.mp4"), "drive/sub/trip.mp4");
+        assert_eq!(openlist_rel("/", "/", "trip.mp4"), "trip.mp4");
     }
 }

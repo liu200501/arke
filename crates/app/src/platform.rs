@@ -95,6 +95,40 @@ pub(crate) use ::windows::Win32::System::Com::IDataObject as DropData;
 
 pub(crate) use arke_platform::{DriveEvent, os_code, spawn_thread};
 
+/// Local-network discovery: the Windows probe in the platform crate, or a silent stand-in on
+/// systems without it (finds nothing, never touches the network).
+#[cfg(windows)]
+pub(crate) use arke_platform::windows::lan::{LanFind, LanKinds, discovry};
+
+#[cfg(not(windows))]
+mod lan_unsupported {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum LanKinds {
+        Computer,
+        OpenList,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct LanFind {
+        /// Node kind.
+        pub kind: LanKinds,
+        /// Dotted IPv4 address.
+        pub host: String,
+        /// Answering port.
+        pub port: u16,
+    }
+
+    pub fn discovry(
+        _openlist: bool,
+        _cancel: &std::sync::atomic::AtomicBool,
+    ) -> Option<Vec<LanFind>> {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) use lan_unsupported::{LanFind, LanKinds, discovry};
+
 /// What a drop of files dragged in from another program does to them, which its cursor shows
 /// ([`sys::show_drop_effect`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

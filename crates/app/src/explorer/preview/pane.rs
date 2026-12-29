@@ -1292,6 +1292,17 @@ impl PreviewPane {
             }
         }
         rows.extend(self.media_shown().map(media_rows).into_iter().flatten());
+        // The server's duration is in the listing even when the preview itself couldn't be read
+        // (an oversized or unsupported video still knows how long it is).
+        if let Some(ms) = preview.entry.net_duration_millis() {
+            let label = t!("preview.duration").to_string();
+            if !rows.iter().any(|(key, _)| *key == label) {
+                rows.push((
+                    label,
+                    arke_core::media_info::format_duration(ms),
+                ));
+            }
+        }
         if let Some(program) = self.program_shown() {
             rows.extend(
                 program_rows(program).map(|(key, value)| (t!(key).into_owned(), value.to_owned())),

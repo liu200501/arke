@@ -181,6 +181,13 @@ impl Explorer {
     /// The finished exact search found nothing in the subfolders: look for similar names instead.
     /// Returns whether it did (the empty result is then not shown).
     pub(super) fn fall_back_to_similar(&mut self, results: &arke_core::SearchResults) -> bool {
+        // OpenList's own search has no fuzzy fallback: show its empty result and error as they
+        // are instead of starting a local walk under the remote URL.
+        if arke_core::remote::RemoteUrl::from_path(&results.root)
+            .is_some_and(|url| url.scheme.is_openlist())
+        {
+            return false;
+        }
         if results.searching
             || !results.hits.is_empty()
             || self.search_names() != NameMatch::Exact

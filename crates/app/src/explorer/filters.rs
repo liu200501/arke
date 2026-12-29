@@ -63,10 +63,10 @@ fn no_contents(dir: &Path) -> Option<Cow<'static, str>> {
 /// The dropdown filters, in panel order.
 pub(crate) const FACETS: [Facet; 3] = [Facet::Type, Facet::Size, Facet::Date];
 
-/// Inputs a filter result depends on: directory, content version, sort, query, and whether the
-/// names similar to it are listed too; when it asks for tags, the state of the list of those too.
-/// Any change means recompute.
-pub(super) type FilterKey = (Gen, u64, SortSpec, String, bool, Option<u64>);
+/// Inputs a filter result depends on: directory, content version, sort, query, whether the names
+/// similar to it are listed too, when it asks for tags the state of the list of those too, and the
+/// Type column's checked boxes (their revision). Any change means recompute.
+pub(super) type FilterKey = (Gen, u64, SortSpec, String, bool, Option<u64>, u64);
 
 /// A filter result and the inputs it was made from.
 pub(super) struct Filtered {
@@ -433,6 +433,7 @@ impl Explorer {
 
     /// Removes every filter (the name text stays; content text becomes name text again).
     pub(crate) fn clear_filters(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.type_filter.clear();
         let mut text = iq::set_content_search(&self.query, false);
         for facet in FACETS.into_iter().chain([Facet::Tag]) {
             text = iq::set_facet(&text, facet, None);
@@ -477,6 +478,7 @@ impl Explorer {
             .into_iter()
             .chain([Facet::Tag, Facet::Content])
             .any(|facet| self.facet_value(facet).is_some())
+            || self.has_type_filter()
     }
 
     /// Rows of `facet`'s menu for the current text.
@@ -881,6 +883,7 @@ impl Explorer {
             self.query.clone(),
             self.similar_opened(),
             self.tags_revision(cx),
+            self.type_filter_revision(),
         ))
     }
 

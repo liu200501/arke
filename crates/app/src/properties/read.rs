@@ -133,6 +133,27 @@ pub(super) fn read_items(
 /// (`can_thumbnail` and `wants_system_icon` leave those out), so it gets the kind icon.
 fn hero_of(services: &Services, row: &Row) -> (Option<Arc<RenderImage>>, bool, Option<PhotoMeta>) {
     let entry = &row.entry;
+    // OpenList: the server's own thumbnail, with the location's sign-in. Nothing of the file is
+    // read and no video frame is taken; without a thumbnail the type's icon stands in.
+    if arke_core::remote::RemoteUrl::from_path(&row.path)
+        .is_some_and(|url| url.scheme.is_openlist())
+    {
+        if !entry.is_dir_like()
+            && entry
+            .net
+            .as_ref()
+            .is_some_and(|meta| !meta.thumb.is_empty())
+            && let Ok(Some(bytes)) = services.shell.device_thumbnail(&row.path)
+            && let Ok(thumb) = arke_core::thumbs::decode_thumbnail(&bytes, HERO_DECODE)
+        {
+            let image = crate::media::to_render_image(thumb);
+            return (image.clone(), image.is_some(), None);
+        }
+        let thumb = wants_type_icon(entry)
+            .then(|| services.shell.type_icon(entry.extension(), 0))
+            .flatten();
+        return (thumb.and_then(crate::media::to_render_image), false, None);
+    }
     if can_thumbnail(entry)
         && let Ok(bytes) = services
             .fs

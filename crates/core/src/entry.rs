@@ -8,6 +8,74 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::SystemTime;
 
+/// A provisioned space of a network drive, as its server reports it (OpenList `mount_details`).
+#[derive(Clone, Debug, Default)]
+pub struct RemoteSpace {
+    /// Total bytes.
+    pub total: u64,
+    /// Free bytes.
+    pub free: u64,
+    /// Used bytes.
+    pub used: u64,
+    /// Name of the storage driver ("115", "Aria2", ...).
+    pub driver: String,
+}
+
+/// Facts of the folder a network item was listed in (OpenList `/api/fs/list` answer). Shared by
+/// every entry of that folder.
+#[derive(Clone, Debug, Default)]
+pub struct RemoteFolder {
+    /// Storage driver of the folder ("OpenList", "WebDAV", "Crypt", ...).
+    pub provider: String,
+    /// Folder's readme (Markdown, may be empty).
+    pub readme: String,
+    /// Folder's header text.
+    pub header: String,
+    /// Whether the signed-in user may change the folder.
+    pub write: bool,
+    /// Whether the folder can be written with its own password.
+    pub write_content_bypass: bool,
+    /// Tools the server offers for direct client-to-storage uploads.
+    pub direct_upload_tools: Vec<String>,
+    /// Whether the folder has server-made thumbnails of its items (Crypt storages).
+    pub has_thumbnails: bool,
+    /// Total items on the server before a page was cut out; 0 when not told.
+    pub total: u64,
+    /// The raw JSON of the folder answer, with fields Arke doesn't map yet.
+    pub raw: String,
+}
+
+/// Facts a network drive lists of an item beyond the file system's own (`Entry::net`). Kept for
+/// every OpenList item so the native list, preview, properties and thumbnail loader can use the
+/// server's answers without reading the item itself.
+#[derive(Clone, Debug, Default)]
+pub struct RemoteMeta {
+    /// Thumbnail address the server gave, relative to its origin or absolute; empty: none.
+    pub thumb: String,
+    /// Video/audio duration in seconds the server measured (0: none or not a video).
+    pub duration_secs: f64,
+    /// The server's item kind (OpenList ObjType: 0 unknown, 1 folder, 2 video, ...).
+    pub type_id: u8,
+    /// Download signature of the item (`/d/...?sign=...`).
+    pub sign: String,
+    /// Object name in the underlying encrypted storage (Crypt only), basename.
+    pub encrypted_name: String,
+    /// `hashinfo` text.
+    pub hashinfo: String,
+    /// `hash_info` map as JSON text.
+    pub hash_info: String,
+    /// Modified time as the server wrote it (when `Entry::modified` couldn't be parsed).
+    pub modified_text: String,
+    /// Created time as the server wrote it.
+    pub created_text: String,
+    /// Space of the provisioned drive, when the server includes it.
+    pub space: Option<RemoteSpace>,
+    /// Folder facts (provider, readme, header, write rights, ...).
+    pub folder: Option<Arc<RemoteFolder>>,
+    /// The raw JSON of the item with every field, mapped or not.
+    pub raw: String,
+}
+
 /// One directory entry. Names are `Arc<str>` so cloning the whole list only bumps refcounts.
 #[derive(Clone, Debug)]
 pub struct Entry {
@@ -37,6 +105,8 @@ pub struct Entry {
     /// The name File Explorer shows for a folder whose `desktop.ini` names it (#370), such as
     /// "文件" for Documents; it sorts, filters and jumps by that name. Paths use [`Self::name`].
     pub shown: Option<Arc<str>>,
+    /// Facts of a network item (OpenList); `None` for everything on the disk and other servers.
+    pub net: Option<Arc<RemoteMeta>>,
 }
 
 /// What an [`Entry`] is.
@@ -173,6 +243,7 @@ impl Entry {
             mode: 0,
             collation: OnceLock::new(),
             shown: None,
+            net: None,
         }
     }
 
@@ -212,6 +283,7 @@ impl Entry {
         Self {
             created: self.created,
             changed: self.changed,
+            net: self.net.clone(),
             ..Self::new(name, self.kind, self.size, self.modified, self.attributes)
         }
     }
@@ -242,6 +314,23 @@ impl Entry {
     pub const fn with_mode(mut self, mode: u32) -> Self {
         self.mode = mode;
         self
+    }
+
+    /// The same entry with what its network server told of it ([`RemoteMeta`]).
+    #[must_use]
+    pub fn with_net(mut self, net: Option<Arc<RemoteMeta>>) -> Self {
+        self.net = net;
+        self
+    }
+
+    /// Duration in milliseconds the network server gave, if it gave one (0: none). Never a local
+    /// media probe: this only reads what was listed.
+    pub fn net_duration_millis(&self) -> Option<u64> {
+        self.net
+            .as_ref()
+            .filter(|meta| meta.duration_secs > 0.)
+            .map(|meta| (meta.duration_secs * 1000.).round() as u64)
+            .filter(|&ms| ms > 0)
     }
 
     /// Builds from a `std::fs::DirEntry`. On Windows `DirEntry::metadata()` reuses the

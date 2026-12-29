@@ -367,6 +367,26 @@ impl Explorer {
             drop_ok.as_ref().map(Rc::clone),
         )
         .group_drag_over::<TagDrag>(group.clone(), tag_over);
+        // The Name column carries a brighter zebra of its own over the row's stripe, as
+        // Everything's does: both parities, the upper row the stronger tint. It gives way to the
+        // hover wash and to a selection, which covers the whole row evenly. Only where there are
+        // columns: in the List view the name is the whole row.
+        let name_stripe = self
+            .measured
+            .cols
+            .filter(|_| self.display.alternating_rows && !is_selected)
+            .map(|c| {
+                div()
+                    .debug_selector(move || format!("name-stripe-{ix}"))
+                    .absolute()
+                    .left_0()
+                    .top(theme::row_wash_inset())
+                    .bottom(theme::row_wash_inset())
+                    .w(c.name)
+                    .rounded(theme::r_row())
+                    .bg(theme::row_name_stripe(ix % 2 == 1))
+                    .group_hover(group.clone(), |s| s.bg(theme::clear()))
+            });
         // The row's wash draws the highlight of a folder or program row; a file inside an expanded
         // folder passes drops to that folder and isn't highlighted itself.
         let place = match program {
@@ -395,6 +415,7 @@ impl Explorer {
                 d.hover(|s| s.text_color(theme::row_hover_text()))
             })
             .child(wash)
+            .children(name_stripe)
     }
 
     /// A tile: [`Self::item_events`], with the selection background, cursor ring and drop

@@ -189,9 +189,17 @@ impl Explorer {
         // The same for what the Length and Bitrate columns read (`explorer/reads.rs`).
         let by_length = self.sort.uses(SortColumn::Length);
         let by_bitrate = self.sort.uses(SortColumn::Bitrate);
-        let want_media = (by_length || by_bitrate)
-            .then(|| self.reads.sort_revision(model.generation, model.version))
-            .flatten();
+        // OpenList gives each item's duration in its listing: no file has to be read, so a Length
+        // sort never waits for the media reader there (which doesn't read remote folders).
+        let openlist = arke_core::remote::RemoteUrl::from_path(&model.path)
+            .is_some_and(|url| url.scheme.is_openlist());
+        let want_media = if openlist && (by_length || by_bitrate) {
+            Some(0)
+        } else {
+            (by_length || by_bitrate)
+                .then(|| self.reads.sort_revision(model.generation, model.version))
+                .flatten()
+        };
         let have_media = sorted_by(self.resort.media);
         let list_sort = self.list_sort();
         let key = (
@@ -233,12 +241,19 @@ impl Explorer {
             return;
         }
         let spec = list_sort;
+        let lengths = want_media.filter(|_| by_length).map(|_| {
+            let mut lengths = self.reads.millis();
+            for entry in &model.entries {
+                if let Some(ms) = entry.net_duration_millis() {
+                    lengths.entry(Arc::clone(&entry.name)).or_insert(ms);
+                }
+            }
+            lengths
+        });
         let extras = SortExtras {
             dir_sizes: want.map(|_| self.folder_sizes.snapshot()),
             pixels: want_pixels.map(|_| self.reads.pixel_counts()),
-            lengths: want_media
-                .filter(|_| by_length)
-                .map(|_| self.reads.millis()),
+            lengths,
             bitrates: want_media
                 .filter(|_| by_bitrate)
                 .map(|_| self.reads.bitrates()),
@@ -389,7 +404,7 @@ impl Explorer {
     }
 
     pub(super) fn is_filtering(&self) -> bool {
-        !self.search.mode && !self.query.trim().is_empty()
+        !self.search.mode && (!self.query.trim().is_empty() || self.has_type_filter())
     }
 
     pub(super) fn ensure_filtered(&mut self, cx: &mut Context<Self>) {
@@ -406,6 +421,20 @@ impl Explorer {
             return;
         }
         let entries = Arc::clone(&model.entries);
+        // The Type column's checked boxes are ANDed with the query and its own filters: only
+        // the entries they leave go through the name/type/size/date/content filter, and content
+        // search reads only those files.
+        let entries = if self.has_type_filter() {
+            Arc::new(
+                entries
+                    .iter()
+                    .filter(|entry| self.type_filter.matches(entry))
+                    .cloned()
+                    .collect(),
+            )
+        } else {
+            entries
+        };
         let mut query = Query::parse(&self.query, crate::platform::sys::clock());
         let among = self.tagged_here(&mut query, cx);
         if query.content_needle().is_some() {
@@ -557,6 +586,7 @@ impl Explorer {
         }
         self.query.clear();
         self.filter_terms.clear();
+        self.type_filter.clear();
         self.search.kept = None;
         // A scope still waiting for the first character goes too, with its "Search in this
         // folder" root.

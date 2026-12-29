@@ -141,6 +141,9 @@ pub(crate) enum MediaKind {
     FolderPictures,
     /// The small picture a phone has of one of its photos or videos (#1009).
     Device,
+    /// The thumbnail the OpenList server made for an item (`content[].thumb`), fetched with the
+    /// location's sign-in. Never the item itself and never a frame cut from a video.
+    OpenList,
     /// The icon of the app that opens a type by default, which Arke's own type icons wear in a
     /// corner (#280): one per extension and size, read by the system icon thread from Windows'
     /// associations only (no file of that type is read).
@@ -169,6 +172,7 @@ impl MediaKind {
                 | Self::Pdf
                 | Self::FolderPictures
                 | Self::Device
+                | Self::OpenList
                 | Self::Preview
                 | Self::Cloud
         )
@@ -584,6 +588,27 @@ impl MediaKey {
         if entry.is_dir_like() {
             return Self::folder_icon(path, entry);
         }
+        // OpenList lists the thumbnail address the server made. That is the only picture taken:
+        // with none the item keeps its type icon; nothing of the file is read or decoded here.
+        if arke_core::remote::RemoteUrl::from_path(&path)
+            .is_some_and(|url| url.scheme.is_openlist())
+        {
+            return thumbnail_px
+                .filter(|_| {
+                    entry
+                        .net
+                        .as_ref()
+                        .is_some_and(|meta| !meta.thumb.is_empty())
+                })
+                .map(|px| Self {
+                    path,
+                    modified: entry.modified,
+                    size: entry.size,
+                    kind: MediaKind::OpenList,
+                    px,
+                })
+                .or_else(|| Self::type_icon(entry));
+        }
         // An online-only cloud file that would have a picture of its content once downloaded:
         // asked of Windows without downloading it (#1317); with none, its type's icon below.
         if thumbnail_px.is_some()
@@ -687,6 +712,28 @@ impl MediaKey {
     /// `media_ok` said no): on a phone the picture the phone has of a photo or video, with
     /// `thumbnails`, until it turns out to have none; else the type's icon.
     pub(crate) fn unread(dir: &Path, entry: &Entry, thumbnails: bool) -> Option<Self> {
+        if thumbnails
+            && arke_core::remote::RemoteUrl::from_path(dir)
+                .is_some_and(|url| url.scheme.is_openlist())
+        {
+            let path = dir.join(&*entry.name);
+            let has_thumb = entry
+                .net
+                .as_ref()
+                .is_some_and(|meta| !meta.thumb.is_empty());
+            if !entry.is_dir_like() && has_thumb && !has_no_preview(&path, entry) {
+                return Some(Self {
+                    path,
+                    modified: entry.modified,
+                    size: entry.size,
+                    kind: MediaKind::OpenList,
+                    px: DEVICE_PX,
+                });
+            }
+            // A server without a thumbnail for this item gets the type's icon at once; its file
+            // is not downloaded and no frame is taken from it.
+            return Self::type_icon(entry);
+        }
         if thumbnails
             && can_device_thumbnail(entry)
             && arke_core::remote::RemoteUrl::from_path(dir).is_some_and(|url| url.scheme.is_mtp())
@@ -944,6 +991,7 @@ pub(crate) struct MediaStore {
     pdfs: Loader<MediaKey>,
     folder_pictures: Loader<MediaKey>,
     devices: Loader<MediaKey>,
+    openlists: Loader<MediaKey>,
     /// Reads the `.lnk` files of shortcuts that are shown ([`MediaStore::shortcut_key`]).
     shortcut_loader: Loader<FileVersion>,
     /// What each shortcut shown pointed at when it was read, and when; `None`: nothing whose
@@ -1847,6 +1895,27 @@ impl MediaStore {
                 let _ = tx.send(MediaEvent::Loaded(key.clone(), thumb));
             })
         };
+        let openlists = {
+            let shell = Arc::clone(&services.shell);
+            let tx = tx.clone();
+            // The server's own thumbnail bytes, fetched with the location's token by the remote
+            // shell. Nothing else of the item is downloaded; a missing or undecodable answer
+            // falls back to the type icon.
+            Loader::new("openlist-thumbnail", 2, move |key: &MediaKey| {
+                let thumb = thumb_cache().load(&key.thumb_key(), || {
+                    let picture = shell
+                        .device_thumbnail(&key.path)
+                        .inspect_err(|e| log::info!("no thumbnail from OpenList: {e}"))
+                        .ok()?;
+                    let thumb = picture.and_then(|bytes| decode_thumbnail(&bytes, key.px).ok());
+                    if thumb.is_none() {
+                        remember_no_preview(key);
+                    }
+                    thumb
+                });
+                let _ = tx.send(MediaEvent::Loaded(key.clone(), thumb));
+            })
+        };
         let folder_pictures = {
             let fs = Arc::clone(&services.fs);
             let shell = Arc::clone(&services.shell);
@@ -1914,6 +1983,7 @@ impl MediaStore {
             pdfs,
             folder_pictures,
             devices,
+            openlists,
             shortcut_loader,
             shortcuts: HashMap::new(),
             shortcut_asks: Vec::new(),
@@ -1956,6 +2026,7 @@ impl MediaStore {
                     MediaKind::Pdf => self.pdfs.acknowledge(&key),
                     MediaKind::FolderPictures => self.folder_pictures.acknowledge(&key),
                     MediaKind::Device => self.devices.acknowledge(&key),
+                    MediaKind::OpenList => self.openlists.acknowledge(&key),
                 }
                 if key.kind == MediaKind::FolderIcon {
                     // Its desktop.ini was read again and says otherwise now.
@@ -1983,6 +2054,7 @@ impl MediaStore {
                 match key.kind {
                     MediaKind::Pdf => self.pdfs.acknowledge(&key),
                     MediaKind::Cloud => self.clouds.acknowledge(&key),
+                    MediaKind::OpenList => self.openlists.acknowledge(&key),
                     // A read let go because the thumbnail was no longer wanted.
                     MediaKind::Thumbnail | MediaKind::Preview => self.thumbs.acknowledge(&key),
                     _ => self.videos.acknowledge(&key),
@@ -2703,7 +2775,8 @@ impl MediaStore {
         let keys = self.pins.wanted();
         let (mut thumbs, mut icons, mut videos) = (Vec::new(), Vec::new(), Vec::new());
         let mut clouds = Vec::new();
-        let (mut pdfs, mut folders, mut devices) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut pdfs, mut folders, mut devices, mut openlists) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut lane = self.net_lane();
         for key in &keys {
             let loaded = self.decoded.contains(key) && !self.stale_icons.contains_key(key);
@@ -2721,6 +2794,7 @@ impl MediaStore {
                 MediaKind::Pdf => pdfs.push(key.clone()),
                 MediaKind::FolderPictures => folders.push(key.clone()),
                 MediaKind::Device => devices.push(key.clone()),
+                MediaKind::OpenList => openlists.push(key.clone()),
             }
         }
         // Before the loader hears of them: it reads these in pieces.
@@ -2749,6 +2823,7 @@ impl MediaStore {
         self.pdfs.set_wanted(pdfs);
         self.folder_pictures.set_wanted(folders);
         self.devices.set_wanted(devices);
+        self.openlists.set_wanted(openlists);
         // Wanted ones become the most recently used, the first (on screen) last: once no view
         // holds them, they are the last to go.
         for key in keys.iter().rev() {
@@ -3039,6 +3114,52 @@ mod app_badge_tests {
         assert!(badge("README").is_none());
         let folder = Entry::new("notes.txt", EntryKind::Dir, 0, None, 0x10);
         assert!(MediaKey::app_badge(&folder, 20).is_none());
+    }
+}
+
+#[cfg(test)]
+mod openlist_thumb_tests {
+    use super::{MediaKey, MediaKind};
+    use arke_core::remote::RemoteUrl;
+    use arke_core::{Entry, EntryKind, RemoteMeta};
+    use std::path::Path;
+    use std::sync::Arc;
+
+    fn item(name: &str, thumb: &str) -> Entry {
+        Entry::new(name, EntryKind::File, 42, None, 0).with_net(Some(Arc::new(RemoteMeta {
+            thumb: thumb.to_owned(),
+            duration_secs: 93.5,
+            ..Default::default()
+        })))
+    }
+
+    /// OpenList's listing thumbnail is its own source: no file is read and no video frame is
+    /// asked for. An empty thumb keeps the type icon instead of falling into the video path.
+    #[test]
+    fn openlist_thumbnails_use_the_server_thumb_and_fall_back_to_the_type_icon() {
+        let dir = Path::new("openlists://ol.example/drive");
+        let video = item("trip.mp4", "/d/drive/trip.mp4?sign=s");
+        let key = MediaKey::unread(dir, &video, true).expect("a key");
+        assert_eq!(key.kind, MediaKind::OpenList);
+        assert!(key.kind.is_picture());
+        let parsed = RemoteUrl::from_path(&key.path).expect("the item URL");
+        assert_eq!((parsed.scheme.as_str(), parsed.path.as_str()), ("openlists", "/drive/trip.mp4"));
+        assert_eq!(
+            MediaKey::sized(dir, &video, Some(192)).unwrap().kind,
+            MediaKind::OpenList
+        );
+
+        let no_thumb = item("notes.txt", "");
+        let fallback = MediaKey::unread(dir, &no_thumb, true).expect("the type icon");
+        assert_ne!(fallback.kind, MediaKind::OpenList);
+        assert!(!fallback.kind.is_picture());
+        let at_none = MediaKey::sized(dir, &no_thumb, Some(192)).expect("the type icon");
+        assert_ne!(at_none.kind, MediaKind::OpenList);
+        assert!(!at_none.kind.is_picture());
+
+        // Thumbnails off (Details): no OpenList thumbnail is asked for either.
+        let no_thumbs = MediaKey::unread(dir, &video, false).expect("the type icon");
+        assert_ne!(no_thumbs.kind, MediaKind::OpenList);
     }
 }
 

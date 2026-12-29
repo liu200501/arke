@@ -33,6 +33,7 @@ pub mod known_hosts;
 #[cfg(test)]
 mod live_tests;
 pub mod mtp;
+pub mod openlist;
 pub mod redirect;
 pub mod routing;
 mod rsa_key;

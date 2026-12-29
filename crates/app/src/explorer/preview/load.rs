@@ -623,6 +623,14 @@ pub(in crate::explorer) fn media_details_of(
     path: &Path,
     entry: &Entry,
 ) -> Option<arke_core::media_info::MediaDetails> {
+    // OpenList lists a video's/audio's duration itself. That is the answer, without reading the
+    // file or asking the system about a path it doesn't have.
+    if let Some(ms) = entry.net_duration_millis() {
+        return Some(arke_core::media_info::MediaDetails {
+            duration_ms: Some(ms),
+            ..Default::default()
+        });
+    }
     // After [`load`] on the same thread, so a `.ts` recording is known.
     if !matches!(known_kind(path, entry), FileKind::Video | FileKind::Audio)
         || entry.is_cloud_placeholder()

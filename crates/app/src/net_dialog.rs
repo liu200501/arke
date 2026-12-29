@@ -87,6 +87,7 @@ pub(crate) enum Protocol {
     Smb,
     Sftp,
     WebDav,
+    OpenList,
     Ftp,
 }
 
@@ -94,7 +95,7 @@ impl Protocol {
     /// The kinds the add dialog offers, in order: all of them where the shell connects to SMB
     /// shares, else the others (never empty).
     fn offered(shell: &dyn Shell) -> Vec<Self> {
-        [Self::Smb, Self::Sftp, Self::WebDav, Self::Ftp]
+        [Self::Smb, Self::Sftp, Self::WebDav, Self::OpenList, Self::Ftp]
             .into_iter()
             .filter(|p| *p != Self::Smb || shell.connects_smb())
             .collect()
@@ -228,6 +229,7 @@ impl NetDialog {
             protocol = match url.scheme {
                 Scheme::Sftp => Protocol::Sftp,
                 Scheme::Ftp => Protocol::Ftp,
+                Scheme::OpenList | Scheme::OpenLists => Protocol::OpenList,
                 _ => Protocol::WebDav,
             };
             host.update(cx, |i, cx| i.set_text(url.host.clone(), cx));
@@ -348,7 +350,7 @@ impl NetDialog {
         matches!(self.kind, NetDialogKind::RemoteLogin { .. })
             || matches!(
                 self.protocol,
-                Protocol::Sftp | Protocol::WebDav | Protocol::Ftp
+                Protocol::Sftp | Protocol::WebDav | Protocol::OpenList | Protocol::Ftp
             )
     }
 
@@ -362,11 +364,12 @@ impl NetDialog {
         let default_port = match protocol {
             Protocol::WebDav => "443",
             Protocol::Ftp => "21",
+            Protocol::OpenList => "80",
             _ => "22",
         };
         // Follow the protocol's default port unless the user typed another one.
         let typed = self.port.read(cx).text().trim().to_owned();
-        if typed.is_empty() || matches!(typed.as_str(), "22" | "443" | "21") {
+        if typed.is_empty() || matches!(typed.as_str(), "22" | "443" | "21" | "80") {
             self.port
                 .update(cx, |i, cx| i.set_text(default_port.to_owned(), cx));
         }
@@ -415,6 +418,15 @@ impl NetDialog {
         if host.contains("://") {
             let mut url =
                 RemoteUrl::parse_input(&host).ok_or_else(|| t!("net.need_host").into_owned())?;
+            // Chosen as OpenList, a pasted http(s) address means the OpenList API on that origin,
+            // not WebDAV. openlist(s):// itself stays as typed.
+            if self.protocol == Protocol::OpenList {
+                url.scheme = match url.scheme {
+                    Scheme::Dav | Scheme::OpenList => Scheme::OpenList,
+                    Scheme::Davs | Scheme::OpenLists => Scheme::OpenLists,
+                    other => other,
+                };
+            }
             if url.user.is_none() && !user.is_empty() {
                 url.user = Some(user);
             }
@@ -426,6 +438,7 @@ impl NetDialog {
         if self.protocol == Protocol::Sftp && user.is_empty() {
             return Err(t!("net.need_user").into_owned());
         }
+        let port = self.port.read(cx).committed_text().trim().to_owned();
         let scheme = match &self.kind {
             // Signing in again keeps the location's own scheme (http on this computer).
             NetDialogKind::RemoteLogin { url, .. } => {
@@ -433,9 +446,13 @@ impl NetDialog {
             }
             _ if self.protocol == Protocol::Sftp => "sftp",
             _ if self.protocol == Protocol::Ftp => "ftp",
+            // OpenList over http unless the form names the secure port (443), or a whole
+            // openlists:// URL was typed above.
+            _ if self.protocol == Protocol::OpenList => {
+                if port == "443" { "openlists" } else { "openlist" }
+            }
             _ => "https",
         };
-        let port = self.port.read(cx).committed_text().trim().to_owned();
         let path = self.path.read(cx).committed_text().trim().to_owned();
         let authority = if user.is_empty() {
             host
@@ -685,6 +702,7 @@ impl NetDialog {
         .detach();
     }
 
+
     /// The location the form describes. Kept for tests: it is only seen once it connects, and
     /// the tests have no WebDAV server to connect to.
     #[cfg(test)]
@@ -878,6 +896,7 @@ impl NetDialog {
                 match self.protocol {
                     Protocol::Sftp => t!("net.sftp_intro").into_owned(),
                     Protocol::Ftp => t!("net.ftp_intro").into_owned(),
+                    Protocol::OpenList => t!("net.openlist_intro").into_owned(),
                     _ => t!("net.dav_intro").into_owned(),
                 },
                 t!("net.map_ok").into_owned(),
@@ -912,6 +931,7 @@ impl NetDialog {
                             Protocol::Sftp => t!("net.proto_sftp"),
                             Protocol::WebDav => t!("net.proto_dav"),
                             Protocol::Ftp => t!("net.proto_ftp"),
+                            Protocol::OpenList => t!("net.proto_openlist"),
                         },
                     )
                 })
@@ -1300,6 +1320,8 @@ impl NetDialog {
             .child(labeled(
                 if sftp {
                     t!("net.user").into_owned()
+                } else if self.protocol == Protocol::OpenList {
+                    t!("net.user_optional").into_owned()
                 } else {
                     t!("net.user_dav").into_owned()
                 },
@@ -1424,6 +1446,7 @@ impl NetDialog {
                 ),
         )
     }
+
 }
 
 impl Render for NetDialog {

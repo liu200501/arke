@@ -31,6 +31,9 @@ percent-encoding.workspace = true
 jiff.workspace = true
 base64.workspace = true
 flume.workspace = true
+# OpenList answers are JSON ({code,message,data}); the same serde JSON the app and the video host use.
+serde.workspace = true
+serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies.windows]
 workspace = true

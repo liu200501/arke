@@ -43,6 +43,8 @@ pub(super) enum Msg {
     Armed(WatchId, Box<dyn Send>),
     /// Changes in the folder.
     Event(WatchId, ChangeEvent),
+    /// The folder's complete listing snapshot went out; changes held until now may go.
+    Listed(WatchId),
     /// The folder was left, or its OS watch couldn't be opened.
     Stop(WatchId),
     /// The batch that was being stat'ed has been sent.
@@ -112,7 +114,10 @@ impl Watched {
     /// When the pending batch (or a relist that waits) is due; `None` if there is none, or one is
     /// still being stat'ed.
     fn due(&self) -> Option<Instant> {
-        if self.busy {
+        // Nothing goes as a delta before the listing it belongs to: a pane without a model for
+        // this generation would drop it, and details from before the snapshot could overwrite
+        // newer ones the snapshot saw. Once listed, the pending batch is due as usual.
+        if self.busy || !self.job.listing_sent() {
             return None;
         }
         let batch = self
@@ -125,6 +130,7 @@ impl Watched {
     }
 
     fn record(&mut self, event: ChangeEvent, now: Instant) {
+        let mut heard = false;
         match event {
             ChangeEvent::Changed(changes) => {
                 for change in changes {
@@ -133,13 +139,21 @@ impl Watched {
                         && let Some(name) = path.file_name()
                     {
                         self.pending.insert(name.to_os_string(), change);
+                        heard = true;
                     }
                 }
             }
-            ChangeEvent::Rescan => self.rescan = true,
+            ChangeEvent::Rescan => {
+                self.rescan = true;
+                heard = true;
+            }
         }
-        self.last_event = now;
-        self.first_pending.get_or_insert(now);
+        // Changes below a subfolder don't change this folder's own rows; they must not even wake
+        // its batch (keeping a folder of busy subfolders otherwise busy for nothing).
+        if heard {
+            self.last_event = now;
+            self.first_pending.get_or_insert(now);
+        }
     }
 
     /// Sends the pending batch: a relist if changes were lost or there are too many (unless the
@@ -313,6 +327,11 @@ fn handle(folders: &mut HashMap<WatchId, Watched>, msg: Msg, now: Instant) {
                 watched.record(event, now);
             }
         }
+        Msg::Listed(id) => {
+            if let Some(watched) = folders.get_mut(&id) {
+                watched.job.woke();
+            }
+        }
         Msg::Stop(id) => {
             folders.remove(&id);
         }
@@ -328,9 +347,11 @@ fn handle(folders: &mut HashMap<WatchId, Watched>, msg: Msg, now: Instant) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entry::{Entry, EntryKind};
     use parking_lot::Mutex;
     use std::sync::Arc;
-    use std::sync::atomic::AtomicU8;
+    use std::sync::atomic::{AtomicBool, AtomicU8};
+    use std::sync::atomic::Ordering;
 
     type Events = Arc<Mutex<Vec<IoEvent>>>;
 
@@ -349,6 +370,8 @@ mod tests {
             watch_stop: Arc::default(),
             wakeups: Arc::default(),
             outcome: Arc::new(AtomicU8::new(0)),
+            listed: Arc::new(AtomicBool::new(true)),
+            watch_failed: Arc::new(AtomicBool::new(false)),
         };
         (Watched::new(job, PathBuf::from(dir), true), events)
     }
@@ -481,5 +504,92 @@ mod tests {
         other.record(ChangeEvent::Rescan, quiet);
         step(&mut other, &mut relists, quiet + WATCH_DEBOUNCE);
         assert_eq!(relists.0.len(), 1, "only the folder just relisted");
+    }
+
+    /// A change the file system described goes out as it is, with its new size and attributes,
+    /// and does not cause a lookup. Until the folder's complete listing is out nothing is sent:
+    /// a pane without a model yet would drop it.
+    #[test]
+    fn described_changes_wait_for_the_listing_and_need_no_lookup() {
+        let mut relists = Relists::default();
+        let start = Instant::now();
+        let (mut watched, events) = watch_of(r"C:\w");
+        watched.job.listed.store(false, Ordering::SeqCst);
+        let changed = || {
+            ChangeEvent::Changed(vec![Change::Present(
+                PathBuf::from(r"C:\w\report.txt"),
+                Entry::new("report.txt", EntryKind::File, 4096, None, 0x20),
+            )])
+        };
+        watched.record(changed(), start);
+        assert_eq!(watched.due(), None, "held until the listing is out");
+        step(&mut watched, &mut relists, start + WATCH_MAX_LATENCY + WATCH_DEBOUNCE);
+        assert!(events.lock().is_empty(), "no delta before the listing");
+
+        watched.job.listed.store(true, Ordering::SeqCst);
+        assert!(watched.due().is_some());
+        step(&mut watched, &mut relists, start + WATCH_MAX_LATENCY + WATCH_DEBOUNCE);
+        let seen = events.lock();
+        assert_eq!(seen.len(), 1, "{seen:?}");
+        assert!(matches!(&seen[0], IoEvent::Delta { delta, .. }
+            if delta.upserts.len() == 1
+                && &*delta.upserts[0].name == "report.txt"
+                && delta.upserts[0].size == 4096
+                && delta.upserts[0].attributes == 0x20));
+        drop(seen);
+        // The described entry came straight from the notification: had it been looked up in
+        // the empty fake folder it would have been reported as removed, not with size 4096.
+
+        // The same name changed again later replaces the one held for it: the last state wins.
+        let later = start + WATCH_MAX_LATENCY + WATCH_DEBOUNCE + ms(10);
+        watched.record(changed(), later);
+        watched.record(
+            ChangeEvent::Changed(vec![
+                Change::Present(
+                    PathBuf::from(r"C:\w\report.txt"),
+                    Entry::new("report.txt", EntryKind::File, 8192, None, 0x20),
+                ),
+                Change::Removed(PathBuf::from(r"C:\w\report.txt")),
+            ]),
+            later + ms(5),
+        );
+        step(&mut watched, &mut relists, later + WATCH_MAX_LATENCY + WATCH_DEBOUNCE);
+        let seen = events.lock();
+        assert_eq!(seen.len(), 2, "{seen:?}");
+        assert!(matches!(&seen[1], IoEvent::Delta { delta, .. }
+            if delta.upserts.is_empty() && delta.removed.len() == 1));
+    }
+
+    /// Changes inside a subfolder are not rows of this folder: they neither wake a batch nor
+    /// reach the UI. A new folder directly in it is a row and appears.
+    #[test]
+    fn only_top_level_changes_are_recorded_and_wake_a_batch() {
+        let mut relists = Relists::default();
+        let start = Instant::now();
+        let (mut watched, events) = watch_of(r"C:\w");
+        watched.record(
+            ChangeEvent::Changed(vec![Change::Present(
+                PathBuf::from(r"C:\w\sub\inner.txt"),
+                Entry::new("inner.txt", EntryKind::File, 1, None, 0x20),
+            )]),
+            start,
+        );
+        assert!(watched.pending.is_empty());
+        assert_eq!(watched.due(), None, "a nested change wakes nothing");
+        step(&mut watched, &mut relists, start + WATCH_MAX_LATENCY + WATCH_DEBOUNCE);
+        assert!(events.lock().is_empty());
+
+        let at = start + ms(20);
+        watched.record(
+            ChangeEvent::Changed(vec![Change::Present(
+                PathBuf::from(r"C:\w\extracted"),
+                Entry::new("extracted", EntryKind::Dir, 0, None, 0x10),
+            )]),
+            at,
+        );
+        step(&mut watched, &mut relists, at + WATCH_DEBOUNCE);
+        let seen = events.lock();
+        assert!(matches!(&seen[..], [IoEvent::Delta { delta, .. }]
+            if delta.upserts.len() == 1 && &*delta.upserts[0].name == "extracted"));
     }
 }

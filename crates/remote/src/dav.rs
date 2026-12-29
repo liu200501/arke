@@ -84,6 +84,20 @@ pub fn request_url(url: &RemoteUrl, path: &str, dir: bool) -> String {
     out
 }
 
+/// [`request_url`]'s percent-encoded path alone (`/a%20b/c`), for servers that take the path in a
+/// header rather than in the request line (OpenList's `File-Path`).
+pub(crate) fn encoded_path(path: &str) -> String {
+    let mut out = String::new();
+    for segment in path.split('/').filter(|s| !s.is_empty()) {
+        out.push('/');
+        out.extend(utf8_percent_encode(segment, SEGMENT));
+    }
+    if out.is_empty() {
+        out.push('/');
+    }
+    out
+}
+
 /// Server path of an `href` (absolute URL or absolute path), decoded, without trailing `/`.
 pub fn href_path(href: &str) -> String {
     let href = href.trim();

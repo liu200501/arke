@@ -663,6 +663,16 @@ impl PreviewPane {
             .is_some_and(|v| matches!(v.status, Status::Ready(_)))
     }
 
+    /// Whether the built-in player holds a video that is paused (not playing, not ended). The
+    /// paused picture is protected from being dismissed by pointer activity: only an explicit
+    /// close (Esc, Space, F1, Open, a click on the veil or another item) leaves it.
+    pub(super) fn video_paused(&self) -> bool {
+        self.previewer
+            .video
+            .as_ref()
+            .is_some_and(|v| matches!(&v.status, Status::Ready(play) if play.state == PlayState::Paused))
+    }
+
     /// The video Quick Look plays, when it is ready.
     fn playing_video(&mut self) -> Option<(&VideoSession, &mut Playback)> {
         if !(self.props.look_open || self.props.side_pane) {

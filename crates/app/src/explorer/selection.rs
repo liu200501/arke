@@ -199,6 +199,9 @@ impl Explorer {
             handle.set_offset(gpui::Point::default());
         }
         self.view_mode = mode;
+        if mode != ViewMode::Details {
+            self.type_filter.dismiss();
+        }
         self.photos_view_changed(mode);
         self.rename_view_changed(cx);
         // Grouped by a date, folders go into the date sections only outside column view.
@@ -1222,7 +1225,8 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         let m = event.modifiers;
-        if !crate::prefs::point_to_select()
+        if self.quick_look.open
+            || !crate::prefs::point_to_select()
             || event.pressed_button.is_some()
             || m.control
             || m.shift
@@ -1290,7 +1294,8 @@ impl Explorer {
     /// and list can change while the timer runs.
     fn pick_hovered(&mut self, ix: usize, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let m = window.modifiers();
-        if !crate::prefs::point_to_select()
+        if self.quick_look.open
+            || !crate::prefs::point_to_select()
             || m.control
             || m.shift
             || m.alt

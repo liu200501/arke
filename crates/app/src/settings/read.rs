@@ -213,6 +213,7 @@ settings! {
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow sidebar_drive_space alternating_rows alternating_rows_strength
+        lan_discovery lan_openlist
         starred_favorite_names starred_favorites_on
         hover_preview video_player video_pane_player video_autoplay
         video_wheel_seek video_ctrl_wheel_volume video_space_pause

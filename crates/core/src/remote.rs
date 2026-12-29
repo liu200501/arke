@@ -31,6 +31,11 @@ pub enum Scheme {
     Mtp,
     /// Plain FTP, without encryption (`ftp://`).
     Ftp,
+    /// OpenList network drive over plain HTTP (`openlist://`). A token (or a password exchanged
+    /// for one at `/api/auth/login/hash`) travels in the `Authorization` header.
+    OpenList,
+    /// OpenList network drive over HTTPS (`openlists://`).
+    OpenLists,
 }
 
 impl Scheme {
@@ -43,6 +48,8 @@ impl Scheme {
             Self::Ftp => 21,
             // No port: a device on this PC.
             Self::Mtp => 0,
+            Self::OpenList => 80,
+            Self::OpenLists => 443,
         }
     }
 
@@ -54,6 +61,8 @@ impl Scheme {
             Self::Davs => "https",
             Self::Mtp => "mtp",
             Self::Ftp => "ftp",
+            Self::OpenList => "openlist",
+            Self::OpenLists => "openlists",
         }
     }
 
@@ -67,14 +76,19 @@ impl Scheme {
         matches!(self, Self::Ftp)
     }
 
-    /// Sends the password and the contents as they are, unencrypted: plain http and FTP.
+    /// Sends a password or token unencrypted: plain http, FTP and OpenList over http.
     pub const fn is_unencrypted(self) -> bool {
-        matches!(self, Self::Dav | Self::Ftp)
+        matches!(self, Self::Dav | Self::Ftp | Self::OpenList)
     }
 
     /// A portable device on this PC (a phone), not a server.
     pub const fn is_mtp(self) -> bool {
         matches!(self, Self::Mtp)
+    }
+
+    /// OpenList network drive (either transport).
+    pub const fn is_openlist(self) -> bool {
+        matches!(self, Self::OpenList | Self::OpenLists)
     }
 
     fn parse(name: &str) -> Option<Self> {
@@ -84,6 +98,8 @@ impl Scheme {
             "https" | "davs" | "webdavs" => Some(Self::Davs),
             "mtp" => Some(Self::Mtp),
             "ftp" => Some(Self::Ftp),
+            "openlist" | "olist" | "ol" => Some(Self::OpenList),
+            "openlists" | "olists" | "ols" => Some(Self::OpenLists),
             _ => None,
         }
     }
@@ -615,5 +631,29 @@ mod tests {
         assert!(a.same_origin(&b));
         assert_eq!(a.origin(), "sftp://u@h");
         assert!(!a.same_origin(&url("sftp://v@h/a")));
+    }
+
+    /// An OpenList server is its own kind of network drive: HTTP on 80 or HTTPS on 443, with the
+    /// user name kept as the login name (never as part of the API path).
+    #[test]
+    fn parses_openlist_urls() {
+        let plain = url("openlist://alice@ol.example:5244/%E4%B8%AD%E6%96%87");
+        assert_eq!(plain.scheme, Scheme::OpenList);
+        assert_eq!(plain.user.as_deref(), Some("alice"));
+        assert_eq!((plain.host.as_str(), plain.port), ("ol.example", 5244));
+        assert_eq!(plain.path, "/%E4%B8%AD%E6%96%87", "names stay literal");
+        assert!(plain.scheme.is_openlist() && !plain.scheme.is_dav());
+        assert_eq!(
+            RemoteUrl::parse_input("openlist://alice@ol.example:5244/中文")
+                .unwrap()
+                .path,
+            "/中文",
+            "typed addresses are decoded"
+        );
+        let secure = url("OPENLISTS://ol.example");
+        assert_eq!(secure.scheme, Scheme::OpenLists);
+        assert_eq!((secure.port, secure.to_string().as_str()), (443, "openlists://ol.example"));
+        assert!(Scheme::OpenList.is_unencrypted() && !Scheme::OpenLists.is_unencrypted());
+        assert!(is_remote(Path::new("openlist://host/drv")));
     }
 }

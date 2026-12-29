@@ -647,6 +647,12 @@ impl Explorer {
             self.preview.update(cx, |p, _| p.previewer.drop_tab = Some(tab));
         }
         let Some((path, entry)) = self.preview_target() else {
+            // A paused video stays on its frame while the pointer moves: an empty cursor (a
+            // re-render or a hover that landed behind Quick Look) must not dismiss it. An explicit
+            // close still toggles Quick Look.
+            if self.quick_look.open && self.preview.read(cx).video_paused() {
+                return;
+            }
             // A delete in Quick Look has cleared the selection and waits for the list to lose the
             // item, which then selects the next one: Quick Look stays open for it (it closes by
             // the check below once that finds nothing left).

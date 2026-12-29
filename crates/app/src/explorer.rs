@@ -118,6 +118,9 @@ mod toolbar;
 pub(crate) use toolbar::{FlyoutKeys, ToolbarKeys, ToolbarStop};
 mod top_bar;
 mod tree;
+mod type_filter;
+#[cfg(test)]
+pub(crate) use type_filter::{TypeClass, TypeOption};
 #[cfg(test)]
 pub(crate) use sizes::{FolderSize, outdate as outdate_sizes};
 mod version_marks;
@@ -445,6 +448,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     tagging::bind_keys(cx);
     conflict_dialog::bind_keys(cx);
     menu::bind_keys(cx);
+    type_filter::bind_keys(cx);
 }
 
 /// Up to this many items, filter inline on the UI thread (microseconds) to avoid an extra frame of
@@ -1244,6 +1248,9 @@ pub(crate) struct Explorer {
     /// The query's result over this folder and the filter computing it (`filters.rs` keeps
     /// it).
     filter: filters::ListFilter,
+    /// The Details Type column's checkbox filter: what is checked, whether its popup is open
+    /// (`type_filter.rs` keeps it).
+    type_filter: type_filter::TypeFilter,
     /// The search panel under the box: its filter menu, keyboard position and whether it is
     /// open (`scope.rs` keeps it).
     panel: scope::SearchPanel,
@@ -1760,6 +1767,7 @@ impl Explorer {
             query: String::new(),
             filter_terms: Vec::new(),
             filter: filters::ListFilter::default(),
+            type_filter: type_filter::TypeFilter::new(cx.focus_handle(), cx.focus_handle()),
             panel: scope::SearchPanel::new(cx.focus_handle()),
             search_pick: search_select::SearchPick::default(),
             similar: similar::Similar::new(),

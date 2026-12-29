@@ -1454,6 +1454,39 @@ impl RemoteShell {
                 Ok(remotes.rename(&from, &to)?)
             }
             FileOp::RenameMany { items } => {
+                // The explorer's multi-selection rename on one OpenList folder uses the server's
+                // batch_rename endpoint; anything else keeps the per-item rename below.
+                if let Some((first, _)) = items.first()
+                    && let Some(first_url) = RemoteUrl::from_path(first)
+                    && first_url.scheme.is_openlist()
+                    && let Some(dir) = first_url.parent()
+                {
+                    let mut pairs = Vec::with_capacity(items.len());
+                    let mut same_dir = true;
+                    for (path, new_name) in items {
+                        let Some(url) = RemoteUrl::from_path(path) else {
+                            same_dir = false;
+                            break;
+                        };
+                        let Some(parent) = url.parent() else {
+                            same_dir = false;
+                            break;
+                        };
+                        let Some(old_name) = url.name() else {
+                            same_dir = false;
+                            break;
+                        };
+                        if !url.same_origin(&first_url) || parent.path != dir.path {
+                            same_dir = false;
+                            break;
+                        }
+                        pairs.push((old_name.to_owned(), new_name.clone()));
+                    }
+                    if same_dir {
+                        remotes.openlist_batch_rename(&dir, &pairs)?;
+                        return Ok(());
+                    }
+                }
                 for (path, new_name) in items {
                     let from = Self::need(path)?;
                     let to = from.parent().unwrap_or_else(|| from.clone()).join(new_name);
@@ -1615,6 +1648,20 @@ impl RemoteShell {
                 (Some(from), Some(folder), Some(entry)) => {
                     let url = folder.join(&name);
                     let replace = replacing && found.is_some();
+                    // Same OpenList server: let the server copy or move it (including folders and
+                    // batches) instead of downloading and uploading through this PC.
+                    if from.scheme.is_openlist() && from.same_origin(&folder) {
+                        if is_move {
+                            remotes.openlist_move(&from, &url, replace, &sink)?;
+                        } else {
+                            remotes.openlist_copy(&from, &url, replace, &sink)?;
+                        }
+                        if entry.kind == EntryKind::File {
+                            sink.add_bytes(entry.size);
+                        }
+                        sink.item_done();
+                        continue;
+                    }
                     // On one server, or on a device that moves between its folders itself.
                     if is_move && from.same_origin(&folder) && remotes.moves_on_device(&from)? {
                         if replace {

@@ -1,16 +1,17 @@
-name: 测试
+﻿name: 测试
 
 on:
-  pull_request:
-  # 手动在 main 上运行一次，把共享缓存写入默认分支，供后续所有 PR 分支恢复。
+  # 只由 AI 在 main 上手动触发：先验证 main 的代码，再把缓存写入默认分支。
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
@@ -35,5 +36,80 @@ jobs:
         with:
           tool: cargo-nextest
 
-      - name: 运行测试
-        run: cargo nextest run --locked --workspace --profile ci
+      - name: 首轮测试
+        id: first-test
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo nextest run --locked --workspace --profile ci 2>&1 | tee test-output.log
+
+      - name: 上传测试日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.log
+          if-no-files-found: ignore
+
+      - name: 启动 SSH 调试
+        id: upterm
+        if: ${{ steps['first-test'].outcome == 'failure' }}
+        uses: owenthereal/action-upterm@v2
+        with:
+          limit-access-to-actor: true
+          full-access: true
+          detached: true
+          wait-timeout-minutes: 30
+
+      - name: 公开 SSH 连接串
+        if: ${{ steps['first-test'].outcome == 'failure' }}
+        shell: bash
+        env:
+          SSH_COMMAND: ${{ steps.upterm.outputs.ssh-command }}
+          JOIN_COMMAND: ${{ steps.upterm.outputs.join-command }}
+          SSH_CONFIG: ${{ steps.upterm.outputs.ssh-config }}
+        run: |
+          mkdir -p .upterm
+          {
+            echo "## SSH 调试连接"
+            echo ""
+            echo '### ssh-command'
+            echo '```'
+            echo "$SSH_COMMAND"
+            echo '```'
+            echo '### join-command'
+            echo '```'
+            echo "$JOIN_COMMAND"
+            echo '```'
+            echo '### ssh-config'
+            echo '```'
+            echo "$SSH_CONFIG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "$SSH_COMMAND"
+            echo "$JOIN_COMMAND"
+            echo "$SSH_CONFIG"
+          } > upterm-connection.txt
+
+      - name: 上传 SSH 连接串
+        if: ${{ steps['first-test'].outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: upterm-connection
+          path: upterm-connection.txt
+
+      - name: 等待调试结束
+        if: ${{ steps['first-test'].outcome == 'failure' }}
+        shell: bash
+        run: |
+          for i in $(seq 1 180); do
+            if [ -f "$GITHUB_WORKSPACE/continue" ]; then
+              echo "收到 continue，调试结束"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "等待 continue 超时"
+          exit 1

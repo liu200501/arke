@@ -203,6 +203,7 @@ impl Explorer {
     /// Floating layers over the list: path bar menus, context menu, Quick Look.
     fn render_floating(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         [
+            self.render_type_filter(cx),
             self.render_path_overlays(window, cx),
             self.render_context_menu(cx),
             self.preview

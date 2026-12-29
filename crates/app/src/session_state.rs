@@ -70,6 +70,10 @@ pub(crate) struct SessionState {
     /// search's auto mode indexes. The ones the user took out of the list are a setting
     /// (`Settings::net_places_removed`).
     pub(crate) net_places: Vec<PathBuf>,
+    /// Last completed local-network discovery: computers / SMB hosts and OpenList service nodes.
+    /// Shown at once on the next start while the background scan refreshes it; never written as a
+    /// setting and never holding credentials.
+    pub(crate) lan_devices: Vec<crate::lan_discovery::LanDevice>,
     /// Every window open when Arke last quit, the one used last first, for "New windows open to:
     /// Last tabs" (`session.rs`).
     pub(crate) session_windows: Vec<SessionWindow>,
@@ -109,6 +113,7 @@ impl SessionState {
         let mut state = Self::default();
         take(&mut keys, "recent", &mut state.recent);
         take(&mut keys, "net_places", &mut state.net_places);
+        take(&mut keys, "lan_devices", &mut state.lan_devices);
         take(&mut keys, "session_windows", &mut state.session_windows);
         take(&mut keys, "window", &mut state.window);
         take(&mut keys, "properties_window", &mut state.properties_window);

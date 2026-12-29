@@ -117,6 +117,7 @@ mod instance;
 mod json_store;
 mod key_reorder;
 mod known_places;
+mod lan_discovery;
 mod layout;
 #[cfg(windows)]
 mod legacy_tools;

@@ -427,7 +427,10 @@ impl Explorer {
             return;
         };
         if model.delta_too_big(&delta) {
-            self.merge_in_background(generation, delta, cx);
+            // A selected item deleted a moment ago and written again in this batch comes back
+            // selected, as it does when small enough to apply here.
+            self.note_vanished_selection(&delta.removed);
+            self.merge_in_background(generation, delta, back, cx);
             return;
         }
         let removed = delta.removed.clone();
@@ -521,6 +524,7 @@ impl Explorer {
         &mut self,
         generation: Gen,
         delta: arke_core::Delta,
+        back: Option<Arc<str>>,
         cx: &mut Context<Self>,
     ) {
         let Some(model) = self.model.as_ref().filter(|m| m.generation == generation) else {
@@ -535,7 +539,7 @@ impl Explorer {
                 .spawn(async move { arke_core::model::merged(&entries, &delta, spec) })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                this.finish_merge(generation, version, merged, &removed, cx);
+                this.finish_merge(generation, version, merged, &removed, back, cx);
             });
         });
         self.delta_merge = Some(DeltaMerge {
@@ -551,6 +555,7 @@ impl Explorer {
         version: u64,
         merged: Vec<Entry>,
         removed: &[Arc<str>],
+        back: Option<Arc<str>>,
         cx: &mut Context<Self>,
     ) {
         let Some(merge) = self.delta_merge.take_if(|m| m.generation == generation) else {
@@ -565,8 +570,10 @@ impl Explorer {
             self.reload(cx);
             return;
         }
+        self.note_vanished_selection(removed);
         self.selection.remove_names(removed);
         self.after_content_change(cx);
+        self.reselect_returned(back);
         self.restore_scroll_anchor(anchor);
         for delta in merge.backlog {
             self.apply_folder_delta(generation, delta, cx);

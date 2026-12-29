@@ -1242,6 +1242,23 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["drives", "free space", "usage bar"])
     .holds(on_off!(sidebar_drive_space)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 32),
+        "lan-discovery",
+        "settings.lan_discovery",
+        tabs_sidebar::lan_discovery,
+    )
+    .words(&["network", "lan", "discover", "devices"])
+    .holds(on_off!(lan_discovery)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 34),
+        "lan-openlist",
+        "settings.lan_openlist",
+        tabs_sidebar::lan_openlist,
+    )
+    .sub()
+    .words(&["openlist", "network", "discover"])
+    .holds(on_off!(lan_openlist)),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(

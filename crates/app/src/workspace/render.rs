@@ -40,6 +40,10 @@ impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::redraw::drawing(cx.entity_id());
         crate::frame_probe::frame_started();
+        // Local-network discovery is wanted only while this window is active and the Network
+        // section is drawn expanded and enabled. The check only writes the cancel flag; it never
+        // touches the network on this thread.
+        self.lan.frame(window, cx);
         crate::a11y::sync(window);
         // Only the first frame times the start.
         let start_clock = std::mem::take(&mut self.start_clock);

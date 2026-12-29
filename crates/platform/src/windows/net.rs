@@ -122,6 +122,56 @@ pub(crate) fn resolve_wide(host: &str) -> std::io::Result<Vec<std::net::IpAddr>>
     Ok(ips)
 }
 
+/// This computer's IPv4 addresses on local networks: its host name is resolved with the wide
+/// `GetAddrInfoW` (never the ANSI resolver), and the raw network-order bytes of every AF_INET
+/// address are returned. Loopback and null addresses are left out. No packets are sent; the
+/// local name service answers from this computer's own records.
+pub fn local_ipv4() -> Vec<[u8; 4]> {
+    use windows::Win32::Networking::WinSock::{
+        ADDRINFOW, AF_INET, FreeAddrInfoW, GetAddrInfoW, SOCKADDR_IN, WSADATA, WSAStartup,
+    };
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        let mut data = WSADATA::default();
+        // SAFETY: data is a valid out pointer. WinSock stays started for the process.
+        let started = unsafe { WSAStartup(0x0202, &raw mut data) };
+        if started != 0 {
+            log::debug!("WinSock did not start: error {started}");
+        }
+    });
+    let Some(host) = std::env::var("COMPUTERNAME") else {
+        return Vec::new();
+    };
+    let name = wide(&host);
+    let mut found: *mut ADDRINFOW = std::ptr::null_mut();
+    // SAFETY: name is NUL-terminated; found receives a list freed below.
+    let status =
+        unsafe { GetAddrInfoW(PCWSTR(name.as_ptr()), PCWSTR::null(), None, &raw mut found) };
+    if status != 0 {
+        return Vec::new();
+    }
+    let mut out: Vec<[u8; 4]> = Vec::new();
+    let mut at = found;
+    // SAFETY: `at` is null or a node of the list GetAddrInfoW returned, allocated until it is
+    // freed below.
+    while let Some(info) = unsafe { at.as_ref() } {
+        if info.ai_family == i32::from(AF_INET.0) && !info.ai_addr.is_null() {
+            // SAFETY: the ai_addr of an AF_INET entry points at a SOCKADDR_IN.
+            let addr = unsafe { info.ai_addr.cast::<SOCKADDR_IN>().read_unaligned() };
+            // SAFETY: every variant of this union is the same four bytes, all of them valid.
+            let ip = unsafe { addr.sin_addr.S_un.S_addr };
+            let octets: [u8; 4] = ip.to_ne_bytes();
+            if octets[0] != 0 && octets[0] != 127 && !out.contains(&octets) {
+                out.push(octets);
+            }
+        }
+        at = info.ai_next;
+    }
+    // SAFETY: found is the list GetAddrInfoW returned; nothing points into it after this.
+    unsafe { FreeAddrInfoW(Some(found)) };
+    out
+}
+
 /// Windows' answers about network paths for arke-core's [`NetProbe`]: where a mapped drive
 /// points, and whether a server answers.
 pub struct WinNetProbe;

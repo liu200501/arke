@@ -171,7 +171,7 @@ pub mod wildcard;
 #[cfg(windows)]
 mod winfs;
 
-pub use entry::{Entry, EntryKind};
+pub use entry::{Entry, EntryKind, RemoteFolder, RemoteMeta, RemoteSpace};
 pub use fs::{Fs, RealFs};
 pub use history::{History, Location, NavKind, NavPage};
 pub use model::{Delta, DeltaOutcome, DirModel};

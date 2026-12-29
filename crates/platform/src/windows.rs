@@ -35,6 +35,7 @@ pub mod http;
 pub mod icons;
 pub(crate) mod inuse;
 pub mod jumplist;
+pub mod lan;
 pub mod long_path;
 pub mod media_info;
 pub(crate) mod memory;

@@ -554,6 +554,9 @@ pub(crate) struct Workspace {
     start_clock: StartClock,
     /// What "Read status line" said last (`status_read.rs`).
     status_said: status_read::StatusSaid,
+    /// Local-network discovery: runs only while this window is active and the Network section is
+    /// visible in the sidebar. Kept per window so hidden/collapsed windows stop on their own.
+    pub(crate) lan: crate::lan_discovery::LanWatch,
 }
 
 impl Workspace {
@@ -675,6 +678,8 @@ impl Workspace {
         // On window activation, recheck visible network folders once. No polling; watchers cover the rest.
         let activation = cx.observe_window_activation(window, |this: &mut Self, window, cx| {
             if !window.is_window_active() {
+                // Discovery is only while a window is active: cancel before its next probe batch.
+                this.lan.stop();
                 // Told after the window taking over was activated: none of Arke's is active
                 // when another program came in front, and the session is saved then (not when
                 // moving between Arke's own windows).
@@ -800,6 +805,7 @@ impl Workspace {
             look_seen: theme::look(),
             start_clock: StartClock::for_window(started_at),
             status_said: status_read::StatusSaid::default(),
+            lan: crate::lan_discovery::LanWatch::new(),
         };
         let pane = this.make_pane(start_path, bench, started_at, window, cx);
         this.tabs.push(Tab::new(pane));

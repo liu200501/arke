@@ -814,7 +814,10 @@ fn extended_records(raw: &[u8]) -> Option<Vec<ExtendedRecord>> {
         let start = at + extended::NAME;
         let name = raw.get(start..start.checked_add(name_bytes)?)?;
         let fits = next == 0 || (next >= extended::NAME + name_bytes && next.is_multiple_of(4));
-        if !(1..=5).contains(&action) || !name_bytes.is_multiple_of(2) || !fits {
+        // Actions beyond 8 are not ones Windows has; the rarer ones 6 to 8 (other forms of an item
+        // renamed away or replaced) are kept and looked up below instead of throwing away every
+        // other record of the buffer.
+        if !(1..=8).contains(&action) || !name_bytes.is_multiple_of(2) || !fits {
             return None;
         }
         records.push(ExtendedRecord {
@@ -834,9 +837,11 @@ fn extended_records(raw: &[u8]) -> Option<Vec<ExtendedRecord>> {
 }
 
 /// What extended records say about each item, in order. Deleted and renamed-away items are
-/// [`Change::Removed`]; the others are described as the records have them, except that a name
-/// with a `~` may be a short 8.3 name (the item is listed under its long one), and a record
-/// without attributes describes nothing: those are [`Change::Unknown`], to be looked up.
+/// [`Change::Removed`]; items the record describes (new, modified or the new name of a rename)
+/// are [`Change::Present`] as the records have them. A name with a `~` may be a short 8.3 name
+/// (the item is listed under its long one), a record without attributes describes nothing, and
+/// the rarer action forms (6 to 8, a name only: old side of a rename chain, a hardlink...) are
+/// [`Change::Unknown`]: to be looked up, never taken for what the item is now.
 fn changes_of(records: Vec<ExtendedRecord>, root: &Path) -> Vec<Change> {
     records
         .into_iter()
@@ -847,9 +852,10 @@ fn changes_of(records: Vec<ExtendedRecord>, root: &Path) -> Vec<Change> {
             {
                 return Change::Removed(path);
             }
+            let described = matches!(record.action, 1 | 3 | 5);
             let short = record.name.contains(&u16::from(b'~'));
             match path.file_name() {
-                Some(name) if !short && record.attributes != 0 => {
+                Some(name) if described && !short && record.attributes != 0 => {
                     let entry = record.entry(&name.to_string_lossy());
                     Change::Present(path, entry)
                 }
@@ -2128,5 +2134,40 @@ mod tests {
         assert!(Arc::ptr_eq(&a, &b));
         let net = Port::get(true).unwrap();
         assert!(!Arc::ptr_eq(&a, &net));
+    }
+
+    /// An overwrite's record (modified: action 3) describes the item as it is now, with its new
+    /// size and write time, so the row updates without a stat. Rarer action forms (6 to 8) and
+    /// records that are only a name are looked up instead: never taken for final details.
+    #[test]
+    fn modification_records_are_final_and_rarer_forms_are_looked_up() {
+        const ARCHIVE: u32 = 0x20;
+        let mut raw = Vec::new();
+        raw.extend(record(3, "report.docx", 8_192, ARCHIVE, 0x20, false));
+        raw.extend(record(6, "report.docx", 8_192, ARCHIVE, 0x20, false));
+        raw.extend(record(8, "renamed.tmp", 123, ARCHIVE, 0x20, false));
+        raw.extend(record(1, "no-info.bin", 9, 0, 0, false));
+        raw.extend(record(3, "grown.bin", 70_000, ARCHIVE, 0x20, true));
+        let records = extended_records(&raw).unwrap();
+        assert_eq!(records.len(), 5, "the rarer forms stay in the batch");
+        let root = Path::new(r"C:\w");
+        let changes = changes_of(records, root);
+        let time = |t: u64| filetime(t as u32, (t >> 32) as u32);
+
+        let Change::Present(path, entry) = &changes[0] else {
+            panic!("{:?}", changes[0]);
+        };
+        assert_eq!(path, &root.join("report.docx"));
+        assert_eq!(entry.size, 8_192);
+        assert_eq!(entry.modified, time(MODIFIED));
+        assert_eq!(entry.attributes, ARCHIVE);
+
+        assert!(matches!(&changes[1], Change::Unknown(p) if p == &root.join("report.docx")));
+        assert!(matches!(&changes[2], Change::Unknown(p) if p == &root.join("renamed.tmp")));
+        assert!(matches!(&changes[3], Change::Unknown(p) if p == &root.join("no-info.bin")));
+        assert!(
+            matches!(&changes[4], Change::Present(p, e)
+                if p == &root.join("grown.bin") && e.size == 70_000)
+        );
     }
 }

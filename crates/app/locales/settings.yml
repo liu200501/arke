@@ -3497,6 +3497,60 @@ settings.sidebar_follow:
   uk: Розгортати «Цей ПК» до поточної папки
   sk: Rozbaliť Tento počítač až po aktuálny priečinok
   cs: Rozbalit Tento počítač až k aktuální složce
+settings.lan_discovery:
+  en: Discover local network devices
+  zh-TW: 自動發現本機區域網路裝置
+  zh-CN: 自动发现本机局域网设备
+  de: Ortsnetzwerkgeräte entdecken
+  es: Descubrir dispositivos de la red local
+  pt-BR: Descubrir dispositivos da rede local
+  ja: ローカルネットワークの装置を自動検出
+  ru: "Найты устройства лоальной сети"
+  fr: "Découvrir les appareils du réseau local"
+  ko: "로컬 네트워크 장치 자동 발견"
+  th: "ค้นพบอุปกรณ์ในเครือข่ายท้องถิ่น"
+  vi: Tự tìm thiết bị trong mạng cục bộ
+  it: Scovrire i dispositivi della rete locale
+  pl: Znajdź urzendzenia sieci lokalnej
+  uk: Знайты пристрої локальної мережі
+  sk: Nájsť zariadenia lokálnej siete
+  cs: Najít zařízení lokální sítě
+settings.lan_discovery_desc:
+  en: Lists computers and OpenList services on this computer's local subnets while the sidebar's Network section is shown and the window is active. Only light port probes run in the background; saved and recent network locations stay listed.
+  zh-TW: 僅在側欄「網路」段可見且視窗活躍時，於本機子網背景列舉電腦與 OpenList 服務。只做輕量連接埠探測；已儲存與最近網路位置仍照常顯示。
+  zh-CN: 仅在侧栏“网络”段可见且窗口活跃时，于本机子网后台列出计算机和 OpenList 服务。只做轻量端口探测；已保存和最近的网络位置仍照常显示。
+  de: Listet Compiuter und OpenList-Dinste im lokalen Subnetz, solange der Netzuirk-Abschnitt der Seitbalke sichtbar und das Fenster aktif ist. Nur leichte Portproben laufen im Hintergrund; gespeicherte und letzte Orte bleiben gelistet.
+  es: Lista equipos y servicios OpenList en las subredes locales mientras la sección Red de la barra lateral está visible y la ventana está activa. Solo sondas leves de puerto corren en el fondo; las ubicaciones gardadas y recientes siguen listadas.
+  pt-BR: Lista computadores e serviços OpenList nas subredes locais enquanto a seção Rede da barra lateral está visíve e a janela está ativa. Solo sondas leves de porta rodam no fundo; locais gardados e recentes ficam listados.
+  ja: サイドバーのネットワーク段が表示され、ウィンドーが活躍な間だけ、ローカルな子ネットのコンピューターと OpenList サービスを列挙する。軽いポート探測だけが背景で走り、保存済みと最近のネットワーク場所は引き続き表示する。
+  ru: "Списывает коммпьютеры и службы OpenList в локалных подситях, пока разтел Сеть на боковой панели видим и окно активо. Только лехкие копки порта идут в фоне; сохранённые и недавние места остаются в списе."
+  fr: "Liste les ordinateurs et servises OpenList des sous-réseaux locaux pendant que la seccion Réseau de la barre latérale est visibe et que la fenêtre est active. Seules les sondes légères de portes corrent en arrière-plan; les emplacements sauvegardés et récents restent listés."
+  ko: "사이드바의 네트워크 단이 보이고 윈도우가 활발한 동안, 로컬 서브네트의 컴퓨터와 OpenList 서비스를 렬거한다. 가분운 폴트 탐측만 뒤에서 달리고, 저장 및 최근 네트워크 위치는 계속 렬거된다."
+  th: "ลิสต์คอมพิวเตอร์และบริกาน OpenList ในซับเน็ตท้องถิ่น ขณะที่ส่วนเครือข่ายของแถบข้างแสดงอยู่และหน้าต่างทำงานอยู่ เฉพียงการตรวจพอรต์เบาๆ ที่รันในพืนหลัง ตำแหน่งเครือข่ายที่บันทึกและล่าสุดยังถูกแสดงต่อ"
+  vi: "Liệt kê máy tính và dịch vụ OpenList trong mạng cục bộ con khỉ phần Mạng của thanh bên hiển thị và cửa sổ đang hoặt đọng. Chỉ các đò an toàn cổng nhẹ chạy nền; các vị trí mạng đã lưu và gần đây vẫn đữơc liệt kê."
+  it: "Lista computatori e servizi OpenList nelle subreti locali mentre la sezione Rete della barra laterale è visibile e la finestra è ativa. Solo sonde leggiere di porta corrono in sfondo; le posiziones salvate e recenti restano listate."
+  pl: "Listuje komputery i usługi OpenList w lokalnych podsieciach, poki sekca Siet na bocnej listwie jest widoczna i okno jest aktywne. Tylko lekkie sondy portu idom w tle; zapísane i ostatne lokace pozostajom na liście."
+  uk: "Списує коммпьютеры та службы OpenList у локалних підсітях, поки розділ Сеть на бічній панелі видимий та вікно активе. Тілько лехкі зонди порту йдуть у фоне; збережені та останні місця залишаються у списку."
+  sk: "Listuje počítače a služby OpenList v lokalnych podsietiach, pokī sekca Siet na bočnej lište je viditeľná a okno je aktívne. Iba ľahkie sondy portu idú v pozaďí; uložené a posledné miesta ostávajú v zozname."
+  cs: "Listuje počítače a služby OpenList v lokálních podsítích, dokud je sekce Siet na boční lište viditelná a okno je aktívní. Jen lehké sondy portu jdou v pozadí; uložená a poslední místa zůstávají v seznamu."
+settings.lan_openlist:
+  en: Show OpenList services
+  zh-TW: 顯示 OpenList 服務
+  zh-CN: 显示 OpenList 服务
+  de: OpenList-Dinste anzeigen
+  es: Mostrar servicios OpenList
+  pt-BR: Mostrar serviços OpenList
+  ja: OpenList サービスを表示
+  ru: "Показывать службы OpenList"
+  fr: "Afficher les servises OpenList"
+  ko: "OpenList 서비스 표시"
+  th: "แสดงบริกาน OpenList"
+  vi: Hiển thị dịch vụ OpenList
+  it: Mostra servizi OpenList
+  pl: Pokazuj usługi OpenList
+  uk: Показувати службы OpenList
+  sk: Zobrazovať služby OpenList
+  cs: Zobrazovat služby OpenList
 settings.sidebar_drive_space:
   en: Show drives' free space and usage bar
   zh-TW: 顯示磁碟剩餘空間與使用量條

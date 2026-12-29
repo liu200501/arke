@@ -1257,6 +1257,12 @@ pub(crate) struct Settings {
     /// Drives in the sidebar show their free space and usage bar (#000). On by default; off,
     /// only their names are drawn.
     pub(crate) sidebar_drive_space: bool,
+    /// Discover local-network computers and services in the sidebar's Network section while it is
+    /// shown and the window is active. Only this computer's local /24 subnets are asked.
+    pub(crate) lan_discovery: bool,
+    /// Include OpenList services found by the light public-settings fingerprint in the Network
+    /// section. Off: only the SMB host probe runs, and OpenList rows already cached are hidden.
+    pub(crate) lan_openlist: bool,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     pub(crate) collapsed_sections: Vec<SidebarSection>,
@@ -1673,6 +1679,8 @@ impl Default for Settings {
             sidebar_peek: false,
             sidebar_follow: false,
             sidebar_drive_space: true,
+            lan_discovery: true,
+            lan_openlist: true,
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             hidden_places: Vec::new(),
@@ -1789,7 +1797,7 @@ impl Default for Settings {
             show_checkboxes: false,
             status_chip: true,
             group_rows: false,
-            alternating_rows: false,
+            alternating_rows: true,
             alternating_rows_strength: 5,
             group_by: None,
             group_folders_own: false,
@@ -4272,10 +4280,10 @@ mod tests {
     }
 
     #[test]
-    fn alternating_rows_is_off_unless_the_file_says_otherwise() {
-        assert!(!Settings::default().alternating_rows);
+    fn alternating_rows_is_on_by_default_and_follows_the_file() {
+        assert!(Settings::default().alternating_rows);
         let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
-        assert!(!read(b"{}").alternating_rows, "no value stored");
+        assert!(read(b"{}").alternating_rows, "no value stored: the default is on");
         assert!(read(br#"{"alternating_rows": true}"#).alternating_rows);
         assert!(!read(br#"{"alternating_rows": false}"#).alternating_rows);
     }

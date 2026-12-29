@@ -396,6 +396,55 @@ fn ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted(cx: &mut TestApp
     assert!(allowed.is_empty(), "{allowed:?}");
 }
 
+/// OpenList is a type of its own in the add dialog: http by default, https on port 443 or with a
+/// whole openlist(s):// (or pasted http(s)://) address; the user name stays optional so a bare
+/// secret can be used as a static API token.
+#[gpui::test]
+fn openlist_is_added_in_the_dialog_with_its_own_scheme_and_port(cx: &mut TestAppContext) {
+    use arke_core::remote::Scheme;
+
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    connect(cx);
+    cx.update(|window, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_net_dialog(NetDialogKind::Map { letters: vec!['Z'] }, None, window, cx);
+        });
+    });
+    let dialog = ws.update(cx, |ws, _| ws.net_dialog_for_test()).unwrap();
+    press(cx, &t!("net.proto_openlist"));
+    type_in(cx, &t!("net.host"), "192.0.2.8");
+    let url = dialog
+        .update(cx, |d, cx| d.remote_url_for_test(cx))
+        .unwrap();
+    assert_eq!((url.scheme, url.port), (Scheme::OpenList, 80));
+    assert_eq!((url.user.as_deref(), url.path.as_str()), (None, "/"));
+
+    type_in(cx, &t!("net.port"), "443");
+    let url = dialog
+        .update(cx, |d, cx| d.remote_url_for_test(cx))
+        .unwrap();
+    assert_eq!((url.scheme, url.port), (Scheme::OpenLists, 443));
+
+    type_in(cx, &t!("net.host"), "http://192.0.2.8:5244/drive");
+    let url = dialog
+        .update(cx, |d, cx| d.remote_url_for_test(cx))
+        .unwrap();
+    assert_eq!(
+        (url.scheme, url.port, url.path.as_str()),
+        (Scheme::OpenList, 5244, "/drive")
+    );
+
+    type_in(cx, &t!("net.host"), "https://192.0.2.8/drive");
+    let url = dialog
+        .update(cx, |d, cx| d.remote_url_for_test(cx))
+        .unwrap();
+    assert_eq!((url.scheme, url.path.as_str()), (Scheme::OpenLists, "/drive"));
+}
+
 /// #1169: an FTP address typed with its password, as File Explorer takes one, opens the server
 /// signed in with that password, and the password goes no further: the location and the path bar
 /// show the address without it.

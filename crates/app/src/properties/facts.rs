@@ -110,6 +110,9 @@ impl Properties {
                     parts.push(camera);
                 }
             }
+            if let Some(ms) = row.entry.net_duration_millis() {
+                parts.push(arke_core::media_info::format_duration(ms));
+            }
             if row.entry.is_dir_like()
                 && let Some(usage) = self.usage()
             {
@@ -209,6 +212,113 @@ impl Properties {
                     crate::explorer::program_rows(program)
                         .map(|(key, value)| InfoRow::plain(key, t!(key), value.to_owned())),
                 );
+            }
+            if let Some(row) = single
+                && let Some(net) = row.entry.net.as_ref()
+            {
+                if let Some(ms) = row.entry.net_duration_millis() {
+                    out.push(InfoRow::plain(
+                        "props-net-duration",
+                        t!("preview.duration"),
+                        arke_core::media_info::format_duration(ms),
+                    ));
+                }
+                let mut meta: Vec<(&'static str, &'static str, String)> = Vec::new();
+                if let Some(folder) = net.folder.as_ref() {
+                    if !folder.provider.is_empty() {
+                        meta.push(("props-net-provider", "provider", folder.provider.clone()));
+                    }
+                    if !folder.readme.is_empty() {
+                        meta.push(("props-net-readme", "readme", folder.readme.clone()));
+                    }
+                    if !folder.header.is_empty() {
+                        meta.push(("props-net-header", "header", folder.header.clone()));
+                    }
+                    meta.push((
+                        "props-net-write",
+                        "write / write_content_bypass",
+                        format!("{} / {}", folder.write, folder.write_content_bypass),
+                    ));
+                    meta.push((
+                        "props-net-thumbnails",
+                        "has_thumbnails",
+                        folder.has_thumbnails.to_string(),
+                    ));
+                    if folder.total > 0 {
+                        meta.push(("props-net-total", "total", folder.total.to_string()));
+                    }
+                    if !folder.direct_upload_tools.is_empty() {
+                        meta.push((
+                            "props-net-direct-upload",
+                            "direct_upload_tools",
+                            folder.direct_upload_tools.join(", "),
+                        ));
+                    }
+                    if !folder.raw.is_empty() {
+                        meta.push(("props-net-folder-json", "folder JSON", folder.raw.clone()));
+                    }
+                }
+                if !net.thumb.is_empty() {
+                    meta.push(("props-net-thumb", "thumb", net.thumb.clone()));
+                }
+                if net.type_id != 0 {
+                    meta.push(("props-net-type", "type", net.type_id.to_string()));
+                }
+                if !net.sign.is_empty() {
+                    meta.push(("props-net-sign", "sign", net.sign.clone()));
+                }
+                if !net.encrypted_name.is_empty() {
+                    meta.push((
+                        "props-net-encrypted",
+                        "encrypted_name",
+                        net.encrypted_name.clone(),
+                    ));
+                }
+                if !net.hashinfo.is_empty() {
+                    meta.push(("props-net-hashinfo", "hashinfo", net.hashinfo.clone()));
+                }
+                if !net.hash_info.is_empty() {
+                    meta.push(("props-net-hash", "hash_info", net.hash_info.clone()));
+                }
+                if !net.modified_text.is_empty() {
+                    meta.push((
+                        "props-net-modified",
+                        "modified (server)",
+                        net.modified_text.clone(),
+                    ));
+                }
+                if !net.created_text.is_empty() {
+                    meta.push((
+                        "props-net-created",
+                        "created (server)",
+                        net.created_text.clone(),
+                    ));
+                }
+                if let Some(space) = net.space.as_ref() {
+                    let mut parts = Vec::new();
+                    if !space.driver.is_empty() {
+                        parts.push(space.driver.clone());
+                    }
+                    if space.total > 0 {
+                        parts.push(format!(
+                            "{} / {}",
+                            Self::size_text(space.used),
+                            Self::size_text(space.total)
+                        ));
+                    }
+                    if space.free > 0 {
+                        parts.push(format!("{} {}", t!("props.free"), Self::size_text(space.free)));
+                    }
+                    if !parts.is_empty() {
+                        meta.push(("props-net-space", "mount_details", parts.join(" · ")));
+                    }
+                }
+                if !net.raw.is_empty() {
+                    meta.push(("props-net-raw", "raw JSON", net.raw.clone()));
+                }
+                for (id, label, value) in meta {
+                    out.push(InfoRow::plain(id, label, value));
+                }
             }
         }
         if let Some(row) = single {

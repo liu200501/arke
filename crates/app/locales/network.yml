@@ -581,6 +581,24 @@ net.proto_ftp:
   uk: FTP
   sk: FTP
   cs: FTP
+net.proto_openlist:
+  en: OpenList
+  zh-TW: OpenList
+  zh-CN: OpenList
+  de: OpenList
+  es: OpenList
+  pt-BR: OpenList
+  ja: OpenList
+  ru: OpenList
+  fr: OpenList
+  ko: OpenList
+  th: OpenList
+  vi: OpenList
+  it: OpenList
+  pl: OpenList
+  uk: OpenList
+  sk: OpenList
+  cs: OpenList
 net.ftp_intro:
   en: Browse a server over FTP
   zh-TW: 透過 FTP 瀏覽伺服器
@@ -635,6 +653,24 @@ net.dav_intro:
   uk: Перегляд сервера WebDAV через https (Nextcloud, NAS, ...)
   sk: Prehliadať server WebDAV cez https (Nextcloud, NAS atď.)
   cs: Procházet server WebDAV přes https (Nextcloud, NAS apod.)
+net.openlist_intro:
+  en: "Browse an OpenList network drive (http by default, port 443 for https)"
+  zh-TW: "瀏覽 OpenList 網路磁碟（預設 http，連接埠 443 使用 https）"
+  zh-CN: "浏览 OpenList 网络磁盘（默认 http，端口 443 使用 https）"
+  de: "OpenList-Netzlaufwerk durchsuchen (standardmäßig http, Port 443 für https)"
+  es: "Explorar una unidad de red OpenList (http por defecto, puerto 443 para https)"
+  pt-BR: "Navegue em uma unidade de rede OpenList (http por padrão, porta 443 para https)"
+  ja: "OpenList ネットワーク ドライブを参照します (既定は http、https はポート 443)"
+  ru: "Просмотр сетевого диска OpenList (по умолчанию http, порт 443 для https)"
+  fr: "Parcourir un lecteur réseau OpenList (http par défaut, port 443 pour https)"
+  ko: "OpenList 네트워크 드라이브 탐색(기본 http, https는 포트 443)"
+  th: "เรียกดูไดรฟ์เครือข่าย OpenList (ค่าเริ่มต้น http, พอร์ต 443 สำหรับ https)"
+  vi: "Duyệt ổ đĩa mạng OpenList (mặc định http, cổng 443 cho https)"
+  it: "Esplora un'unità di rete OpenList (http per impostazione predefinita, porta 443 per https)"
+  pl: "Przeglądaj dysk sieciowy OpenList (domyślnie http, port 443 dla https)"
+  uk: "Перегляд мережевого диска OpenList (типово http, порт 443 для https)"
+  sk: "Prehliadať sieťovú jednotku OpenList (predvolene http, port 443 pre https)"
+  cs: "Procházet síťovou jednotku OpenList (výchozí http, port 443 pro https)"
 net.remote_login_title:
   en: Sign in to the server
   zh-TW: 登入伺服器

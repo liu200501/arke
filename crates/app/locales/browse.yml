@@ -7300,3 +7300,39 @@ tabs.all:
   uk: Усі вкладки
   sk: Všetky karty
   cs: Všechny karty
+filter.type_pick:
+  en: Filter by type
+  zh-TW: 依類型篩選
+  zh-CN: 按类型筛选
+  de: Nach Typ filtern
+  es: Filtrar por tipo
+  pt-BR: Filtrar por tipo
+  ja: 種類でフィルター
+  ru: "Фильтр по типу"
+  fr: "Filtrer par type"
+  ko: "유형으로 필터"
+  th: "กรองตามประเภท"
+  vi: Lọc theo loại
+  it: Filtra per tipo
+  pl: Filtruj według typu
+  uk: "Фільтр за типом"
+  sk: Filtrovať podľa typu
+  cs: Filtrovat podle typu
+filter.type_pick_desc:
+  en: Check the types to show. With none checked, everything is shown.
+  zh-TW: 勾選要顯示的類型；都不勾選時顯示全部。
+  zh-CN: 勾选要显示的类型；都不勾选时显示全部。
+  de: Wählen Sie die anzuzeigenden Typen. Ohne Auswahl wird alles angezeigt.
+  es: Marque los tipos que quiera ver. Sin ninguno marcado se muestra todo.
+  pt-BR: Marque os tipos que deseja mostrar. Sem nenhum marcado, tudo é mostrado.
+  ja: 表示する種類にチェックを入れます。未選択の場合はすべて表示されます。
+  ru: "Отметьте типы для показа. Если ничего не отмечено, показывается всё."
+  fr: "Cochez les types à afficher. Sans aucune coche, tout est affiché."
+  ko: "표시할 유형을 선택하세요. 선택하지 않으면 모두 표시됩니다."
+  th: "เลือกประเภทที่ต้องการแสดง หากไม่เลือกเลยจะแสดงทั้งหมด"
+  vi: Chọn các loại muốn hiển thị. Không chọn loại nào sẽ hiển thị tất cả.
+  it: Seleziona i tipi da mostrare. Senza selezioni viene mostrato tutto.
+  pl: Zaznacz typy do pokazania. Bez zaznaczenia wyświetlane jest wszystko.
+  uk: "Позначте типи для показу. Якщо нічого не позначено, показується все."
+  sk: Označte typy, ktoré chcete zobraziť. Ak nie je označený žiadny, zobrazí sa všetko.
+  cs: Označte typy, které chcete zobrazit. Pokud není nic označeno, zobrazí se vše.

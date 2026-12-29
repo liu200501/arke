@@ -182,6 +182,30 @@ pub(super) fn sidebar_drive_space(p: &Page<'_>, _: &mut Context<SettingsPanel>) 
     )
 }
 
+/// Discover local-network computers and services in the Network section, in the background only
+/// while that section is visible and the window is active.
+pub(super) fn lan_discovery(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Globe,
+        t!("settings.lan_discovery"),
+        Some(t!("settings.lan_discovery_desc")),
+        switch("lan-discovery", p.s.lan_discovery, |st| {
+            st.lan_discovery = !st.lan_discovery;
+        }),
+    )
+}
+
+/// Under it: whether the light OpenList public-settings fingerprint is part of discovery.
+pub(super) fn lan_openlist(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let row = sub_row(
+        t!("settings.lan_openlist"),
+        switch("lan-openlist", p.s.lan_openlist, |st| {
+            st.lan_openlist = !st.lan_openlist;
+        }),
+    );
+    needs(p.s.lan_discovery, row)
+}
+
 /// Home itself, on or off: the same as hiding it from the sidebar's menu. Under it on the card, a
 /// switch for each part it shows (#1551). The recent files (#710 #1021) are one of them; Windows'
 /// own "show recently used files" still turns that list off for every program.

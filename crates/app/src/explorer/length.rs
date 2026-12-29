@@ -37,9 +37,9 @@ impl Reads {
 impl Explorer {
     /// The column's text for `entry`: its length once read; empty for anything else.
     pub(super) fn length_text(&self, entry: &Entry) -> SharedString {
-        self.reads
-            .of(entry)
-            .map(|seen| seen.millis)
+        entry
+            .net_duration_millis()
+            .or_else(|| self.reads.of(entry).map(|seen| seen.millis))
             .filter(|&ms| ms > 0)
             .map_or_else(
                 || SharedString::from(""),

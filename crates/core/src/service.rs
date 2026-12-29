@@ -34,7 +34,7 @@ use rust_i18n::t;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::archive_path::ArchivePath;
@@ -242,6 +242,9 @@ const WATCH_DEBOUNCE: Duration = Duration::from_millis(120);
 const WATCH_MAX_LATENCY: Duration = Duration::from_millis(500);
 /// A coalesced batch with more changes than this requests a relist instead.
 const WATCH_MAX_BATCH: usize = 512;
+/// A folder whose OS watch couldn't be opened is relisted this often, and only its differences
+/// go to the UI. Slow on purpose: it is a fallback, not the way local folders are kept current.
+const FALBECK_POLL: Duration = Duration::from_secs(1);
 
 impl DirService {
     /// Creates the service without network handling (see [`Self::with_probe`]); spawns nothing yet.
@@ -304,6 +307,8 @@ impl DirService {
             #[cfg(test)]
             wakeups: Arc::clone(&self.wakeups),
             outcome: Arc::new(AtomicU8::new(OUTCOME_PENDING)),
+            listed: Arc::new(AtomicBool::new(false)),
+            watch_failed: Arc::new(AtomicBool::new(false)),
         };
         let requested_at = Instant::now();
         let spawn = std::thread::Builder::new()
@@ -317,6 +322,7 @@ impl DirService {
                     job.list_dir(path, opts, requested_at);
                 }));
                 if result.is_err() {
+                    failed.stop_watch();
                     failed.send(IoEvent::ListFailed {
                         generation,
                         path: shown,
@@ -391,11 +397,85 @@ struct Job {
     /// Whether probe or listing decided first; if the probe found the server down, the listing is
     /// not sent.
     outcome: Arc<AtomicU8>,
+    /// The complete listing snapshot went to the UI. Until then, changes the watch collected are
+    /// kept by the hub: a delta before the snapshot could be dropped by a pane that has no model
+    /// for this generation yet, or replace what the snapshot saw with older details.
+    listed: Arc<AtomicBool>,
+    /// Opening the folder's OS watch failed; relisting in a light poll is all that is left then.
+    watch_failed: Arc<AtomicBool>,
 }
 
 impl Job {
     fn is_stale(&self) -> bool {
         self.current.load(Ordering::Acquire) != self.generation
+    }
+
+    /// Whether the complete listing snapshot of this generation has been sent.
+    fn listing_sent(&self) -> bool {
+        self.listed.load(Ordering::SeqCst)
+    }
+
+    /// The complete listing snapshot went out: changes the watch collected meanwhile may go now.
+    fn listing_done(&self) {
+        self.listed.store(true, Ordering::SeqCst);
+        let id = *self.watch_stop.lock();
+        if let Some(id) = id
+            && let Some(hub) = watch_hub::hub()
+        {
+            let _ = hub.send(watch_hub::Msg::Listed(id));
+        }
+    }
+
+    /// Stops this generation's watch, if one was registered.
+    fn stop_watch(&self) {
+        let id = self.watch_stop.lock().take();
+        if let Some(id) = id
+            && let Some(hub) = watch_hub::hub()
+        {
+            let _ = hub.send(watch_hub::Msg::Stop(id));
+        }
+    }
+
+    /// Whether the folder's watch could not be opened.
+    fn watch_failed(&self) -> bool {
+        self.watch_failed.load(Ordering::SeqCst)
+    }
+
+    /// Starts the folder's watch on a thread of its own; the receiver is told once it is armed
+    /// (or failed), so a local listing can wait for it before reading the folder.
+    fn start_watch(
+        &self,
+        dir: &PathBuf,
+        show_hidden: bool,
+        outdated: Option<Outdated>,
+    ) -> Option<flume::Receiver<()>> {
+        let job = self.clone();
+        let dir = dir.clone();
+        let (ready_tx, ready) = flume::bounded::<()>(1);
+        let spawned = std::thread::Builder::new()
+            .name(format!("watch-{}", self.generation))
+            .spawn(move || job.watch_dir(&dir, show_hidden, outdated, Some(ready_tx)));
+        match spawned {
+            Ok(_) => Some(ready),
+            Err(err) => {
+                log::error!("failed to spawn watch thread: {err}");
+                self.watch_failed.store(true, Ordering::SeqCst);
+                None
+            }
+        }
+    }
+
+    /// After a listing that began before the watch was opened ([`Self::start_watch`]): the item
+    /// the listing was read from may have changed between the two, so relist once if so.
+    fn check_outdated(&self, outdated: Option<Outdated>) {
+        if outdated.is_some_and(|outdated| outdated()) {
+            let id = *self.watch_stop.lock();
+            if let Some(id) = id
+                && let Some(hub) = watch_hub::hub()
+            {
+                let _ = hub.send(watch_hub::Msg::Event(id, ChangeEvent::Rescan));
+            }
+        }
     }
 
     fn send(&self, event: IoEvent) {
@@ -630,7 +710,19 @@ impl Job {
             self.fail(path, error, kind);
             return;
         }
+        // A local folder is watched before it is read. Changes from after the watch is armed are
+        // therefore all reported, even those made while the listing is still under way. Waiting
+        // for the arm here is safe: local ports open at once, and file servers (or drives that
+        // go to them) take the other way below, where opening may block.
+        let early_watch = opts.watch && !network && !crate::fs::is_network_path(&path);
+        if early_watch {
+            let ready = self.start_watch(&path, opts.show_hidden, None);
+            if let Some(ready) = &ready {
+                let _ = ready.recv_timeout(Duration::from_millis(500));
+            }
+        }
         let Some((listed, shares)) = self.open_listing(&path, network) else {
+            self.stop_watch();
             return;
         };
         if self.is_stale() {
@@ -642,6 +734,7 @@ impl Job {
             if let Some(server) = unc.as_deref().and_then(crate::net::server_of) {
                 crate::net::probe_misjudged(&server);
             }
+            self.stop_watch();
             return;
         }
         // A server's share list can't be watched (F5 relists it).
@@ -650,15 +743,17 @@ impl Job {
             ..opts
         };
 
-        // Start watching during the listing so changes made meanwhile aren't missed
-        // (the UI queues them until the full snapshot arrives).
+        // Remote folders start their watch here, during the listing. It runs on its own thread
+        // since opening a watch on a file server may block; the hub keeps what it sends until the
+        // full snapshot is out.
         if opts.watch {
-            let job = self.clone();
-            let dir = path.clone();
-            let outdated = listed.outdated;
-            let _ = std::thread::Builder::new()
-                .name(format!("watch-{generation}"))
-                .spawn(move || job.watch_dir(&dir, opts.show_hidden, outdated));
+            if early_watch {
+                self.check_outdated(listed.outdated);
+            } else {
+                let _ = self.start_watch(&path, opts.show_hidden, listed.outdated);
+            }
+        } else if early_watch {
+            self.stop_watch();
         }
 
         let mut markers = 0u8;
@@ -739,6 +834,12 @@ impl Job {
         if network {
             self.remember_network(&path, &entries, opts, hidden_count);
         }
+        let poll = (opts.watch
+            && self.watch_failed()
+            && entries.len() <= NET_RECHECK_MAX_ENTRIES)
+            .then(|| (path.clone(), Arc::clone(&entries)));
+        // The snapshot goes first; changes the watch collected while it was taken follow as deltas
+        // (the hub holds them until [`Job::listing_done`]).
         self.send(IoEvent::Listing {
             generation,
             path,
@@ -753,6 +854,10 @@ impl Job {
             },
             cached: false,
         });
+        self.listing_done();
+        if let Some((dir, seen)) = poll {
+            self.poll_failed_watch(&dir, seen, opts.show_hidden);
+        }
     }
 
     #[cfg(test)]
@@ -770,8 +875,17 @@ impl Job {
     /// A folder in an archive is listed from the state its file was in before this: if that is
     /// `outdated` once the watch is open, nothing told of the change, and the folder is listed
     /// again as if the watch had.
-    fn watch_dir(self, dir: &Path, show_hidden: bool, outdated: Option<Outdated>) {
+    fn watch_dir(
+        self,
+        dir: &Path,
+        show_hidden: bool,
+        outdated: Option<Outdated>,
+        ready: Option<flume::Sender<()>>,
+    ) {
         let Some(hub) = watch_hub::hub() else {
+            if let Some(ready) = &ready {
+                let _ = ready.send(());
+            }
             return;
         };
         let id = watch_hub::next_id();
@@ -780,11 +894,16 @@ impl Job {
             // check.
             let mut stop = self.watch_stop.lock();
             if self.is_stale() {
+                drop(stop);
+                if let Some(ready) = &ready {
+                    let _ = ready.send(());
+                }
                 return;
             }
             *stop = Some(id);
         }
         let fs = Arc::clone(&self.fs);
+        let failed = Arc::clone(&self.watch_failed);
         let watched = watch_hub::Watched::new(self, dir.to_path_buf(), show_hidden);
         let _ = hub.send(watch_hub::Msg::Add(id, Box::new(watched)));
         let events = hub.clone();
@@ -797,13 +916,20 @@ impl Job {
         match opened {
             Ok(guard) => {
                 let _ = hub.send(watch_hub::Msg::Armed(id, guard));
+                if let Some(ready) = &ready {
+                    let _ = ready.send(());
+                }
                 if outdated.is_some_and(|outdated| outdated()) {
                     let _ = hub.send(watch_hub::Msg::Event(id, ChangeEvent::Rescan));
                 }
             }
             Err(err) => {
                 log::warn!("cannot watch {}: {err}", crate::remote::Logged(dir));
+                failed.store(true, Ordering::SeqCst);
                 let _ = hub.send(watch_hub::Msg::Stop(id));
+                if let Some(ready) = &ready {
+                    let _ = ready.send(());
+                }
             }
         }
     }
@@ -831,7 +957,7 @@ impl Job {
             let seen = Arc::clone(entries);
             let _ = std::thread::Builder::new()
                 .name(format!("recheck-{}", self.generation))
-                .spawn(move || job.recheck_dir(&dir, &seen, opts.show_hidden, &rx));
+                .spawn(move || job.recheck_dir(&dir, &seen, opts.show_hidden, &rx, None));
         }
         if entries.len() <= NET_CACHE_MAX_ENTRIES {
             self.cache.lock().put(
@@ -847,14 +973,28 @@ impl Job {
         }
     }
 
+    /// A folder whose OS watch couldn't be opened is relisted every [`FALBECK_POLL`], and only
+    /// what differs from the last listing goes to the UI. Stops when the folder is left.
+    fn poll_failed_watch(&self, dir: &Path, seen: Arc<Vec<Entry>>, show_hidden: bool) {
+        let job = self.clone();
+        let dir = dir.to_path_buf();
+        let (tx, rx) = flume::unbounded::<()>();
+        drop(tx);
+        let _ = std::thread::Builder::new()
+            .name(format!("recheck-falbeck-{}", self.generation))
+            .spawn(move || job.recheck_dir(&dir, &seen, show_hidden, &rx, Some(FALBECK_POLL)));
+    }
+
     /// Network folder recheck: on each signal, relist once and send only differences.
-    /// Skipped while the server is unreachable (the view is not cleared).
+    /// Skipped while the server is unreachable (the view is not cleared). With `poll`, it relists
+    /// every so often instead of waiting for a signal (a folder whose watch couldn't arm).
     fn recheck_dir(
         self,
         dir: &Path,
         first: &[Entry],
         show_hidden: bool,
         wake: &flume::Receiver<()>,
+        poll: Option<Duration>,
     ) {
         type Fingerprint = (EntryKindKey, u64, Option<std::time::SystemTime>, u32);
         type EntryKindKey = u8;
@@ -872,7 +1012,13 @@ impl Job {
             .collect();
         loop {
             // Wait for a signal; leaving the folder drops the sender, which ends the wait.
-            let signal = wake.recv();
+            let signal = match &poll {
+                Some(every) => {
+                    std::thread::sleep(*every);
+                    Ok(())
+                }
+                None => wake.recv(),
+            };
             self.woke();
             if signal.is_err() || self.is_stale() {
                 return;
@@ -2128,5 +2274,330 @@ mod tests {
             e,
             IoEvent::Listing { generation: g, complete: true, .. } if *g == generation
         )));
+    }
+
+    /// A local folder is watched before it is read the first time: there is no moment between
+    /// the listing and the watch in which a new file could be created unseen.
+    #[test]
+    fn a_local_folder_is_watched_before_it_is_read() {
+        struct WatchBeforeRead {
+            inner: Arc<FakeFs>,
+            armed_at_read: Arc<AtomicBool>,
+        }
+        impl Fs for WatchBeforeRead {
+            fn read_dir(&self, path: &Path) -> std::io::Result<crate::fs::DirIter> {
+                if self.inner.watcher_count(path) > 0 {
+                    self.armed_at_read.store(true, Ordering::SeqCst);
+                }
+                self.inner.read_dir(path)
+            }
+            fn stat(&self, path: &Path) -> std::io::Result<Entry> {
+                self.inner.stat(path)
+            }
+            fn watch(
+                &self,
+                path: &Path,
+                cb: crate::fs::WatchCallback,
+            ) -> std::io::Result<Box<dyn Send>> {
+                self.inner.watch(path, cb)
+            }
+            fn read(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+            fn read_head(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+        }
+        let fake = FakeFs::new();
+        let dir = PathBuf::from(r"C:\watched-first");
+        fake.insert_many(&dir, 4);
+        let armed_at_read = Arc::new(AtomicBool::new(false));
+        let fs = Arc::new(WatchBeforeRead {
+            inner: Arc::clone(&fake),
+            armed_at_read: Arc::clone(&armed_at_read),
+        });
+        let (svc, events) = service(fs as Arc<dyn Fs>);
+        svc.navigate(dir.clone(), opts(true));
+        assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
+            e,
+            IoEvent::Listing { complete: true, .. }
+        )));
+        assert!(
+            armed_at_read.load(Ordering::SeqCst),
+            "the folder was read before its watch was armed"
+        );
+        assert_eq!(fake.watcher_count(&dir), 1);
+        svc.cancel();
+    }
+
+    /// A change made while the first listing is still being read is held until the complete
+    /// snapshot is out, then arrives as a delta: the pane has a model by then, and the new file
+    /// which wasn't in the snapshot isn't lost.
+    #[test]
+    fn a_change_during_the_first_listing_arrives_after_the_snapshot() {
+        struct SlowWatchFs {
+            inner: Arc<FakeFs>,
+            reading: Arc<AtomicBool>,
+            delay: Duration,
+        }
+        impl Fs for SlowWatchFs {
+            fn read_dir(&self, path: &Path) -> std::io::Result<crate::fs::DirIter> {
+                let inner = self.inner.read_dir(path)?;
+                self.reading.store(true, Ordering::SeqCst);
+                let delay = self.delay;
+                Ok(Box::new(inner.enumerate().map(move |(i, item)| {
+                    if i > 0 {
+                        std::thread::sleep(delay);
+                    }
+                    item
+                })))
+            }
+            fn stat(&self, path: &Path) -> std::io::Result<Entry> {
+                self.inner.stat(path)
+            }
+            fn watch(
+                &self,
+                path: &Path,
+                cb: crate::fs::WatchCallback,
+            ) -> std::io::Result<Box<dyn Send>> {
+                self.inner.watch(path, cb)
+            }
+            fn read(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+            fn read_head(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+        }
+        let fake = FakeFs::new();
+        let dir = PathBuf::from(r"C:\slow-watch");
+        fake.insert_many(&dir, 8);
+        let reading = Arc::new(AtomicBool::new(false));
+        let fs = Arc::new(SlowWatchFs {
+            inner: Arc::clone(&fake),
+            reading: Arc::clone(&reading),
+            delay: Duration::from_millis(30),
+        });
+        let (svc, events) = service(fs as Arc<dyn Fs>);
+        let generation = svc.navigate(dir.clone(), opts(true));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !reading.load(Ordering::SeqCst) {
+            assert!(Instant::now() < deadline, "never started listing");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        // The listing has read its snapshot (which has no zz-new.txt) and is still handing it out.
+        fake.add_file(&dir, "zz-new.txt", 3);
+        fake.emit_changed(&dir, &["zz-new.txt"]);
+        let mut expected: Vec<String> = (0..8)
+            .map(|i| format!("file_{i:06}.txt"))
+            .collect();
+        expected.push(format!("zz-new.txt"));
+        assert!(
+            wait_for(&events, Duration::from_secs(3), |e| matches!(
+                e,
+                IoEvent::Listing { generation: g, complete: true, entries, .. }
+                    if *g == generation && entries.len() == 8
+            )),
+            "shown: {:?}",
+            shown(&events)
+        );
+        assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
+            e,
+            IoEvent::Delta { generation: g, delta }
+                if *g == generation && delta.upserts.iter().any(|u| &*u.name == "zz-new.txt")
+        )));
+        // The delta cannot have come before the full snapshot.
+        let seen = events.lock();
+        let complete = seen.iter().position(|e| matches!(
+            e,
+            IoEvent::Listing { generation: g, complete: true, .. } if *g == generation
+        ));
+        let delta = seen.iter().position(|e| matches!(
+            e,
+            IoEvent::Delta { generation: g, delta }
+                if *g == generation && delta.upserts.iter().any(|u| &*u.name == "zz-new.txt")
+        ));
+        assert!(complete.is_some(), "{seen:?}");
+        assert!(delta.is_some(), "{seen:?}");
+        assert!(
+            complete.unwrap() < delta.unwrap(),
+            "delta before complete listing: {seen:?}"
+        );
+        drop(seen);
+        let want: Vec<&str> = expected.iter().map(|s| s.as_str()).collect();
+        assert!(shows(&events, &want), "shown: {:?}", shown(&events));
+        drop(svc);
+    }
+
+    /// A folder whose OS watch can't be opened isn't left standing still: a light relist every
+    /// second sends only what changed, additions and removals alike.
+    #[test]
+    fn a_folder_whose_watch_failed_is_polled_lightly() {
+        struct Unwatchable(Arc<FakeFs>);
+        impl Fs for Unwatchable {
+            fn read_dir(&self, path: &Path) -> std::io::Result<crate::fs::DirIter> {
+                self.0.read_dir(path)
+            }
+            fn stat(&self, path: &Path) -> std::io::Result<Entry> {
+                self.0.stat(path)
+            }
+            fn watch(
+                &self,
+                path: &Path,
+                cb: crate::fs::WatchCallback,
+            ) -> std::io::Result<Box<dyn Send>> {
+                self.0.watch(path, cb)
+            }
+            fn watch_changes(
+                &self,
+                _: &Path,
+                _: crate::fs::ChangeCallback,
+            ) -> std::io::Result<Box<dyn Send>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+            fn read(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+            fn read_head(&self, _: &Path, _: u64) -> std::io::Result<Vec<u8>> {
+                Err(std::io::ErrorKind::Unsupported.into())
+            }
+        }
+        let fake = FakeFs::new();
+        let dir = PathBuf::from(r"C:\unwatchable");
+        fake.insert_many(&dir, 2);
+        let (svc, events) = service(Arc::new(Unwatchable(Arc::clone(&fake))));
+        let generation = svc.navigate(dir.clone(), opts(true));
+        assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
+            e,
+            IoEvent::Listing { generation: g, complete: true, .. } if *g == generation
+        )));
+        assert_eq!(fake.watcher_count(&dir), 0);
+        fake.add_file(&dir, "dropped-in.txt", 3);
+        assert!(wait_for(&events, Duration::from_secs(3), |e| matches!(
+            e,
+            IoEvent::Delta { generation: g, delta }
+                if *g == generation && delta.upserts.iter().any(|u| &*u.name == "dropped-in.txt")
+        )));
+        fake.remove(&dir, "file_000000.txt");
+        assert!(wait_for(&events, Duration::from_secs(3), |e| matches!(
+            e,
+            IoEvent::Delta { generation: g, delta }
+                if *g == generation && delta.removed.iter().any(|r| &**r == "file_000000.txt")
+        )));
+        assert!(shows(&events, &["dropped-in.txt", "file_000001.txt"]), "{:?}", shown(&events));
+        svc.cancel();
+    }
+
+    /// A described overwrite replaces the row's details (size, attributes, modified time) in
+    /// place, without a stat and without leaving the old row beside the new one.
+    #[test]
+    fn a_described_overwrite_updates_the_row_in_place() {
+        let fake = FakeFs::new();
+        let dir = PathBuf::from(r"C:\overwrites");
+        fake.insert_dir(
+            &dir,
+            vec![Entry::new("report.docx", EntryKind::File, 10, None, 0x20)],
+        );
+        let fs = Arc::new(Describing {
+            inner: Arc::clone(&fake),
+            stats: std::sync::atomic::AtomicUsize::new(0),
+            on_change: Mutex::new(None),
+        });
+        let (svc, events) = service(Arc::clone(&fs) as Arc<dyn Fs>);
+        svc.navigate(dir.clone(), opts(true));
+        assert!(shows(&events, &["report.docx"]));
+        let modified = Some(std::time::SystemTime::now());
+        fs.send(vec![Change::Present(
+            dir.join("report.docx"),
+            Entry::new("report.docx", EntryKind::File, 98_304, modified, 0x20),
+        )]);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !events.lock().iter().any(|e| matches!(
+            e,
+            IoEvent::Delta { delta, .. }
+                if delta.upserts.iter().any(|u| &*u.name == "report.docx"
+                    && u.size == 98_304 && u.modified == modified)
+        )) {
+            assert!(Instant::now() < deadline, "{:?}", events.lock());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(shows(&events, &["report.docx"]), "{:?}", shown(&events));
+        assert_eq!(fs.stats.load(Ordering::SeqCst), 0, "nothing was stat'ed");
+        svc.cancel();
+    }
+
+    /// A lost-change notice from the OS watcher reaches the UI for the generation shown and
+    /// watching goes on afterwards.
+    #[test]
+    fn a_watch_rescan_reaches_the_ui_and_watching_goes_on() {
+        let fs = FakeFs::new();
+        let dir = PathBuf::from(r"C:\rescaned");
+        fs.insert_many(&dir, 2);
+        let (svc, events) = service(Arc::clone(&fs) as Arc<dyn Fs>);
+        let generation = svc.navigate(dir.clone(), opts(true));
+        assert!(shows(&events, &["file_000000.txt", "file_000001.txt"]));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while fs.watcher_count(&dir) == 0 {
+            assert!(Instant::now() < deadline, "never watched");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        fs.emit(&dir, &crate::fs::WatchEvent::Rescan);
+        assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
+            e,
+            IoEvent::NeedsRescan { generation: g } if *g == generation
+        )));
+        fs.add_file(&dir, "after-rescan.txt", 1);
+        fs.emit_changed(&dir, &["after-rescan.txt"]);
+        assert!(
+            wait_for(&events, Duration::from_secs(2), |e| matches!(
+                e,
+                IoEvent::Delta { generation: g, delta }
+                    if *g == generation
+                        && delta.upserts.iter().any(|u| &*u.name == "after-rescan.txt")
+            )),
+            "{:?}",
+            events.lock()
+        );
+        svc.cancel();
+    }
+
+    /// Real file system: an in-place overwrite (new size), a temporary file renamed to the final
+    /// name (as browsers and extractors save), and a removal each reach the shown list.
+    #[test]
+    fn real_fs_follows_overwrites_final_renames_and_removals() {
+        let tmp_dir = tempfile::tempdir().unwrap();
+        let dir = tmp_dir.path().to_path_buf();
+        let report = dir.join("report.txt");
+        std::fs::write(&report, b"old").unwrap();
+        let (svc, events) = service(Arc::new(RealFs));
+        let generation = svc.navigate(dir.clone(), opts(true));
+        assert!(shows(&events, &["report.txt"]), "{:?}", shown(&events));
+
+        std::fs::write(&report, vec![7u8; 5_000]).unwrap();
+        assert!(
+            wait_for(&events, Duration::from_secs(5), |e| matches!(
+                e,
+                IoEvent::Delta { generation: g, delta }
+                    if *g == generation
+                        && delta.upserts.iter().any(|u| &*u.name == "report.txt" && u.size == 5_000)
+            )),
+            "{:?}",
+            events.lock()
+        );
+
+        let partial = dir.join("download.tmp");
+        std::fs::write(&partial, b"part").unwrap();
+        assert!(shows(&events, &["download.tmp", "report.txt"]), "{:?}", shown(&events));
+        let final_name = dir.join("finished.bin");
+        std::fs::rename(&partial, &final_name).unwrap();
+        assert!(
+            shows(&events, &["finished.bin", "report.txt"]),
+            "shown: {:?}",
+            shown(&events)
+        );
+
+        std::fs::remove_file(&final_name).unwrap();
+        assert!(shows(&events, &["report.txt"]), "shown: {:?}", shown(&events));
+        svc.cancel();
     }
 }

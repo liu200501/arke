@@ -76,7 +76,7 @@ pub struct Remotes {
     rt: Option<tokio::runtime::Runtime>,
     known: Arc<KnownHosts>,
     secrets: Arc<dyn SecretStore>,
-    transport: Arc<dyn Transport>,
+    pub(crate) transport: Arc<dyn Transport>,
     portable: Arc<dyn Portable>,
     /// What the devices said they let be done, as last asked (`hub/phone.rs`).
     phones: Arc<AccessBook>,
@@ -93,6 +93,10 @@ pub struct Remotes {
     conns: Mutex<HashMap<String, Slot>>,
     /// FTP servers, by origin.
     ftp: Mutex<HashMap<String, Arc<ftp::Server>>>,
+    /// OpenList login tokens, by origin (`openlist.rs`). Passwords live in `session` as for SSH.
+    pub(crate) openlist_tokens: Mutex<HashMap<String, String>>,
+    /// OpenList thumb addresses the last listings gave, by canoned item URL.
+    pub(crate) openlist_thumbnails: Mutex<HashMap<String, String>>,
     /// The encoding of the system's language ([`Self::set_name_encoding`]).
     name_encoding: OnceLock<&'static encoding_rs::Encoding>,
 }
@@ -148,6 +152,8 @@ impl Remotes {
             redirects: Mutex::default(),
             conns: Mutex::default(),
             ftp: Mutex::default(),
+            openlist_tokens: Mutex::default(),
+            openlist_thumbnails: Mutex::default(),
             name_encoding: OnceLock::new(),
         })
     }
@@ -225,7 +231,7 @@ impl Remotes {
         servers
     }
 
-    fn auth(&self, url: &RemoteUrl) -> SshAuth {
+    pub(crate) fn auth(&self, url: &RemoteUrl) -> SshAuth {
         let origin = url.origin();
         let typed = self.session.lock().get(&origin).cloned();
         SshAuth {
@@ -293,6 +299,8 @@ impl Remotes {
     pub fn disconnect(&self, url: &RemoteUrl) {
         self.conns.lock().remove(&url.origin());
         self.ftp.lock().remove(&url.origin());
+        self.openlist_tokens.lock().remove(&url.origin());
+        self.openlist_thumbnails.lock().clear();
     }
 
     fn slot(&self, url: &RemoteUrl) -> Slot {
@@ -443,6 +451,8 @@ impl Remotes {
     pub fn thumbnail(&self, url: &RemoteUrl) -> RemoteResult<Option<Vec<u8>>> {
         if url.scheme.is_mtp() {
             self.portable.thumbnail(&url.host, &url.path)
+        } else if url.scheme.is_openlist() {
+            self.openlist_thumbnail(url)
         } else {
             Ok(None)
         }
@@ -464,6 +474,9 @@ impl Remotes {
 
     /// The folder's items as the server or device gives them.
     fn list_as_given(&self, url: &RemoteUrl) -> RemoteResult<Vec<Entry>> {
+        if url.scheme.is_openlist() {
+            return self.openlist_list(url);
+        }
         if url.scheme.is_mtp() {
             let objects = self.portable.list(&url.host, &url.path);
             if matches!(objects, Err(RemoteError::DeviceGone)) {
@@ -488,6 +501,9 @@ impl Remotes {
 
     /// One item.
     pub fn stat(&self, url: &RemoteUrl) -> RemoteResult<Entry> {
+        if url.scheme.is_openlist() {
+            return self.openlist_stat(url);
+        }
         if url.scheme.is_mtp() {
             return Ok(self.portable.stat(&url.host, &url.path)?.entry());
         }
@@ -506,6 +522,9 @@ impl Remotes {
 
     /// Up to `len` bytes from the start of a file (text previews).
     pub fn read_head(&self, url: &RemoteUrl, len: u64) -> RemoteResult<Vec<u8>> {
+        if url.scheme.is_openlist() {
+            return self.openlist_read_head(url, len);
+        }
         if url.scheme.is_mtp() {
             let mut out = Vec::new();
             self.portable
@@ -529,6 +548,9 @@ impl Remotes {
 
     /// Creates a folder.
     pub fn mkdir(&self, url: &RemoteUrl) -> RemoteResult<()> {
+        if url.scheme.is_openlist() {
+            return self.openlist_mkdir(url);
+        }
         if url.scheme.is_mtp() {
             return self.phone_mkdir(url);
         }
@@ -557,6 +579,9 @@ impl Remotes {
     /// can't move between its folders itself ([`Self::moves_on_device`]), a move is refused
     /// ([`RemoteError::Unsupported`]): the caller copies by way of the PC.
     pub fn rename(&self, from: &RemoteUrl, to: &RemoteUrl) -> RemoteResult<()> {
+        if from.scheme.is_openlist() {
+            return self.openlist_rename(from, to);
+        }
         if from.scheme.is_mtp() {
             return self.phone_rename(from, to);
         }
@@ -579,6 +604,9 @@ impl Remotes {
     /// Deletes permanently (folders with everything in them). There is no recycle bin on a
     /// server: the caller must have confirmed.
     pub fn delete(&self, url: &RemoteUrl, sink: &dyn TransferSink) -> RemoteResult<()> {
+        if url.scheme.is_openlist() {
+            return self.openlist_delete(url, sink);
+        }
         if url.scheme.is_mtp() {
             self.phone_may_delete(url)?;
         }
@@ -701,6 +729,9 @@ impl Remotes {
         out: &mut dyn std::io::Write,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
+        if url.scheme.is_openlist() {
+            return self.openlist_download(url, out, sink);
+        }
         if url.scheme.is_mtp() {
             return self
                 .portable
@@ -769,7 +800,7 @@ impl Remotes {
     /// Dates an item on an SFTP or FTP server (one with `MFMT`). WebDAV has no standard way to,
     /// and a phone is dated as its file is made. Best effort: the copy is whole without it.
     pub fn set_modified(&self, url: &RemoteUrl, time: SystemTime) {
-        if url.scheme.is_mtp() || url.scheme.is_dav() {
+        if url.scheme.is_mtp() || url.scheme.is_dav() || url.scheme.is_openlist() {
             return;
         }
         let path = url.path.clone();
@@ -796,6 +827,9 @@ impl Remotes {
         len: u64,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
+        if url.scheme.is_openlist() {
+            return self.openlist_upload(url, reader, len, sink);
+        }
         if url.scheme.is_dav() {
             let mut last = 0u64;
             return self.dav(url).upload(&url.path, reader, len, &mut |sent| {

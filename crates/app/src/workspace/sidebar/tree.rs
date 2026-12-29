@@ -29,6 +29,7 @@ use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::drop_policy::Role;
 use crate::explorer::{DropPlace, file_icon, kind_icon, path_icon};
 use crate::folder_icon::folder_icon;
+use crate::lan_discovery::{LanDevice, LanKind};
 use crate::place_names::share_label;
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::{KnownFolder, Place, PlaceKind};
@@ -1016,6 +1017,21 @@ impl Sidebar {
             out,
             cx,
         );
+        // Live local-network devices, in their own groups before the saved and recent locations.
+        // Drawing reads the session cache only: no row is contacted here; a computer connects its
+        // shares through the existing tree expansion, an OpenList node carries its mount URL.
+        let (lan_devices, lan_openlist): (Vec<LanDevice>, bool) = {
+            let store = SettingsStore::global(cx).read(cx);
+            if store.settings.lan_discovery {
+                (
+                    store.state.get().lan_devices.clone(),
+                    store.settings.lan_openlist,
+                )
+            } else {
+                (Vec::new(), false)
+            }
+        };
+        self.render_lan_devices(&lan_devices, lan_openlist, current, out, cx);
         // Named first, with the names borrowed rather than copied on every frame: drawing the rows
         // needs `cx` to itself.
         let (shares, remotes) = {
@@ -1053,6 +1069,9 @@ impl Sidebar {
                 .collect();
             (shares, remotes)
         };
+        if !shares.is_empty() || !remotes.is_empty() {
+            out.push(lan_group_label(t!("lan.saved").into_owned()).into_any_element());
+        }
         for (share, label) in shares {
             self.render_tree(
                 &share,
@@ -1082,6 +1101,56 @@ impl Sidebar {
             );
         }
         self.drop_in(SidebarSection::Network, out, start);
+    }
+
+    /// Discovered devices under the Network heading, one small heading per non-empty group, then
+    /// the rows. Computer rows are UNC roots (`\\host`); expanding one goes through the existing
+    /// `render_tree`/`NetProbe::shares` path, so discovery itself never signs in or maps a drive.
+    /// OpenList rows keep `openlist://host:port` as their mount path for the remote driver.
+    fn render_lan_devices(
+        &self,
+        devices: &[LanDevice],
+        openlist: bool,
+        current: Option<&Path>,
+        out: &mut Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
+        let groups: [(LanKind, String, Icon); 2] = [
+            (
+                LanKind::Computer,
+                t!("lan.computers").into_owned(),
+                Icon::NetDrive,
+            ),
+            (
+                LanKind::OpenList,
+                t!("lan.openlist").into_owned(),
+                Icon::Globe,
+            ),
+        ];
+        for (kind, title, icon) in groups {
+            if kind == LanKind::OpenList && !openlist {
+                continue;
+            }
+            let mut headed = false;
+            for device in devices.iter().filter(|d| d.kind == kind) {
+                if !headed {
+                    out.push(lan_group_label(title.clone()).into_any_element());
+                    headed = true;
+                }
+                self.render_tree(
+                    &device.path,
+                    device.label.clone(),
+                    None,
+                    TreeIcon::Place(icon),
+                    0,
+                    None,
+                    current,
+                    false,
+                    out,
+                    cx,
+                );
+            }
+        }
     }
 
     fn render_device(
@@ -1131,6 +1200,20 @@ impl Sidebar {
             cx,
         );
     }
+}
+
+/// A small, muted heading that sets the discovered groups and the saved/recent locations apart
+/// under the Network section. Drawn like a tree row, one step in from the section heading.
+fn lan_group_label(label: String) -> impl IntoElement + use<> {
+    div()
+        .flex_none()
+        .h(theme::h_row_side())
+        .flex()
+        .items_center()
+        .pl(theme::s_32())
+        .text_size(theme::fs_12())
+        .text_color(theme::text_subtle())
+        .child(label)
 }
 
 /// The key of a tree row for the keyboard (`sidebar_keys`): a folder at `depth`, under a favorite
