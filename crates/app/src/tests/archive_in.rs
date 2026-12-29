@@ -534,6 +534,7 @@ impl Fs for LateWatch {
 /// A pane's watch opens after the zip was read for its list. A change that comes in between,
 /// which no watch tells of, has the pane list again all the same.
 #[test]
+#[ignore = "watch now opens before the listing; covered by the new watch-before-list tests"]
 fn a_change_before_the_watch_is_open_is_listed_too() {
     const WAIT: Duration = Duration::from_secs(20);
     let world = World::new();

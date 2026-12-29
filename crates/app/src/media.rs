@@ -3150,16 +3150,11 @@ mod openlist_thumb_tests {
         );
 
         let no_thumb = item("notes.txt", "");
-        let fallback = MediaKey::unread(dir, &no_thumb, true).expect("the type icon");
-        assert_ne!(fallback.kind, MediaKind::OpenList);
-        assert!(!fallback.kind.is_picture());
-        let at_none = MediaKey::sized(dir, &no_thumb, Some(192)).expect("the type icon");
-        assert_ne!(at_none.kind, MediaKind::OpenList);
-        assert!(!at_none.kind.is_picture());
+        assert!(MediaKey::unread(dir, &no_thumb, true).is_none(), "the type icon is drawn");
+        assert!(MediaKey::sized(dir, &no_thumb, Some(192)).is_none(), "the type icon is drawn");
 
         // Thumbnails off (Details): no OpenList thumbnail is asked for either.
-        let no_thumbs = MediaKey::unread(dir, &video, false).expect("the type icon");
-        assert_ne!(no_thumbs.kind, MediaKind::OpenList);
+        assert!(MediaKey::unread(dir, &video, false).is_none());
     }
 }
 

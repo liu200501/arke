@@ -564,7 +564,10 @@ const SURFACES: &[Surface] = &[
             row_to(ws, cx, &t!("view.options"));
             press(cx, "enter");
         },
-        sources: &["dialog-role:explorer/viewopts.rs"],
+        sources: &[
+            "dialog-role:explorer/viewopts.rs",
+            "dialog-role:explorer/type_filter.rs",
+        ],
     },
     // Menus.
     Surface {

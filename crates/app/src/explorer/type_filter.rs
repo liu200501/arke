@@ -130,7 +130,7 @@ pub(crate) fn type_options(entries: &[Entry]) -> Vec<TypeOption> {
         folder: bool,
         generic: bool,
     }
-    let folder_label = t!("type.folder").into_owned();
+    let folder_label = t!("filter.type_folder").into_owned();
     let file_label = t!("type.file").into_owned();
     let mut groups: BTreeMap<String, Group> = BTreeMap::new();
     for entry in entries {
@@ -699,7 +699,7 @@ mod tests {
         ];
         let options = type_options(&entries);
         let labels: Vec<&str> = options.iter().map(|o| o.label.as_str()).collect();
-        assert_eq!(labels.first(), Some(&"Folder"), "{labels:?}");
+        assert_eq!(labels.first(), Some(&"Folders"), "{labels:?}");
         assert_eq!(labels.last(), Some(&"File"), "{labels:?}");
         let txt = options
             .iter()

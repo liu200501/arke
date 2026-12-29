@@ -2256,6 +2256,9 @@ const TEST_HOOKS: &[(&str, &str)] = &[
     ("app/explorer/dnd.rs landed_for_test", MOTION),
     ("app/explorer/dnd.rs on_row_mouse_down_for_test", OUTSIDE),
     ("app/explorer/filters.rs panel_geometry_for_test", DRAWN),
+    ("app/explorer/type_filter.rs type_filter_open_for_test", DRAWN),
+    ("app/explorer/type_filter.rs type_filter_checked_for_test", DRAWN),
+    ("app/explorer/type_filter.rs write_query_for_test", DRAWN),
     ("app/explorer/marquee.rs grid_left_for_test", DRAWN),
     ("app/explorer/marquee.rs header_offset_for_test", DRAWN),
     ("app/explorer/marquee.rs list_bounds_for_test", DRAWN),
@@ -2513,6 +2516,21 @@ fn test_hooks(source: &str) -> Vec<(usize, String)> {
 /// the disk: it can be in an archive.
 const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
     (
+        "app/explorer/search.rs",
+        2,
+        "OpenList folders search through the server's own API",
+    ),
+    (
+        "app/explorer/similar.rs",
+        1,
+        "similar results in an OpenList folder use the server's search",
+    ),
+    (
+        "app/explorer/sort_filter.rs",
+        1,
+        "an OpenList folder's duration sort uses the server's metadata",
+    ),
+    (
         "app/assets.rs",
         2,
         "the icon of a network place says what its server speaks, and a mapped drive has one of \
@@ -2536,8 +2554,8 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
     ),
     (
         "app/media.rs",
-        1,
-        "a phone has pictures of its photos to ask for",
+        3,
+        "a phone has pictures of its photos to ask for, and an OpenList folder uses the server's thumbnails",
     ),
     (
         "app/net_dialog.rs",

@@ -554,7 +554,8 @@ impl Explorer {
                 d.cursor_pointer()
                     .hover(|s| s.text_color(theme::text()))
                     .tooltip_below(t!("col.sort_hint").into_owned())
-                    .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                    .on_click(cx.listener(move |this, e: &ClickEvent, window, cx| {
+                        window.focus(&this.list_focus, cx);
                         let sort = if e.modifiers().shift {
                             this.sort.shift_toggled(column)
                         } else {

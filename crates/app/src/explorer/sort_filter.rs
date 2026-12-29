@@ -243,7 +243,7 @@ impl Explorer {
         let spec = list_sort;
         let lengths = want_media.filter(|_| by_length).map(|_| {
             let mut lengths = self.reads.millis();
-            for entry in &model.entries {
+            for entry in model.entries.iter() {
                 if let Some(ms) = entry.net_duration_millis() {
                     lengths.entry(Arc::clone(&entry.name)).or_insert(ms);
                 }

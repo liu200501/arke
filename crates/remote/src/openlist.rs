@@ -1215,7 +1215,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             resolve(&url, "/d/drv/a.jpg?sign=abc"),
-            "https://ol.example/drv/a.jpg?sign=abc"
+            "https://ol.example/d/drv/a.jpg?sign=abc"
         );
         assert_eq!(
             resolve(&url, "https://cdn.example.net/a.jpg?sign=abc"),

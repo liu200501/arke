@@ -109,8 +109,8 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
         }]
     );
     // Pasted items get selected once the watcher reports them.
-    view.update(cx, |v, _| {
-        assert!(v.selection.contains("a.txt") && v.selection.contains("b.txt"));
+    wait_until(cx, &view, "pasted items selected", |v| {
+        v.selection.contains("a.txt") && v.selection.contains("b.txt")
     });
 
     // Cut: sources drawn translucent; clipboard cleared after paste.

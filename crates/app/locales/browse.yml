@@ -7336,3 +7336,39 @@ filter.type_pick_desc:
   uk: "Позначте типи для показу. Якщо нічого не позначено, показується все."
   sk: Označte typy, ktoré chcete zobraziť. Ak nie je označený žiadny, zobrazí sa všetko.
   cs: Označte typy, které chcete zobrazit. Pokud není nic označeno, zobrazí se vše.
+type.file:
+  en: File
+  zh-TW: 檔案
+  zh-CN: 文件
+  de: Datei
+  es: Archivo
+  pt-BR: Arquivo
+  ja: ファイル
+  ru: "Файл"
+  fr: "Fichier"
+  ko: "파일"
+  th: "ไฟล์"
+  vi: Tệp
+  it: File
+  pl: Plik
+  uk: "Файл"
+  sk: Súbor
+  cs: Soubor
+type.ext_file:
+  en: "%{ext} File"
+  zh-TW: "%{ext} 檔案"
+  zh-CN: "%{ext} 文件"
+  de: "%{ext}-Datei"
+  es: "Archivo %{ext}"
+  pt-BR: "Arquivo %{ext}"
+  ja: "%{ext} ファイル"
+  ru: "Файл %{ext}"
+  fr: "Fichier %{ext}"
+  ko: "%{ext} 파일"
+  th: "ไฟล์ %{ext}"
+  vi: "Tệp %{ext}"
+  it: "File %{ext}"
+  pl: "Plik %{ext}"
+  uk: "Файл %{ext}"
+  sk: "Súbor %{ext}"
+  cs: "Soubor %{ext}"

@@ -118,6 +118,7 @@ fn type_filter_ands_with_the_query_and_escape_closes(cx: &mut TestAppContext) {
 
     // Reopened, Escape closes it again; the checks and the query stay.
     click_drawn(cx, "details-header-type");
+    cx.run_until_parked();
     assert!(view.update(cx, |v, _| v.type_filter_open_for_test()));
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
