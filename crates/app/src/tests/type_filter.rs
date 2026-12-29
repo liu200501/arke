@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::explorer::{TypeClass, TypeOption};
+use gpui::Focusable as _;
 
 /// The names the list shows now, sorted, so the test doesn't depend on the sort the header click
 /// left behind.
