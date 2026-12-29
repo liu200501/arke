@@ -130,11 +130,11 @@ fn type_filter_ands_with_the_query_and_escape_closes(cx: &mut TestAppContext) {
     assert!(!view.update(cx, |v, _| v.type_filter_open_for_test()));
     assert_eq!(shown(&view, cx), ["alpha.txt"]);
 
-    // Clear filters clears the Type boxes as well as the query.
+    // Clear filters clears the Type boxes; the name text stays, as filters.rs documents.
     cx.update(|window, cx| {
         view.update(cx, |v, cx| v.clear_filters(window, cx));
     });
     cx.run_until_parked();
-    assert_eq!(shown(&view, cx), ["alpha.jpg", "alpha.txt", "beta.txt"]);
+    assert_eq!(shown(&view, cx), ["alpha.jpg", "alpha.txt"]);
     assert!(view.update(cx, |v, _| v.type_filter_checked_for_test().is_empty()));
 }

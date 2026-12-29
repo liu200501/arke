@@ -309,6 +309,8 @@ impl DirService {
             outcome: Arc::new(AtomicU8::new(OUTCOME_PENDING)),
             listed: Arc::new(AtomicBool::new(false)),
             watch_failed: Arc::new(AtomicBool::new(false)),
+            watch_armed: Arc::new(AtomicBool::new(false)),
+            outdate_check: Arc::default(),
         };
         let requested_at = Instant::now();
         let spawn = std::thread::Builder::new()
@@ -403,6 +405,10 @@ struct Job {
     listed: Arc<AtomicBool>,
     /// Opening the folder's OS watch failed; relisting in a light poll is all that is left then.
     watch_failed: Arc<AtomicBool>,
+    /// The OS watch finished opening.
+    watch_armed: Arc<AtomicBool>,
+    /// A listing's [`Outdated`] check, which may only be asked once the OS watch is open.
+    outdate_check: Arc<Mutex<Option<Outdated>>>,
 }
 
 impl Job {
@@ -465,10 +471,24 @@ impl Job {
         }
     }
 
-    /// After a listing that began before the watch was opened ([`Self::start_watch`]): the item
-    /// the listing was read from may have changed between the two, so relist once if so.
-    fn check_outdated(&self, outdated: Option<Outdated>) {
-        if outdated.is_some_and(|outdated| outdated()) {
+    /// After an early watch's listing was opened: the listing may be from an older state of its
+    /// archive than the watch will see, so ask `outdated` once the watch is really open. Whichever
+    /// of the listing and watch threads gets here last asks it; the check is taken once.
+    fn set_outdated(&self, outdated: Outdated) {
+        *self.outdate_check.lock() = Some(outdated);
+        if self.watch_armed.load(Ordering::SeqCst) {
+            self.check_outdated();
+        }
+    }
+
+    /// Asks the listing's outdated check now, if the watch is open and the check is there. Sends a
+    /// relist when the archive changed since it was listed.
+    fn check_outdated(&self) {
+        if !self.watch_armed.load(Ordering::SeqCst) {
+            return;
+        }
+        let check = self.outdate_check.lock().take();
+        if check.is_some_and(|outdated| outdated()) {
             let id = *self.watch_stop.lock();
             if let Some(id) = id
                 && let Some(hub) = watch_hub::hub()
@@ -748,7 +768,9 @@ impl Job {
         // full snapshot is out.
         if opts.watch {
             if early_watch {
-                self.check_outdated(listed.outdated);
+                if let Some(outdated) = listed.outdated {
+                    self.set_outdated(outdated);
+                }
             } else {
                 let _ = self.start_watch(&path, opts.show_hidden, listed.outdated);
             }
@@ -904,6 +926,8 @@ impl Job {
         }
         let fs = Arc::clone(&self.fs);
         let failed = Arc::clone(&self.watch_failed);
+        let armed = Arc::clone(&self.watch_armed);
+        let outdate_check = Arc::clone(&self.outdate_check);
         let watched = watch_hub::Watched::new(self, dir.to_path_buf(), show_hidden);
         let _ = hub.send(watch_hub::Msg::Add(id, Box::new(watched)));
         let events = hub.clone();
@@ -916,10 +940,15 @@ impl Job {
         match opened {
             Ok(guard) => {
                 let _ = hub.send(watch_hub::Msg::Armed(id, guard));
+                armed.store(true, Ordering::SeqCst);
                 if let Some(ready) = &ready {
                     let _ = ready.send(());
                 }
-                if outdated.is_some_and(|outdated| outdated()) {
+                let check = match outdated {
+                    Some(outdated) => Some(outdated),
+                    None => outdate_check.lock().take(),
+                };
+                if check.is_some_and(|outdated| outdated()) {
                     let _ = hub.send(watch_hub::Msg::Event(id, ChangeEvent::Rescan));
                 }
             }

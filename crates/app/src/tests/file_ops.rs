@@ -77,6 +77,32 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     );
     fs.insert_dir(r"C:\b", vec![]);
     let shell = Arc::new(FakeShell::default());
+    // The fake shell only records operations: let a copy or move really put the items into the
+    // fake disk and tell its watchers, as Windows does, so the paste is seen in the list.
+    let disk = Arc::clone(&fs);
+    *shell.on_op.lock() = Some(Box::new(move |op| match op {
+        FileOp::Copy { sources, dest } => {
+            for source in sources {
+                if let Some(name) = source.file_name() {
+                    let name = name.to_string_lossy();
+                    disk.add_file(dest, name, 1);
+                    disk.emit_changed(dest, &[name]);
+                }
+            }
+        }
+        FileOp::Move { sources, dest } => {
+            for source in sources {
+                if let (Some(from), Some(name)) = (source.parent(), source.file_name()) {
+                    let name = name.to_string_lossy();
+                    disk.remove(from, name);
+                    disk.add_file(dest, name, 1);
+                    disk.emit_changed(from, &[name]);
+                    disk.emit_changed(dest, &[name]);
+                }
+            }
+        }
+        _ => {}
+    }));
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
     wait_until(cx, &view, "load", loaded(r"C:\a"));
 
