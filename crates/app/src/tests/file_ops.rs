@@ -77,7 +77,7 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     );
     fs.insert_dir(r"C:\b", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
+    let (view, cx) = setup(cx, fs.clone(), Arc::clone(&shell), r"C:\a");
     wait_until(cx, &view, "load", loaded(r"C:\a"));
 
     cx.simulate_keystrokes("down shift-down ctrl-c");
