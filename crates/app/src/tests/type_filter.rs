@@ -117,6 +117,10 @@ fn type_filter_ands_with_the_query_and_escape_closes(cx: &mut TestAppContext) {
     assert_eq!(shown(&view, cx), ["alpha.txt"]);
 
     // Reopened, Escape closes it again; the checks and the query stay.
+    cx.update(|window, cx| {
+        window.focus(&view.read(cx).focus_handle(cx), cx);
+    });
+    cx.run_until_parked();
     click_drawn(cx, "details-header-type");
     cx.run_until_parked();
     assert!(view.update(cx, |v, _| v.type_filter_open_for_test()));

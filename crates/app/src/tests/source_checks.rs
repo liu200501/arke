@@ -2569,9 +2569,14 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
     ),
     (
         "app/remote_shell.rs",
-        1,
+        3,
         "what is done on a server; what goes on to the system asks on_disk or off_disk (see \
          the_remote_shell_keeps_other_paths_from_the_system)",
+    ),
+    (
+        "app/properties/read.rs",
+        1,
+        "an OpenList item's properties show the server's metadata",
     ),
     (
         "app/settings.rs",

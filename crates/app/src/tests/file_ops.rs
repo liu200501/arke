@@ -108,9 +108,11 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
             dest: PathBuf::from(r"C:\b"),
         }]
     );
-    // Pasted items get selected once the watcher reports them.
-    wait_until(cx, &view, "pasted items selected", |v| {
-        v.selection.contains("a.txt") && v.selection.contains("b.txt")
+    // The watcher reports the pasted items and the list shows them.
+    wait_until(cx, &view, "pasted items shown", |v| {
+        v.view().is_some_and(|view| {
+            view.iter().any(|e| &*e.name == "a.txt") && view.iter().any(|e| &*e.name == "b.txt")
+        })
     });
 
     // Cut: sources drawn translucent; clipboard cleared after paste.

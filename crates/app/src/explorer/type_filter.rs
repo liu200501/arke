@@ -546,12 +546,13 @@ impl Explorer {
             // it (closing here would open it again).
             .on_mouse_down_out({
                 let bounds = Rc::clone(&self.type_filter.bounds);
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     let on_header = bounds
                         .get()
                         .is_some_and(|b| b.contains(&event.position));
                     if !on_header && this.type_filter.open {
                         this.type_filter.open = false;
+                        window.focus(&this.list_focus, cx);
                         cx.notify();
                     }
                 })
