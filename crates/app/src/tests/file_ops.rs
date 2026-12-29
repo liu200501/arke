@@ -69,7 +69,6 @@ fn delete_after_filtering_never_hits_hidden_items(cx: &mut TestAppContext) {
 
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
-#[ignore = "the watch-before-list change changed paste selection timing; refresh-work follow-up pending"]
 fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
@@ -109,6 +108,12 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
             dest: PathBuf::from(r"C:\b"),
         }]
     );
+    // FakeShell's Copy records the operation only: let the folder change and the watch report it,
+    // as Windows' copy engine and ReadDirectoryChangesW would.
+    for name in ["a.txt", "b.txt"] {
+        fs.add_file(Path::new(r"C:\b"), name, 1);
+        fs.emit_changed(Path::new(r"C:\b"), &[name]);
+    }
     // The watcher reports the pasted items and the list shows them.
     wait_until(cx, &view, "pasted items shown", |v| {
         v.view().is_some_and(|view| {
