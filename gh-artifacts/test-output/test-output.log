@@ -1,4 +1,0 @@
-    Updating crates.io index
-error: cannot update the lock file D:\a\arke\arke\Cargo.lock because --locked was passed to prevent this
-help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
-error: command `'C:\Users\runneradmin\.rustup\toolchains\1.100.0-x86_64-pc-windows-msvc\bin\cargo.exe' '--color=auto' metadata '--format-version=1' --all-features '--filter-platform=x86_64-pc-windows-msvc' --locked` failed with exit code: 101

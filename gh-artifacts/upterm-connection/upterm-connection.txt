@@ -1,6 +1,0 @@
-ssh ujnxn9Y7Sk7WPSpcBuGK@uptermd.upterm.dev
-upterm join ssh://ujnxn9Y7Sk7WPSpcBuGK@uptermd.upterm.dev
-Host gha-b658b8fd
-  HostName uptermd.upterm.dev
-  User ujnxn9Y7Sk7WPSpcBuGK
-  # Reach a service on the runner (use 127.0.0.1, not localhost): LocalForward 127.0.0.1:3000 127.0.0.1:3000
