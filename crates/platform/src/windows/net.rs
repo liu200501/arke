@@ -139,7 +139,7 @@ pub fn local_ipv4() -> Vec<[u8; 4]> {
             log::debug!("WinSock did not start: error {started}");
         }
     });
-    let Some(host) = std::env::var("COMPUTERNAME") else {
+    let Some(host) = std::env::var("COMPUTERNAME").ok() else {
         return Vec::new();
     };
     let name = wide(&host);

@@ -24,7 +24,7 @@ use arke_core::{Entry, EntryKind, RemoteFolder, RemoteMeta, RemoteSpace};
 use serde_json::{Value, json};
 use sha2::Digest as _;
 
-use crate::dav::{Body, Progress, Request, Transport};
+use crate::dav::{Body, Progress, Request};
 use crate::error::{RemoteError, RemoteResult};
 
 use super::Remotes;
@@ -1407,7 +1407,7 @@ mod tests {
                     .collect(),
             ),
         });
-        let transport: Arc<dyn crate::dav::Transport> = Arc::clone(&script);
+        let transport: Arc<dyn crate::dav::Transport> = script.clone();
         let remotes = Remotes::new(crate::hub::RemotesConfig {
             known_hosts: None,
             cache_dir: std::env::temp_dir().join("arke-openlist-unit"),
