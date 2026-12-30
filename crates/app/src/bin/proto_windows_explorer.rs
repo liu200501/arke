@@ -167,8 +167,8 @@ impl Render for Proto {
                 .items_center()
                 .cursor_pointer()
                 .bg(fill)
-                .on_mouse_down(MouseButton::Left, cx.listener(move |this: &mut Self, ev, _, cx| {
-                    if ev.modifiers().shift() || ev.modifiers().control() {
+                .on_mouse_down(MouseButton::Left, cx.listener(move |this: &mut Self, ev: &gpui::MouseDownEvent, _, cx| {
+                    if ev.modifiers.shift || ev.modifiers.control {
                         if this.selected.contains(&i) {
                             this.selected.retain(|&x| x != i);
                         } else {
