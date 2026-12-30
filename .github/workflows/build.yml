@@ -2,12 +2,23 @@ name: 编译发布
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "发布标签（留空用 package.json 版本；填写须为 package.json 版本、[版本]-re[数字] 或 [版本]re-[数字]）"
+        type: string
+        required: false
+        default: "1.1.2re-3"
+      title:
+        description: "发布标题（留空默认跟随 tag）"
+        type: string
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  proto:
+  build:
     runs-on: windows-latest
     steps:
       - name: 检出代码
@@ -15,14 +26,62 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 编译 gpui 原生原型
+      - name: 读取版本（package.json → 环境变量）
+        shell: bash
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+          TITLE_INPUT: ${{ inputs.title }}
+        run: |
+          version=$(python -c "import json;print(json.load(open('package.json',encoding='utf-8'))['version'])")
+          tag=${TAG_INPUT#v}
+          tag=$(printf '%s' "$tag" | tr -d '[:space:]')
+          tag=${tag:-$version}
+          case "$tag" in
+            "$version"|"${version}-re"|"${version}-re"[0-9]*|"${version}re-"[0-9]*)
+              ;;
+            *)
+              echo "tag（$TAG_INPUT）必须与 package.json 的版本（$version）、${version}-re[数字] 或 ${version}re-[数字] 一致。" >&2
+              exit 1
+              ;;
+          esac
+          title=$(printf '%s' "$TITLE_INPUT" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          title=${title:-$tag}
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "TITLE=$title" >> "$GITHUB_ENV"
+          echo "ARKE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "版本：$version（来自 package.json，已注入 ARKE_VERSION），发布标签：$tag，标题：$title"
+
+      - name: 编译 Windows AMD64
         shell: bash
         env:
           CARGO_PROFILE_RELEASE_DEBUG: "0"
-        run: cargo build --release --locked --bin proto_windows_explorer
+        run: cargo build --release --locked --bin arke
 
-      - name: 上传原型 exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: proto-windows-explorer
-          path: target/release/proto_windows_explorer.exe
+      - name: 整理产物
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/arke.exe dist/arke.exe
+          powershell -NoProfile -Command "Compress-Archive -Path 'dist/arke.exe' -DestinationPath (\"dist/arke-$TAG-win-x64.zip\") -Force"
+
+      - name: 发布到 Releases
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # 说明文件位于 更新报告/【<TAG>】.md，含中文和全角【】：交给 Python 按 UTF-8 查找并复制，
+          # 避免 Windows Git Bash 的编码/通配符问题；找不到时回退到 更新报告/【<VERSION>】.md。
+          python -c "import os, shutil; d='\u66f4\u65b0\u62a5\u544a'; pick=lambda tag: os.path.join(d, '\u3010'+tag+'\u3011.md'); src=next((p for p in (pick(os.environ['TAG']), pick(os.environ['VERSION'])) if os.path.isfile(p)), None); shutil.copyfile(src, 'notes.md') if src else open('notes.md', 'w', encoding='utf-8').write('\u672c\u6b21\u66f4\u65b0\uff08%s\uff09\u3002\n' % os.environ['VERSION'])"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete "$TAG" --yes
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api "repos/$GH_REPO/git/refs/tags/$TAG" -X DELETE
+          fi
+          gh release create "$TAG" \
+            --title "$TITLE" \
+            --target "$GITHUB_SHA" \
+            --notes-file notes.md \
+            dist/arke.exe "dist/arke-${TAG}-win-x64.zip"
