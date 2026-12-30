@@ -1050,7 +1050,7 @@ impl Sidebar {
         self.render_lan_devices(&lan_devices, lan_openlist, current, out, cx);
         // Named first, with the names borrowed rather than copied on every frame: drawing the rows
         // needs `cx` to itself.
-        let (shares, remotes) = {
+        let (shares, remotes, openlist_remotes) = {
             let store = SettingsStore::global(cx).read(cx);
             let settings = &store.settings;
             let names = &settings.place_names;

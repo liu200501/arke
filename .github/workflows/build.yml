@@ -2,6 +2,12 @@ name: 编译发布
 
 on:
   workflow_dispatch:
+    inputs:
+      name:
+        description: "项目命名（no1 / no2 / …）"
+        type: string
+        required: false
+        default: "no1"
 
 permissions:
   contents: read
@@ -25,12 +31,12 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          NAME="arke-temp-${{ github.run_number }}-win-x64"
+          NAME="arke-${{ inputs.name }}-${{ github.run_number }}-win-x64"
           cp target/debug/arke.exe "dist/${NAME}.exe"
           powershell -NoProfile -Command "Compress-Archive -Path 'dist/${NAME}.exe' -DestinationPath (\"dist/${NAME}.zip\") -Force"
 
       - name: 上传自动命名产物
         uses: actions/upload-artifact@v4
         with:
-          name: arke-temp-${{ github.run_number }}
+          name: arke-${{ inputs.name }}-${{ github.run_number }}
           path: dist/*
