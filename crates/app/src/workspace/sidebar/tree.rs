@@ -1010,6 +1010,7 @@ impl Sidebar {
             return;
         }
         log::info!("network groups: begin");
+        let start = out.len();
         // Read every setting once, clone what we need, and release the store before drawing any
         // row or binding any handler, so the first frame never holds a settings lock.
         let (drive_space, has_mapped, lan_devices, names, shares, remote_places, collapsed, icons) = {
