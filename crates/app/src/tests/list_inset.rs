@@ -66,8 +66,9 @@ fn row_highlights_are_inset_and_rows_start_in_from_the_sidebar(cx: &mut TestAppC
         assert_eq!(theme::list_inset(), px(inset), "{density:?}");
         assert_eq!(theme::row_wash_inset(), px(wash), "{density:?}");
         let pitch = f32::from(view.update(cx, |v, _| v.row_height()));
-        assert!(
-            near(pitch, f32::from(theme::everything_row_height())),
+        assert_eq!(
+            pitch,
+            f32::from(theme::everything_row_height()),
             "{density:?}: Everything's row height does not follow density"
         );
         let paper = drawn(cx, "paper");

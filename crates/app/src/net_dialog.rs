@@ -58,10 +58,10 @@ pub(crate) fn lan_addr_key(id: &str) -> String {
     format!("{LAN_ADDR_PREFIX}{id}")
 }
 
-pub(crate) fn lan_address_override(
-    names: &crate::place_names::Names,
+pub(crate) fn lan_address_override<'a>(
+    names: &'a crate::place_names::Names,
     id: &str,
-) -> Option<&str> {
+) -> Option<&'a str> {
     names.get(&lan_addr_key(id)).map(String::as_str)
 }
 
@@ -440,6 +440,7 @@ impl NetDialog {
                     .filter(|p| !p.is_empty());
                 (parts.next().is_some() && parts.next().is_some()).then(|| PathBuf::from(text))
             }
+            NetDialogKind::Edit { .. } => None,
         }
     }
 

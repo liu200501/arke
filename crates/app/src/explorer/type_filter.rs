@@ -600,8 +600,8 @@ impl Explorer {
             })
     }
 
-    fn type_filter_hover(d: gpui::Div) -> gpui::Div {
-        d.bg(theme::type_filter_hover_bg())
+    fn type_filter_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
+        s.bg(theme::type_filter_hover_bg())
             .border_t_1()
             .border_b_1()
             .border_color(theme::type_filter_hover_line())
@@ -650,7 +650,12 @@ impl Explorer {
             .h(theme::type_filter_row_h())
             .px(theme::s_8())
             .text_color(theme::type_filter_text())
-            .when(at, Self::type_filter_hover)
+            .when(at, |d| {
+                d.bg(theme::type_filter_hover_bg())
+                    .border_t_1()
+                    .border_b_1()
+                    .border_color(theme::type_filter_hover_line())
+            })
             .when(!at, |d| {
                 d.cursor_pointer().group_hover(group.clone(), Self::type_filter_hover)
             })

@@ -918,6 +918,14 @@ fn sidebar_rows_follow_the_density(cx: &mut TestAppContext) {
     use crate::settings::Density;
     let (ws, cx) = window(cx);
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    // Density's list row heights are exercised in Custom mode; Everything's measured height is
+    // fixed at 27.2 DIP regardless of density.
+    crate::theme::set_list_style(2);
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.list_style = crate::settings::ListStyle::Custom, cx);
+        });
+    });
     let mut tiles = Vec::new();
     for (density, side, list) in [
         (Density::Compact, 24., 21.),
@@ -944,6 +952,12 @@ fn sidebar_rows_follow_the_density(cx: &mut TestAppContext) {
     // Icons: compact rows of tiles sit 4 px closer; the others keep the tile's height.
     assert_eq!(tiles[0], tiles[1] - gpui::px(4.));
     assert_eq!(tiles[1], tiles[2]);
+    crate::theme::set_list_style(0);
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.list_style = crate::settings::ListStyle::Everything, cx);
+        });
+    });
 }
 
 /// #795: F2 on a favorite in the sidebar renames it, as its menu's Rename does; the keyboard goes

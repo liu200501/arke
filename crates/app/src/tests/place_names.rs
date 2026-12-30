@@ -994,6 +994,7 @@ fn network_menus_keep_the_folder_order(cx: &mut TestAppContext) {
             "menu.open_in_explorer",
             "menu.copy_path",
             "menu.properties",
+            "network.edit",
             "menu.more_options",
         ])
     );
@@ -1012,6 +1013,7 @@ fn network_menus_keep_the_folder_order(cx: &mut TestAppContext) {
             "menu.open_in_explorer",
             "menu.copy_path",
             "menu.properties",
+            "network.edit",
         ])
     );
 

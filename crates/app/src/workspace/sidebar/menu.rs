@@ -26,7 +26,7 @@ use crate::explorer::{
     Cues, MenuCommand, MenuConfirm, MenuDismiss, MenuDown, MenuEnd, MenuHome, MenuLeft, MenuRight,
     MenuUp, access_key_text, access_text, assign_access, fixed_by_path, glyph_for, submenu_chevron,
 };
-use crate::settings::{FAVORITES_MAX, Settings, SettingsStore};
+use crate::settings::{FAVORITES_MAX, Settings, SettingsStore, SidebarSection};
 use crate::shell::{Access, Place, PlaceKind};
 use crate::theme::{self, UiFont as _};
 use crate::workspace::{Tab, Workspace};
@@ -65,7 +65,10 @@ fn lan_edit_action(payload: &LanEditPayload) -> SidebarAction {
 }
 
 /// Which configured Network item `path` belongs to, including when its address was replaced by a
-/// local override, so editing always updates the original entry rather than the override.
+/// local override, so editing always updates the original entry rather than the override. Only
+/// items listed under the Network section qualify: auto-discovered devices, saved/session network
+/// locations, mapped network drives and OpenList nodes. Local drives, home items, favorites and
+/// ordinary folders are left untouched.
 fn edit_target(
     path: &Path,
     settings: &Settings,
@@ -73,6 +76,9 @@ fn edit_target(
     places: &[Place],
     lan_devices: &[crate::lan_discovery::LanDevice],
 ) -> Option<LanEditPayload> {
+    if settings.is_hidden(SidebarSection::Network) {
+        return None;
+    }
     let overridden = |id: &str| {
         crate::net_dialog::lan_address_override(&settings.place_names, id)
             .is_some_and(|addr| Path::new(addr) == path)
@@ -106,7 +112,10 @@ fn edit_target(
             });
         }
     }
-    for place in places {
+    for place in places
+        .iter()
+        .filter(|p| matches!(p.kind, PlaceKind::Drive { remote: true, .. }))
+    {
         let key = crate::place_names::key(&place.path);
         if place.path == path || overridden(&key) {
             return Some(LanEditPayload {
@@ -141,7 +150,8 @@ pub(in crate::workspace) enum MenuFor {
 pub(super) fn list_command(action: &SidebarAction) -> Option<MenuCommand> {
     use MenuCommand as C;
     use SidebarAction as A;
-    // Encoded "Edit" takes the place of the Windows shell's More options submenu on Network rows.
+    // An encoded "Edit" row has its own action in the sidebar menu; it is not the Windows
+    // "More options" submenu row.
     if let A::MoreOptions(path) = action
         && parse_lan_cmd(path).is_some_and(|(command, _)| command == "edit")
     {
@@ -211,6 +221,13 @@ pub(super) fn menu_place(items: &[SidebarRow]) -> Option<(PathBuf, bool)> {
 /// rows. `None`: the row keeps the icon's room empty.
 pub(super) fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
     use SidebarAction as A;
+    // The Network item's own "Edit" row shares `MoreOptions` as its action carrier, so it gets a
+    // glyph here while the ordinary "More options" row keeps the Windows submenu's own look.
+    if let A::MoreOptions(path) = action
+        && parse_lan_cmd(path).is_some_and(|(command, _)| command == "edit")
+    {
+        return Some(Icon::Rename);
+    }
     if let Some(command) = list_command(action) {
         return glyph_for(command);
     }
@@ -392,6 +409,11 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         A::OpenSettings => "settings",
         A::OpenInNewWindow(_) | A::WorkspaceWindow(_) => "new_window",
         A::OpenInSplit(_) => "open_split",
+        A::MoreOptions(path)
+            if parse_lan_cmd(path).is_some_and(|(command, _)| command == "edit") =>
+        {
+            "edit_address"
+        }
         A::MoreOptions(_) => "more",
         A::HidePlace(_) => "hide_place",
         A::ChooseIcon(_) | A::WorkspaceIcon(_) => "change_icon",
@@ -866,9 +888,6 @@ impl Workspace {
         let edit_payload = (!favorite && top)
             .then(|| edit_target(path, settings, &shares, places, &lan_devices))
             .flatten();
-        // Any configured Network item: a discovered device, a mapped drive, a session share or a
-        // saved remote location. Each gets an "Edit" row in its "..." menu.
-        let in_network = edit_payload.is_some();
         // A folder of the tree is there itself; a favorite is only a link to its folder.
         let device = crate::remote_shell::device_allows(&view.services.remotes, path);
         let own = matches!(at, MenuFor::Tree { .. })
@@ -927,10 +946,7 @@ impl Workspace {
         items.extend(group_row(path, at));
         if favorite {
             items.extend(look_rows(path, settings));
-        } else if top
-            && !in_network
-            && place_default_name(settings, &shares, places, path).is_some()
-        {
+        } else if top && place_default_name(settings, &shares, places, path).is_some() {
             items.push(row(
                 t!("menu.rename"),
                 SidebarAction::RenamePlace(place.clone()),
@@ -1085,17 +1101,16 @@ impl Workspace {
                     PlaceKind::Drive { .. } | PlaceKind::Folder(_) | PlaceKind::Cloud
                 )
         });
-        // "Edit" beside "More options" of each Network item, and the "More options" row itself
-        // opens the same edit form (display name + address), since the Windows shell submenu has
-        // no entry for Arke's own settings.
+        // "Edit" beside "More options" of each Network item: opens the form for display name and
+        // address. The original "Rename" row and Windows "More options" submenu stay untouched.
         if let Some(payload) = &edit_payload {
             items.push(row(t!("network.edit"), lan_edit_action(payload)));
         }
         if !remote && !server && (local_place || !top || favorite) {
-            let action = edit_payload
-                .as_ref()
-                .map_or_else(|| SidebarAction::MoreOptions(place.clone()), lan_edit_action);
-            items.push(row(t!("menu.more_options"), action));
+            items.push(row(
+                t!("menu.more_options"),
+                SidebarAction::MoreOptions(place.clone()),
+            ));
         }
         // The row of icon buttons the list's menu has: last, as there.
         if own {

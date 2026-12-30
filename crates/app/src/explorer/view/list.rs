@@ -443,7 +443,7 @@ impl Explorer {
 
         self.item_events(ix, place, cx)
             .debug_selector(move || format!("row-{ix}"))
-            .group(group)
+            .group(group.clone())
             .relative()
             .map(|d| match width {
                 Some(w) => d.w(w).flex_none(),

@@ -102,7 +102,7 @@ fn changing_the_interface_scale_applies_live(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(theme::scale_pct(), 150);
     let row_after = view.update(cx, |v, _| v.row_height());
-    assert_eq!(row_after, row_before * 1.5);
+    assert!((row_after - row_before * 1.5).abs() < gpui::px(0.01));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.ui_scale = 80, cx));
     });

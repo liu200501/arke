@@ -296,6 +296,7 @@ pub(crate) enum LastTabAction {
 pub(crate) enum LanForgetMode {
     /// Remove it from the rows of this run only.
     #[default]
+    #[serde(rename = "this_session")]
     Session,
     /// Remember its id and never auto-discover it again.
     Permanent,
