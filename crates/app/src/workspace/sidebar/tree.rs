@@ -1125,7 +1125,7 @@ impl Sidebar {
             .unwrap_or_default();
         for (group, items) in groups {
             let is_collapsed = collapsed.iter().any(|g| g == group);
-            out.push(lan_group_header(group, is_collapsed, cx));
+            out.push(self.lan_group_header(group, is_collapsed, cx));
             if is_collapsed {
                 continue;
             }
@@ -1279,6 +1279,19 @@ impl Sidebar {
             )
             .into_any_element()
     }
+}
+
+/// A small, muted heading that sets the mapped drives apart under the Network section.
+fn lan_group_label(label: String) -> impl IntoElement + use<> {
+    div()
+        .flex_none()
+        .h(theme::h_row_side())
+        .flex()
+        .items_center()
+        .pl(theme::s_32())
+        .text_size(theme::fs_12())
+        .text_color(theme::text_subtle())
+        .child(label)
 }
 
 /// Custom icon image of one Network protocol group, decoded and cached by path.

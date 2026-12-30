@@ -755,6 +755,10 @@ impl NetDialog {
             let _ = tx.send(remotes.sign_in(&target, secret, remember));
         });
         let save = matches!(self.kind, NetDialogKind::Map { .. });
+        let display_name = Some(crate::place_names::clean_name(
+            &self.name.read(cx).committed_text(),
+        ))
+        .filter(|name| !name.is_empty());
         cx.spawn(async move |this, cx| {
             let result = rx
                 .recv_async()
@@ -793,10 +797,7 @@ impl NetDialog {
                                 other: serde_json::Map::new(),
                             },
                             save,
-                            display_name: Some(crate::place_names::clean_name(
-                                &self.name.read(cx).committed_text(),
-                            ))
-                            .filter(|name| !name.is_empty()),
+                            display_name,
                         });
                     }
                     Err(RemoteError::HostKeyUnknown(key)) => {
