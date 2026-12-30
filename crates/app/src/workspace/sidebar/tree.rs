@@ -7,18 +7,20 @@
 //! (#241).
 
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use arke_core::archive_path::{holding_file, in_archive};
 use arke_core::filetype::FileKind;
+use arke_core::remote::RemoteUrl;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels,
-    SharedString, div, prelude::*, relative, svg,
+    RenderImage, SharedString, div, prelude::*, relative, svg,
 };
+use parking_lot::Mutex;
 use rust_i18n::t;
 
 use super::sections::{section_id, section_rule};
@@ -1032,30 +1034,24 @@ impl Sidebar {
             out,
             cx,
         );
-        // Live local-network devices, grouped by kind (computer, share, OpenList) before the saved
-        // and recent locations. Drawing reads the session cache only: no row is contacted here; a
-        // computer connects its shares through the existing tree expansion, an OpenList node
-        // carries its mount URL.
-        let (lan_devices, lan_openlist) = {
-            let store = SettingsStore::global(cx).read(cx);
-            if store.settings.lan_discovery {
-                (
-                    store.state.get().lan_devices.clone(),
-                    store.settings.lan_openlist,
-                )
-            } else {
-                (Vec::new(), false)
-            }
-        };
-        self.render_lan_devices(&lan_devices, lan_openlist, current, out, cx);
-        // Named first, with the names borrowed rather than copied on every frame: drawing the rows
-        // needs `cx` to itself.
-        let (shares, remotes, openlist_remotes) = {
+        // Five collapsible protocol sub-groups: smb / sftp / ftp / webdav / OpenList.
+        let (lan_devices, names, shares) = {
             let store = SettingsStore::global(cx).read(cx);
             let settings = &store.settings;
-            let names = &settings.place_names;
-            // Stored newest first (for eviction, in the session) but listed by name, so rows
-            // don't jump around as shares are visited.
+            let devices = if settings.lan_discovery {
+                let hidden = &settings.lan_hidden_devices;
+                let session_hidden = &store.state.get().lan_session_hidden;
+                store
+                    .state
+                    .get()
+                    .lan_devices
+                    .iter()
+                    .filter(|d| !hidden.contains(&d.id) && !session_hidden.contains(&d.id))
+                    .cloned()
+                    .collect()
+            } else {
+                Vec::new()
+            };
             let mut shares: Vec<PathBuf> = store
                 .state
                 .get()
@@ -1065,153 +1061,87 @@ impl Sidebar {
                 .cloned()
                 .collect();
             shares.sort_by_cached_key(|s| arke_core::sort::NameKey::new(&s.to_string_lossy()));
-            let shares: Vec<(PathBuf, String)> = shares
-                .into_iter()
-                .map(|share| {
-                    let label = shown_name(names, &share).unwrap_or_else(|| share_label(&share));
-                    let path = lan_address_override(names, &crate::place_names::key(&share))
-                        .map_or_else(|| share.clone(), PathBuf::from);
-                    (path, label)
-                })
-                .collect();
-            // Saved SFTP/WebDAV locations, and OpenList locations split out into their own group.
-            let (remotes, openlist_remotes): (Vec<(PathBuf, String)>, Vec<(PathBuf, String)>) =
-                settings
-                    .remote_places
-                    .iter()
-                    .map(|p| {
-                        let label = shown_name(names, &p.url).unwrap_or_else(|| remote_label(&p.url));
-                        let path = lan_address_override(names, &crate::place_names::key(&p.url))
-                            .map_or_else(|| p.url.clone(), PathBuf::from);
-                        (path, label)
-                    })
-                    .partition(|(path, _)| {
-                        !arke_core::remote::RemoteUrl::from_path(path)
-                            .is_some_and(|url| url.scheme.is_openlist())
-                    });
-            (shares, remotes, openlist_remotes)
+            (devices, settings.place_names.clone(), shares)
         };
-        if !openlist_remotes.is_empty() {
-            out.push(lan_group_label(t!("lan.openlist").into_owned()).into_any_element());
-            for (path, label) in openlist_remotes {
-                self.render_tree(
-                    &path,
-                    label,
-                    None,
-                    TreeIcon::Place(Icon::Globe),
-                    0,
-                    None,
-                    current,
-                    false,
-                    out,
-                    cx,
-                );
+        let mut smb: Vec<(PathBuf, String)> = Vec::new();
+        for device in lan_devices {
+            if device.kind != crate::lan_discovery::LanKind::Computer {
+                continue;
+            }
+            let key = crate::place_names::key(&device.path);
+            let label = names.get(&key).cloned().unwrap_or_else(|| device.label.clone());
+            let path = lan_address_override(&names, &device.id)
+                .map_or_else(|| device.path.clone(), PathBuf::from);
+            smb.push((path, label));
+        }
+        for share in shares {
+            let label = shown_name(&names, &share).unwrap_or_else(|| share_label(&share));
+            let path = lan_address_override(&names, &crate::place_names::key(&share))
+                .map_or_else(|| share.clone(), PathBuf::from);
+            smb.push((path, label));
+        }
+        let mut groups: [(&str, Vec<(PathBuf, String)>); 5] = [
+            ("smb", smb),
+            ("sftp", Vec::new()),
+            ("ftp", Vec::new()),
+            ("webdav", Vec::new()),
+            ("OpenList", Vec::new()),
+        ];
+        for place in &SettingsStore::global(cx).read(cx).settings.remote_places {
+            let label = shown_name(&names, &place.url)
+                .unwrap_or_else(|| remote_label(&place.url));
+            let path = lan_address_override(&names, &crate::place_names::key(&place.url))
+                .map_or_else(|| place.url.clone(), PathBuf::from);
+            let group = RemoteUrl::from_path(&path).map(|url| match url.scheme {
+                arke_core::remote::Scheme::Sftp => "sftp",
+                arke_core::remote::Scheme::Ftp => "ftp",
+                arke_core::remote::Scheme::Dav | arke_core::remote::Scheme::Davs => "webdav",
+                arke_core::remote::Scheme::OpenList | arke_core::remote::Scheme::OpenLists => {
+                    "OpenList"
+                }
+                arke_core::remote::Scheme::Mtp => "smb",
+            });
+            if let Some(name) = group {
+                if let Some((_, items)) = groups.iter_mut().find(|(g, _)| *g == name) {
+                    items.push((path, label));
+                }
             }
         }
-        for (path, label) in shares {
-            self.render_tree(
-                &path,
-                label,
-                None,
-                TreeIcon::Place(Icon::NetDrive),
-                0,
-                None,
-                current,
-                false,
-                out,
-                cx,
-            );
-        }
-        for (path, label) in remotes {
-            self.render_tree(
-                &path,
-                label,
-                None,
-                TreeIcon::Place(Icon::NetDrive),
-                0,
-                None,
-                current,
-                false,
-                out,
-                cx,
-            );
-        }
+        self.render_network_groups(&groups, current, out, cx);
         self.drop_in(SidebarSection::Network, out, start);
     }
 
-    /// Discovered devices under the Network heading, one small heading per non-empty group, then
-    /// the rows. Groups come from `lan_group_of` (computer, share, OpenList); permanently and
-    /// session-hidden devices are left out, and a custom name in `place_names` replaces the
-    /// device's own label. Computer rows are UNC roots (`\\host`); expanding one goes through the
-    /// existing `render_tree`/`NetProbe::shares` path, so discovery itself never signs in or maps a
-    /// drive. OpenList rows keep `openlist://host:port` as their mount path for the remote driver.
-    fn render_lan_devices(
+    /// Five collapsible protocol sub-groups under Network. Each group has its own heading; rows
+    /// show only their display names and use the group's configured icon when one is set.
+    fn render_network_groups(
         &self,
-        devices: &[LanDevice],
-        openlist: bool,
+        groups: &[(&str, Vec<(PathBuf, String)>); 5],
         current: Option<&Path>,
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
-        let (hidden, session_hidden, names) = {
-            let store = SettingsStore::global(cx).read(cx);
-            (
-                store.settings.lan_hidden_devices.clone(),
-                store.state.get().lan_session_hidden.clone(),
-                store.settings.place_names.clone(),
-            )
-        };
-        let groups: [(&str, String, Icon, bool); 3] = [
-            (
-                "computer",
-                t!("lan.computers").into_owned(),
-                Icon::NetDrive,
-                true,
-            ),
-            (
-                "share",
-                t!("lan.shares").into_owned(),
-                Icon::NetDrive,
-                true,
-            ),
-            (
-                "openlist",
-                t!("lan.openlist").into_owned(),
-                Icon::Globe,
-                openlist,
-            ),
-        ];
-        for (group, title, icon, enabled) in groups {
-            if !enabled {
+        let collapsed = SettingsStore::try_global(cx)
+            .map(|s| s.read(cx).settings.network_groups_collapsed.clone())
+            .unwrap_or_default();
+        for (group, items) in groups {
+            let is_collapsed = collapsed.iter().any(|g| g == group);
+            out.push(lan_group_header(group, is_collapsed, cx));
+            if is_collapsed {
                 continue;
             }
-            let listed: Vec<(PathBuf, String)> = devices
-                .iter()
-                .filter(|d| lan_group_of(d) == group)
-                .filter(|d| {
-                    !hidden.iter().any(|h| h == &d.id)
-                        && !session_hidden.iter().any(|h| h == &d.id)
-                })
-                .map(|d| {
-                    let label = names
-                        .get(&crate::place_names::key(&d.path))
-                        .cloned()
-                        .unwrap_or_else(|| d.label.clone());
-                    let path = lan_address_override(&names, &d.id)
-                        .map_or_else(|| d.path.clone(), PathBuf::from);
-                    (path, label)
-                })
-                .collect();
-            if listed.is_empty() {
-                continue;
-            }
-            out.push(lan_group_label(title).into_any_element());
-            for (path, label) in listed {
+            let default_icon = if *group == "smb" {
+                Icon::NetDrive
+            } else {
+                Icon::Globe
+            };
+            for (path, label) in items {
+                let icon = network_group_icon(group, cx)
+                    .unwrap_or(TreeIcon::Place(default_icon));
                 self.render_tree(
-                    &path,
-                    label,
+                    path,
+                    label.clone(),
                     None,
-                    TreeIcon::Place(icon),
+                    icon,
                     0,
                     None,
                     current,
@@ -1274,20 +1204,111 @@ impl Sidebar {
             cx,
         );
     }
+
+    /// A collapsible heading for one of the five Network protocol groups. Clicking it remembers
+    /// the collapsed state in the settings.
+    fn lan_group_header(
+        &self,
+        group: &str,
+        collapsed: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let id = SharedString::from(format!("net-group-{group}"));
+        let key = group.to_owned();
+        div()
+            .id(id.clone())
+            .debug_selector(move || id.to_string())
+            .a11y_button(group.to_owned())
+            .a11y_open_close(!collapsed, cx.entity().downgrade(), {
+                let key = key.clone();
+                move |this, _, cx| {
+                    SettingsStore::global(cx).update(cx, |s, cx| {
+                        s.update(
+                            |st| {
+                                if let Some(ix) =
+                                    st.network_groups_collapsed.iter().position(|g| g == &key)
+                                {
+                                    st.network_groups_collapsed.remove(ix);
+                                } else {
+                                    st.network_groups_collapsed.push(key.clone());
+                                }
+                            },
+                            cx,
+                        );
+                    });
+                }
+            })
+            .h(theme::h_row_side())
+            .flex()
+            .flex_none()
+            .items_center()
+            .pl(theme::s_24())
+            .gap(theme::s_4())
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::wash()))
+            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(
+                        |st| {
+                            if let Some(ix) =
+                                st.network_groups_collapsed.iter().position(|g| g == &key)
+                            {
+                                st.network_groups_collapsed.remove(ix);
+                            } else {
+                                st.network_groups_collapsed.push(key.clone());
+                            }
+                        },
+                        cx,
+                    );
+                });
+            }))
+            .child(
+                svg()
+                    .path(Icon::ChevronRight.path())
+                    .size(theme::icon_sm())
+                    .text_color(theme::text_subtle())
+                    .with_transformation(gpui::Transformation::rotate(gpui::percentage(
+                        if collapsed { 0. } else { 0.25 },
+                    ))),
+            )
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(group.to_owned()),
+            )
+            .into_any_element()
+    }
 }
 
-/// A small, muted heading that sets the discovered groups and the saved/recent locations apart
-/// under the Network section. Drawn like a tree row, one step in from the section heading.
-fn lan_group_label(label: String) -> impl IntoElement + use<> {
-    div()
-        .flex_none()
-        .h(theme::h_row_side())
-        .flex()
-        .items_center()
-        .pl(theme::s_32())
-        .text_size(theme::fs_12())
-        .text_color(theme::text_subtle())
-        .child(label)
+/// Custom icon image of one Network protocol group, decoded and cached by path.
+fn network_group_icon(group: &str, cx: &App) -> Option<TreeIcon> {
+    let path = SettingsStore::try_global(cx).and_then(|store| {
+        let s = store.read(cx);
+        let icons = &s.settings.network_group_icons;
+        let path = match group {
+            "smb" => icons.smb.as_str(),
+            "sftp" => icons.sftp.as_str(),
+            "ftp" => icons.ftp.as_str(),
+            "webdav" => icons.webdav.as_str(),
+            "OpenList" => icons.openlist.as_str(),
+            _ => "",
+        }
+        .trim();
+        (!path.is_empty()).then(|| path.to_owned())
+
+    })?;
+    static ICONS: OnceLock<Mutex<HashMap<String, Option<Arc<RenderImage>>>>> = OnceLock::new();
+    let cache = ICONS.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(hit) = cache.lock().get(&path) {
+        return hit.clone().map(TreeIcon::Custom);
+    }
+    let image = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| arke_core::thumbs::decode_thumbnail(&bytes, 24).ok())
+        .and_then(crate::media::to_render_image);
+    cache.lock().insert(path, image.clone());
+    image.map(TreeIcon::Custom)
 }
 
 /// The key of a tree row for the keyboard (`sidebar_keys`): a folder at `depth`, under a favorite

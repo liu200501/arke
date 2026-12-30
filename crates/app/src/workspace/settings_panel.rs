@@ -223,6 +223,12 @@ pub(crate) struct SettingsPanel {
     video_input: Entity<TextInput>,
     /// Player for videos embedded in the right preview pane ("独有改动"; empty: built-in).
     pane_video_input: Entity<TextInput>,
+    /// Custom icon image paths for the five Network sub-groups ("独有改动").
+    net_icon_smb: Entity<TextInput>,
+    net_icon_sftp: Entity<TextInput>,
+    net_icon_ftp: Entity<TextInput>,
+    net_icon_webdav: Entity<TextInput>,
+    net_icon_openlist: Entity<TextInput>,
     /// Archive preview ratio ("独有改动").
     archive_ratio_input: Entity<TextInput>,
     /// Folder preview ratio ("独有改动").
@@ -936,6 +942,66 @@ impl SettingsPanel {
                 this.on_command_input(input, event, |s| &mut s.video_pane_player, window, cx);
             },
         ));
+        let net_icon_smb = cx.new(|cx| {
+            let mut input = TextInput::new("".to_owned(), cx).key_stop();
+            input.set_text(settings.network_group_icons.smb.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &net_icon_smb,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.network_group_icons.smb, window, cx);
+            },
+        ));
+        let net_icon_sftp = cx.new(|cx| {
+            let mut input = TextInput::new("".to_owned(), cx).key_stop();
+            input.set_text(settings.network_group_icons.sftp.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &net_icon_sftp,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.network_group_icons.sftp, window, cx);
+            },
+        ));
+        let net_icon_ftp = cx.new(|cx| {
+            let mut input = TextInput::new("".to_owned(), cx).key_stop();
+            input.set_text(settings.network_group_icons.ftp.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &net_icon_ftp,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.network_group_icons.ftp, window, cx);
+            },
+        ));
+        let net_icon_webdav = cx.new(|cx| {
+            let mut input = TextInput::new("".to_owned(), cx).key_stop();
+            input.set_text(settings.network_group_icons.webdav.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &net_icon_webdav,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.network_group_icons.webdav, window, cx);
+            },
+        ));
+        let net_icon_openlist = cx.new(|cx| {
+            let mut input = TextInput::new("".to_owned(), cx).key_stop();
+            input.set_text(settings.network_group_icons.openlist.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &net_icon_openlist,
+            window,
+            |this, input, event, window, cx| {
+                this.on_command_input(input, event, |s| &mut s.network_group_icons.openlist, window, cx);
+            },
+        ));
         let archive_ratio_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(unique::ARCHIVE_RATIO_PLACEHOLDER.to_owned(), cx).key_stop();
@@ -1046,6 +1112,11 @@ impl SettingsPanel {
             switch_input,
             video_input,
             pane_video_input,
+            net_icon_smb,
+            net_icon_sftp,
+            net_icon_ftp,
+            net_icon_webdav,
+            net_icon_openlist,
             archive_ratio_input,
             folder_ratio_input,
             boxes_language: settings.language,

@@ -21,18 +21,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 编译 Windows AMD64（临时验证，最快）
+      - name: 编译 Windows AMD64（release-fast，GUI 子系统）
         shell: bash
         env:
-          CARGO_PROFILE_DEV_DEBUG: "0"
-        run: cargo build --locked --bin arke
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo build --profile release-fast --locked --bin arke
 
       - name: 整理并自动命名产物
         shell: bash
         run: |
           mkdir -p dist
           NAME="arke-${{ inputs.name }}-${{ github.run_number }}-win-x64"
-          cp target/debug/arke.exe "dist/${NAME}.exe"
+          cp target/release-fast/arke.exe "dist/${NAME}.exe"
           powershell -NoProfile -Command "Compress-Archive -Path 'dist/${NAME}.exe' -DestinationPath (\"dist/${NAME}.zip\") -Force"
 
       - name: 上传自动命名产物

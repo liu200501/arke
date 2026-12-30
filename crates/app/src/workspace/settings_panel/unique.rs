@@ -343,6 +343,37 @@ pub(super) fn properties_use_windows(p: &Page<'_>, _: &mut Context<SettingsPanel
     )
 }
 
+/// Custom icon image path for one Network sub-group's rows ("网络分组图片").
+fn net_icon_row(
+    title: Cow<'static, str>,
+    input: &gpui::Entity<crate::text_input::TextInput>,
+    p: &Page<'_>,
+    cx: &mut Context<SettingsPanel>,
+) -> AnyElement {
+    let focused = input.focus_handle(cx).is_focused(p.window);
+    sub_row_with(title, Some(t!("settings.unique_net_icon_desc")), command_field((input, focused)))
+}
+
+pub(super) fn net_icon_smb(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    net_icon_row(t!("settings.unique_net_icon_smb"), &p.panel.net_icon_smb, p, cx)
+}
+
+pub(super) fn net_icon_sftp(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    net_icon_row(t!("settings.unique_net_icon_sftp"), &p.panel.net_icon_sftp, p, cx)
+}
+
+pub(super) fn net_icon_ftp(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    net_icon_row(t!("settings.unique_net_icon_ftp"), &p.panel.net_icon_ftp, p, cx)
+}
+
+pub(super) fn net_icon_webdav(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    net_icon_row(t!("settings.unique_net_icon_webdav"), &p.panel.net_icon_webdav, p, cx)
+}
+
+pub(super) fn net_icon_openlist(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    net_icon_row(t!("settings.unique_net_icon_openlist"), &p.panel.net_icon_openlist, p, cx)
+}
+
 pub(super) fn list_style_options() -> [(u8, Cow<'static, str>); 4] {
     [
         (0, t!("settings.unique_list_style_everything")),

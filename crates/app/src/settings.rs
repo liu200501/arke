@@ -896,6 +896,17 @@ impl SortBy {
     }
 }
 
+/// Custom icon image paths for the five Network sub-groups' rows. Empty means the default glyph.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct NetworkGroupIcons {
+    pub(crate) smb: String,
+    pub(crate) sftp: String,
+    pub(crate) ftp: String,
+    pub(crate) webdav: String,
+    pub(crate) openlist: String,
+}
+
 /// A saved SFTP or WebDAV location.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1308,6 +1319,10 @@ pub(crate) struct Settings {
     pub(crate) properties_use_windows: bool,
     /// Details list style: Everything, Windows, Custom, or None.
     pub(crate) list_style: ListStyle,
+    /// Network sub-groups collapsed to their headings (`smb`, `sftp`, `ftp`, `webdav`, `OpenList`).
+    pub(crate) network_groups_collapsed: Vec<String>,
+    /// Custom icon image paths for the Network sub-groups' rows.
+    pub(crate) network_group_icons: NetworkGroupIcons,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     pub(crate) collapsed_sections: Vec<SidebarSection>,
@@ -1731,6 +1746,8 @@ impl Default for Settings {
             lan_map_drive: false,
             properties_use_windows: false,
             list_style: ListStyle::default(),
+            network_groups_collapsed: Vec::new(),
+            network_group_icons: NetworkGroupIcons::default(),
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             hidden_places: Vec::new(),

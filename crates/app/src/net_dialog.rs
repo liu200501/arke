@@ -104,7 +104,11 @@ pub(crate) enum NetDialogEvent {
     /// save them (its error code).
     Connected { not_remembered: Option<u32> },
     /// Connected to an SFTP, WebDAV or FTP server; `save` adds it to the sidebar.
-    RemoteConnected { place: RemotePlace, save: bool },
+    RemoteConnected {
+        place: RemotePlace,
+        save: bool,
+        display_name: Option<String>,
+    },
     /// Canceled or closed
     Closed,
     /// Use the Windows "Map network drive" dialog instead
@@ -789,6 +793,10 @@ impl NetDialog {
                                 other: serde_json::Map::new(),
                             },
                             save,
+                            display_name: Some(crate::place_names::clean_name(
+                                &self.name.read(cx).committed_text(),
+                            ))
+                            .filter(|name| !name.is_empty()),
                         });
                     }
                     Err(RemoteError::HostKeyUnknown(key)) => {
@@ -1657,7 +1665,13 @@ impl Render for NetDialog {
                 d.child(div().text_color(theme::text_muted()).child(intro))
             })
             .when(!is_edit && !remote, |d| d.child(self.render_smb_fields(window, cx)))
-            .when(!is_edit && remote, |d| d.child(self.render_remote_fields(window, cx)))
+            .when(!is_edit && remote, |d| {
+                d.child(labeled(
+                    t!("menu.rename").into_owned(),
+                    field(&self.name, window, cx),
+                ))
+                .child(self.render_remote_fields(window, cx))
+            })
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })

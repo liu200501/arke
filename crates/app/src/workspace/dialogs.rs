@@ -314,12 +314,23 @@ impl Workspace {
                     });
                 }
             }
-            NetDialogEvent::RemoteConnected { place, save } => {
+            NetDialogEvent::RemoteConnected {
+                place,
+                save,
+                display_name,
+            } => {
                 let url = place.url.clone();
                 if *save {
                     let place = place.clone();
+                    let name = display_name.clone();
                     SettingsStore::global(cx).update(cx, |s, cx| {
-                        s.update(|st| st.save_remote_place(place), cx);
+                        s.update(|st| {
+                            st.save_remote_place(place);
+                            if let Some(name) = name {
+                                st.place_names
+                                    .insert(crate::place_names::key(&url), name);
+                            }
+                        }, cx);
                     });
                 } else {
                     // Signed in again: keep the saved location's key file up to date.

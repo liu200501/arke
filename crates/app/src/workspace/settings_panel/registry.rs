@@ -151,6 +151,7 @@ pub(super) enum GroupId {
     UniqueNav,
     UniquePreview,
     UniqueVideo,
+    UniqueNetworkIcons,
     UniqueArchive,
     UniqueAppearance,
     UniqueFavorites,
@@ -348,6 +349,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::UniqueVideo,
         PageId::Integration,
         Some("settings.unique_group_video"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueNetworkIcons,
+        PageId::Integration,
+        Some("settings.unique_group_network_icons"),
     ),
     GroupDef::boxed(
         GroupId::UniqueArchive,
@@ -1808,6 +1814,75 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["video", "wheel", "seek", "rewind"])
     .holds(Holds::Nothing),
+    Row::new(
+        (P::Integration, G::UniqueNetworkIcons, 10),
+        "unique-net-icon-smb",
+        "settings.unique_net_icon_smb",
+        unique::net_icon_smb,
+    )
+    .sub()
+    .words(&["network", "smb", "icon", "image"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.network_group_icons.smb != d.network_group_icons.smb,
+        copy: |to, from| to.network_group_icons.smb.clone_from(&from.network_group_icons.smb),
+        words: |s| Cow::Owned(s.network_group_icons.smb.clone()),
+    })),
+    Row::new(
+        (P::Integration, G::UniqueNetworkIcons, 20),
+        "unique-net-icon-sftp",
+        "settings.unique_net_icon_sftp",
+        unique::net_icon_sftp,
+    )
+    .sub()
+    .words(&["network", "sftp", "icon", "image"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.network_group_icons.sftp != d.network_group_icons.sftp,
+        copy: |to, from| to.network_group_icons.sftp.clone_from(&from.network_group_icons.sftp),
+        words: |s| Cow::Owned(s.network_group_icons.sftp.clone()),
+    })),
+    Row::new(
+        (P::Integration, G::UniqueNetworkIcons, 30),
+        "unique-net-icon-ftp",
+        "settings.unique_net_icon_ftp",
+        unique::net_icon_ftp,
+    )
+    .sub()
+    .words(&["network", "ftp", "icon", "image"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.network_group_icons.ftp != d.network_group_icons.ftp,
+        copy: |to, from| to.network_group_icons.ftp.clone_from(&from.network_group_icons.ftp),
+        words: |s| Cow::Owned(s.network_group_icons.ftp.clone()),
+    })),
+    Row::new(
+        (P::Integration, G::UniqueNetworkIcons, 40),
+        "unique-net-icon-webdav",
+        "settings.unique_net_icon_webdav",
+        unique::net_icon_webdav,
+    )
+    .sub()
+    .words(&["network", "webdav", "icon", "image"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.network_group_icons.webdav != d.network_group_icons.webdav,
+        copy: |to, from| to.network_group_icons.webdav.clone_from(&from.network_group_icons.webdav),
+        words: |s| Cow::Owned(s.network_group_icons.webdav.clone()),
+    })),
+    Row::new(
+        (P::Integration, G::UniqueNetworkIcons, 50),
+        "unique-net-icon-openlist",
+        "settings.unique_net_icon_openlist",
+        unique::net_icon_openlist,
+    )
+    .sub()
+    .words(&["network", "openlist", "icon", "image"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.network_group_icons.openlist != d.network_group_icons.openlist,
+        copy: |to, from| {
+            to.network_group_icons
+                .openlist
+                .clone_from(&from.network_group_icons.openlist)
+        },
+        words: |s| Cow::Owned(s.network_group_icons.openlist.clone()),
+    })),
     Row::new(
         (P::Integration, G::UniqueArchive, 10),
         "unique-archive-section",
