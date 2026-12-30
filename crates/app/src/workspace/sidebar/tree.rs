@@ -1009,35 +1009,19 @@ impl Sidebar {
         if collapsed {
             return;
         }
-        let start = out.len();
-        let drive_space = SettingsStore::try_global(cx)
-            .is_none_or(|s| s.read(cx).settings.sidebar_drive_space);
-        // Mapped drives get their own group, apart from discovered devices and saved locations.
-        let has_mapped = {
+        log::info!("network groups: begin");
+        // Read every setting once, clone what we need, and release the store before drawing any
+        // row or binding any handler, so the first frame never holds a settings lock.
+        let (drive_space, has_mapped, lan_devices, names, shares, remote_places, collapsed, icons) = {
             use crate::layout::marks;
+            let store = SettingsStore::global(cx).read(cx);
+            let settings = &store.settings;
             let editing = marks::on();
-            let settings = &SettingsStore::global(cx).read(cx).settings;
-            crate::layout::places::arranged(places, settings).iter().any(|p| {
+            let has_mapped = crate::layout::places::arranged(places, settings).iter().any(|p| {
                 matches!(p.kind, PlaceKind::Drive { remote: true, .. })
                     && (editing || !settings.is_excluded_path(&p.path))
                     && (editing || !settings.is_place_hidden(&p.path))
-            })
-        };
-        if has_mapped {
-            out.push(lan_group_label(t!("net.map_title").into_owned()).into_any_element());
-        }
-        self.render_places(
-            places,
-            |kind| matches!(kind, PlaceKind::Drive { remote: true, .. }),
-            current,
-            drive_space,
-            out,
-            cx,
-        );
-        // Five collapsible protocol sub-groups: smb / sftp / ftp / webdav / OpenList.
-        let (lan_devices, names, shares) = {
-            let store = SettingsStore::global(cx).read(cx);
-            let settings = &store.settings;
+            });
             let devices = if settings.lan_discovery {
                 let hidden = &settings.lan_hidden_devices;
                 let session_hidden = &store.state.get().lan_session_hidden;
@@ -1061,8 +1045,28 @@ impl Sidebar {
                 .cloned()
                 .collect();
             shares.sort_by_cached_key(|s| arke_core::sort::NameKey::new(&s.to_string_lossy()));
-            (devices, settings.place_names.clone(), shares)
+            (
+                settings.sidebar_drive_space,
+                has_mapped,
+                devices,
+                settings.place_names.clone(),
+                shares,
+                settings.remote_places.clone(),
+                settings.network_groups_collapsed.clone(),
+                settings.network_group_icons.clone(),
+            )
         };
+        if has_mapped {
+            out.push(lan_group_label(t!("net.map_title").into_owned()).into_any_element());
+        }
+        self.render_places(
+            places,
+            |kind| matches!(kind, PlaceKind::Drive { remote: true, .. }),
+            current,
+            drive_space,
+            out,
+            cx,
+        );
         let mut smb: Vec<(PathBuf, String)> = Vec::new();
         for device in lan_devices {
             if device.kind != crate::lan_discovery::LanKind::Computer {
@@ -1087,7 +1091,7 @@ impl Sidebar {
             ("webdav", Vec::new()),
             ("OpenList", Vec::new()),
         ];
-        for place in &SettingsStore::global(cx).read(cx).settings.remote_places {
+        for place in &remote_places {
             let label = shown_name(&names, &place.url)
                 .unwrap_or_else(|| remote_label(&place.url));
             let path = lan_address_override(&names, &crate::place_names::key(&place.url))
@@ -1107,8 +1111,9 @@ impl Sidebar {
                 }
             }
         }
-        self.render_network_groups(&groups, current, out, cx);
+        self.render_network_groups(&groups, &collapsed, &icons, current, out, cx);
         self.drop_in(SidebarSection::Network, out, start);
+        log::info!("network groups: end");
     }
 
     /// Five collapsible protocol sub-groups under Network. Each group has its own heading; rows
@@ -1116,13 +1121,12 @@ impl Sidebar {
     fn render_network_groups(
         &self,
         groups: &[(&str, Vec<(PathBuf, String)>); 5],
+        collapsed: &[String],
+        icons: &crate::settings::NetworkGroupIcons,
         current: Option<&Path>,
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
-        let collapsed = SettingsStore::try_global(cx)
-            .map(|s| s.read(cx).settings.network_groups_collapsed.clone())
-            .unwrap_or_default();
         for (group, items) in groups {
             let is_collapsed = collapsed.iter().any(|g| g == group);
             out.push(self.lan_group_header(group, is_collapsed, cx));
@@ -1135,7 +1139,7 @@ impl Sidebar {
                 Icon::Globe
             };
             for (path, label) in items {
-                let icon = network_group_icon(group, cx)
+                let icon = network_group_icon(group, icons)
                     .unwrap_or(TreeIcon::Place(default_icon));
                 self.render_tree(
                     path,
@@ -1219,25 +1223,6 @@ impl Sidebar {
             .id(id.clone())
             .debug_selector(move || id.to_string())
             .a11y_button(group.to_owned())
-            .a11y_open_close(!collapsed, cx.entity().downgrade(), {
-                let key = key.clone();
-                move |this, _, cx| {
-                    SettingsStore::global(cx).update(cx, |s, cx| {
-                        s.update(
-                            |st| {
-                                if let Some(ix) =
-                                    st.network_groups_collapsed.iter().position(|g| g == &key)
-                                {
-                                    st.network_groups_collapsed.remove(ix);
-                                } else {
-                                    st.network_groups_collapsed.push(key.clone());
-                                }
-                            },
-                            cx,
-                        );
-                    });
-                }
-            })
             .h(theme::h_row_side())
             .flex()
             .flex_none()
@@ -1295,32 +1280,32 @@ fn lan_group_label(label: String) -> impl IntoElement + use<> {
 }
 
 /// Custom icon image of one Network protocol group, decoded and cached by path.
-fn network_group_icon(group: &str, cx: &App) -> Option<TreeIcon> {
-    let path = SettingsStore::try_global(cx).and_then(|store| {
-        let s = store.read(cx);
-        let icons = &s.settings.network_group_icons;
-        let path = match group {
-            "smb" => icons.smb.as_str(),
-            "sftp" => icons.sftp.as_str(),
-            "ftp" => icons.ftp.as_str(),
-            "webdav" => icons.webdav.as_str(),
-            "OpenList" => icons.openlist.as_str(),
-            _ => "",
-        }
-        .trim();
-        (!path.is_empty()).then(|| path.to_owned())
-
-    })?;
+fn network_group_icon(
+    group: &str,
+    icons: &crate::settings::NetworkGroupIcons,
+) -> Option<TreeIcon> {
+    let path = match group {
+        "smb" => icons.smb.as_str(),
+        "sftp" => icons.sftp.as_str(),
+        "ftp" => icons.ftp.as_str(),
+        "webdav" => icons.webdav.as_str(),
+        "OpenList" => icons.openlist.as_str(),
+        _ => "",
+    }
+    .trim();
+    if path.is_empty() {
+        return None;
+    }
     static ICONS: OnceLock<Mutex<HashMap<String, Option<Arc<RenderImage>>>>> = OnceLock::new();
     let cache = ICONS.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(hit) = cache.lock().get(&path) {
+    if let Some(hit) = cache.lock().get(path) {
         return hit.clone().map(TreeIcon::Custom);
     }
-    let image = std::fs::read(&path)
+    let image = std::fs::read(path)
         .ok()
         .and_then(|bytes| arke_core::thumbs::decode_thumbnail(&bytes, 24).ok())
         .and_then(crate::media::to_render_image);
-    cache.lock().insert(path, image.clone());
+    cache.lock().insert(path.to_owned(), image.clone());
     image.map(TreeIcon::Custom)
 }
 
