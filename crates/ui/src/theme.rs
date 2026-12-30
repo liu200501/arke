@@ -720,33 +720,33 @@ pub fn windows_scrollbar_thumb() -> Rgba {
     }
 }
 
-/// Colors of the Windows-native Type dropdown, measured from a light menu in both themes.
+/// The Type dropdown keeps Arke's dark menu look in both themes.
 pub fn type_filter_bg() -> Rgba {
-    hex(0xf9f9f9)
+    DARK.overlay
 }
 pub fn type_filter_border() -> Rgba {
-    hex(0x646464)
+    alpha(DARK.ink, DARK.a_line_strong)
 }
 pub fn type_filter_hover_bg() -> Rgba {
-    hex(0xc7e3fa)
+    alpha(DARK.ink, DARK.a_wash_strong)
 }
 pub fn type_filter_hover_line() -> Rgba {
-    hex(0x0078d4)
+    clear()
 }
 pub fn type_filter_check_border() -> Rgba {
-    hex(0x626262)
+    alpha(DARK.ink, DARK.a_line_strong)
 }
 pub fn type_filter_check_bg() -> Rgba {
-    hex(0xf3f3f3)
+    clear()
 }
 pub fn type_filter_check_mark() -> Rgba {
-    hex(0x005fb8)
+    DARK.ink
 }
 pub fn type_filter_folder_blue() -> Rgba {
-    hex(0x3fcff6)
+    DARK.ink
 }
 pub fn type_filter_text() -> Rgba {
-    hex(0x000000)
+    DARK.ink
 }
 pub fn type_filter_row_h() -> Pixels {
     scaled_px(25.)

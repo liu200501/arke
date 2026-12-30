@@ -553,8 +553,7 @@ impl Explorer {
         )
     }
 
-    /// The Windows-native check box of one Type filter row: `#626262` edge, `#F3F3F3` fill and
-    /// `#005FB8` check, independent of the app's accent and theme.
+    /// The check box of one Type filter row, in Arke's dark menu style.
     fn type_filter_check_box(state: CheckState) -> gpui::Stateful<gpui::Div> {
         div()
             .id("type-filter-box")
@@ -586,9 +585,6 @@ impl Explorer {
 
     fn type_filter_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
         s.bg(theme::type_filter_hover_bg())
-            .border_t_1()
-            .border_b_1()
-            .border_color(theme::type_filter_hover_line())
     }
 
     fn type_filter_row(
@@ -634,12 +630,7 @@ impl Explorer {
             .h(theme::type_filter_row_h())
             .px(theme::s_8())
             .text_color(theme::type_filter_text())
-            .when(at, |d| {
-                d.bg(theme::type_filter_hover_bg())
-                    .border_t_1()
-                    .border_b_1()
-                    .border_color(theme::type_filter_hover_line())
-            })
+            .when(at, |d| d.bg(theme::type_filter_hover_bg()))
             .when(!at, |d| {
                 d.cursor_pointer().group_hover(group.clone(), Self::type_filter_hover)
             })
