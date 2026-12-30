@@ -1074,21 +1074,39 @@ impl Sidebar {
                     (path, label)
                 })
                 .collect();
-            // Saved SFTP and WebDAV locations; not contacted until expanded or opened.
-            let remotes: Vec<(PathBuf, String)> = settings
-                .remote_places
-                .iter()
-                .map(|p| {
-                    let label = shown_name(names, &p.url).unwrap_or_else(|| remote_label(&p.url));
-                    let path = lan_address_override(names, &crate::place_names::key(&p.url))
-                        .map_or_else(|| p.url.clone(), PathBuf::from);
-                    (path, label)
-                })
-                .collect();
-            (shares, remotes)
+            // Saved SFTP/WebDAV locations, and OpenList locations split out into their own group.
+            let (remotes, openlist_remotes): (Vec<(PathBuf, String)>, Vec<(PathBuf, String)>) =
+                settings
+                    .remote_places
+                    .iter()
+                    .map(|p| {
+                        let label = shown_name(names, &p.url).unwrap_or_else(|| remote_label(&p.url));
+                        let path = lan_address_override(names, &crate::place_names::key(&p.url))
+                            .map_or_else(|| p.url.clone(), PathBuf::from);
+                        (path, label)
+                    })
+                    .partition(|(path, _)| {
+                        !arke_core::remote::RemoteUrl::from_path(path)
+                            .is_some_and(|url| url.scheme.is_openlist())
+                    });
+            (shares, remotes, openlist_remotes)
         };
-        if !shares.is_empty() || !remotes.is_empty() {
-            out.push(lan_group_label(t!("lan.saved").into_owned()).into_any_element());
+        if !openlist_remotes.is_empty() {
+            out.push(lan_group_label(t!("lan.openlist").into_owned()).into_any_element());
+            for (path, label) in openlist_remotes {
+                self.render_tree(
+                    &path,
+                    label,
+                    None,
+                    TreeIcon::Place(Icon::Globe),
+                    0,
+                    None,
+                    current,
+                    false,
+                    out,
+                    cx,
+                );
+            }
         }
         for (path, label) in shares {
             self.render_tree(

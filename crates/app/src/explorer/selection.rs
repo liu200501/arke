@@ -162,6 +162,16 @@ impl Explorer {
             self.flow_reveal(ix, strategy);
             return;
         }
+        // Everything's 27.2 DIP rows are snapped by the uniform list, so scroll_to_item's
+        // Nearest can leave the final row just below the viewport. Scrolling to the end of the
+        // list (which includes the blank tail items) always brings it fully into view.
+        if crate::theme::list_style() == 0
+            && strategy == ScrollStrategy::Nearest
+            && self.cursor.is_some_and(|ix| ix + 1 >= self.list_len())
+        {
+            self.scroll.scroll_to_bottom();
+            return;
+        }
         self.scroll.scroll_to_item(self.row_at(ix), strategy);
     }
 

@@ -755,8 +755,8 @@ fn tree_keeps_rows_in_place_while_expanding_and_collapsing(cx: &mut TestAppConte
     let last = screen_y(&view, cx, "zz-last.txt");
     let height = view.update(cx, |v, _| v.list_bounds_for_test().size.height);
     assert!(
-        last >= px(0.) && last <= height + row_h,
-        "cursor scrolled into view: last={last}, row_h={row_h}, height={height}"
+        last >= px(0.) && last + row_h <= height,
+        "cursor scrolled into view"
     );
 }
 

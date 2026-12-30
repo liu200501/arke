@@ -564,10 +564,16 @@ impl Explorer {
         let shell = div()
             .id(("similar-row", row))
             .debug_selector(|| "similar-row".to_owned())
-            // As wide as the hit rows: Details rows end with their last column.
-            .map(|d| match self.measured.cols {
-                Some(c) => d.w(c.row).flex_none(),
-                None => d.w_full(),
+            // Everything's zebra stripes span the whole list, past the last column.
+            .map(|d| {
+                if crate::theme::list_style() == 0 {
+                    d.w_full()
+                } else {
+                    match self.measured.cols {
+                        Some(c) => d.w(c.row).flex_none(),
+                        None => d.w_full(),
+                    }
+                }
             })
             .h(height.unwrap_or_else(|| self.row_height()))
             .px(theme::s_12())
@@ -607,7 +613,11 @@ impl Explorer {
             on,
             false,
             focused,
-            self.display.alternating_rows && row % 2 == 1,
+            if crate::theme::list_style() == 0 {
+                row % 2 == 1
+            } else {
+                self.display.alternating_rows && row % 2 == 1
+            },
             None,
         );
         shell

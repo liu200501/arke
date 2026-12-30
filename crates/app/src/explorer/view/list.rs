@@ -391,11 +391,17 @@ impl Explorer {
             self.drop_dir(ix)
         };
         let height = self.row_height();
-        // Details rows end with their last column, like the header above (the list is blank past
-        // it); the column view's rows span the list.
-        let width = self.measured.cols.map(|c| c.row);
+        // Everything's zebra stripes span the whole list width (to the scrollbar), not just the
+        // columns: its rows keep alternating past the last column. Other styles end at the columns.
+        let width = (theme::list_style() != 0)
+            .then(|| self.measured.cols.map(|c| c.row))
+            .flatten();
         let group = Self::check_group(ix);
-        let alternate = self.display.alternating_rows && ix % 2 == 1;
+        let alternate = if theme::list_style() == 0 {
+            ix % 2 == 1
+        } else {
+            self.display.alternating_rows && ix % 2 == 1
+        };
         // The row's answer to the drag over it, for its highlight (drawn as a drop target only
         // when the row takes the drop). The row paints before its highlight, so it asks first and
         // the highlight doesn't ask again.
@@ -418,7 +424,7 @@ impl Explorer {
         let name_stripe = self
             .measured
             .cols
-            .filter(|_| self.display.alternating_rows && !is_selected)
+            .filter(|_| theme::list_style() == 2 && self.display.alternating_rows && !is_selected)
             .map(|c| {
                 div()
                     .debug_selector(move || format!("name-stripe-{ix}"))

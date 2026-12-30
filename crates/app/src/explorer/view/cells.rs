@@ -96,7 +96,9 @@ pub(in crate::explorer) fn row_wash(
         .top(inset)
         .bottom(inset)
         .rounded(theme::r_row())
-        .border_1()
+        // A transparent 1 px border still reserves space and would leave a seam of the paper's
+        // background on each side of Everything's and Windows' flush stripes.
+        .when(is_selected || style == 2, |d| d.border_1())
         .when(style == 2 && is_selected, |d| d.border_2())
         .border_color(if is_selected {
             theme::row_selected_border()
