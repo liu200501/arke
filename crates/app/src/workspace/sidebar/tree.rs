@@ -1057,6 +1057,7 @@ impl Sidebar {
                 settings.network_group_icons.clone(),
             )
         };
+        log::info!("network groups: settings read");
         if has_mapped {
             out.push(lan_group_label(t!("net.map_title").into_owned()).into_any_element());
         }
@@ -1068,6 +1069,7 @@ impl Sidebar {
             out,
             cx,
         );
+        log::info!("network groups: places drawn");
         let mut smb: Vec<(PathBuf, String)> = Vec::new();
         for device in lan_devices {
             if device.kind != crate::lan_discovery::LanKind::Computer {
@@ -1112,7 +1114,9 @@ impl Sidebar {
                 }
             }
         }
+        log::info!("network groups: groups built");
         self.render_network_groups(&groups, &collapsed, &icons, current, out, cx);
+        log::info!("network groups: groups drawn");
         self.drop_in(SidebarSection::Network, out, start);
         log::info!("network groups: end");
     }
