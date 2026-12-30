@@ -880,6 +880,19 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["zebra", "stripes", "contrast", "strength"])
     .holds(plain!(alternating_rows_strength, unique::stripe_words)),
     Row::new(
+        (P::Browsing, G::Shown, 75),
+        "unique-list-style",
+        "settings.unique_list_style",
+        unique::list_style,
+    )
+    .sub()
+    .words(&["everything", "windows", "explorer", "custom", "none", "zebra", "stripes"])
+    .holds(plain!(list_style, |s| {
+        unique::list_style_options()[usize::from(s.list_style.code())]
+            .1
+            .clone()
+    })),
+    Row::new(
         (P::Browsing, G::Clicking, 10),
         "single-click",
         "settings.single_click",

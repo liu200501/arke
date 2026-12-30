@@ -290,6 +290,28 @@ pub(crate) enum LastTabAction {
     Home,
 }
 
+/// Details list style: Everything 1.5, Windows Explorer, Custom (Arke's adjustable stripes), None.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ListStyle {
+    #[default]
+    Everything,
+    Windows,
+    Custom,
+    None,
+}
+
+impl ListStyle {
+    pub(crate) const fn code(self) -> u8 {
+        match self {
+            Self::Everything => 0,
+            Self::Windows => 1,
+            Self::Custom => 2,
+            Self::None => 3,
+        }
+    }
+}
+
 /// Dark, light, or follow the system.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1265,6 +1287,8 @@ pub(crate) struct Settings {
     pub(crate) lan_openlist: bool,
     /// Right-click "Properties (R)" opens Windows' own dialog instead of Arke's.
     pub(crate) properties_use_windows: bool,
+    /// Details list style: Everything, Windows, Custom, or None.
+    pub(crate) list_style: ListStyle,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     pub(crate) collapsed_sections: Vec<SidebarSection>,
@@ -1684,6 +1708,7 @@ impl Default for Settings {
             lan_discovery: true,
             lan_openlist: true,
             properties_use_windows: false,
+            list_style: ListStyle::default(),
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             hidden_places: Vec::new(),

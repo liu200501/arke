@@ -588,14 +588,40 @@ pub fn list_inset() -> Pixels {
 /// row at its top and bottom, so neighbouring highlighted rows show a gap, as in File Explorer
 /// (2 px there). The whole row is still the pointer target. A compact row (21 px) keeps 1 px: 2 px
 /// would leave a 17 px highlight, shorter than the name's line.
-pub fn row_wash_inset() -> Pixels {
-    px(0.)
+/// Details list style chosen in Settings › Integration › "独有改动".
+/// 0 = Everything 1.5, 1 = Windows Explorer, 2 = Custom (Arke's adjustable stripes), 3 = None.
+static LIST_STYLE: AtomicU8 = AtomicU8::new(0);
+
+pub fn set_list_style(style: u8) -> bool {
+    let style = style.min(3);
+    if LIST_STYLE.swap(style, Ordering::Relaxed) == style {
+        return false;
+    }
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
 }
 
-/// Corner radius of a list row's highlight. A compact row's highlight (19 px) takes a smaller one
-/// so its sides keep some straight edge, as a standard row's do.
+pub fn list_style() -> u8 {
+    LIST_STYLE.load(Ordering::Relaxed)
+}
+
+/// How far a list row's highlight stays inside the row at its top and bottom.
+/// Everything / Windows / None have flush stripes; Custom keeps Arke's inset.
+pub fn row_wash_inset() -> Pixels {
+    if list_style() == 2 {
+        by_room(1., 2., 2.)
+    } else {
+        px(0.)
+    }
+}
+
+/// Corner radius of a list row's highlight.
 pub fn r_row() -> Pixels {
-    px(0.)
+    if list_style() == 2 {
+        by_room(6., 8., 8.)
+    } else {
+        px(0.)
+    }
 }
 
 // --- The photo wall (#289) ---
@@ -1771,29 +1797,93 @@ pub fn list_selection(focused: bool) -> Rgba {
 /// white bold text ([`row_selected_text`]) still clears 4.5:1 with the outer glow over it, in
 /// every dark style.
 pub fn row_selected_bg() -> Rgba {
-    if is_dark() {
-        hex(0x727272)
-    } else {
-        hex(0xc8c8c8)
+    match list_style() {
+        1 => {
+            if is_dark() {
+                hex(0x505050)
+            } else {
+                hex(0xcce8ff)
+            }
+        }
+        2 => {
+            if is_dark() {
+                alpha(hex(0xb9c5d7), 0.40)
+            } else {
+                alpha(hex(0x8eaedb), 0.42)
+            }
+        }
+        3 => clear(),
+        _ => {
+            if is_dark() {
+                hex(0x727272)
+            } else {
+                hex(0xc8c8c8)
+            }
+        }
     }
 }
 
-/// The selected row's 1 px dashed outline, measured from Everything 1.5.
+/// The selected row's outline: Everything's 1 px dashed white, Windows' 1 px solid, Arke's.
 pub fn row_selected_border() -> Rgba {
-    hex(0xffffff)
+    match list_style() {
+        1 => {
+            if is_dark() {
+                hex(0xc3c3c3)
+            } else {
+                hex(0x000000)
+            }
+        }
+        2 => {
+            if is_dark() {
+                alpha(hex(0xffffff), 0.96)
+            } else {
+                alpha(p().ink, 0.85)
+            }
+        }
+        3 => clear(),
+        _ => hex(0xffffff),
+    }
 }
 
-/// Unselected rows have no hover outline.
+/// The outline on a hovered unselected row.
 pub fn row_hover_border() -> Rgba {
-    clear()
+    match list_style() {
+        2 => {
+            if is_dark() {
+                alpha(hex(0xffffff), 0.45)
+            } else {
+                alpha(p().ink, 0.25)
+            }
+        }
+        _ => clear(),
+    }
 }
 
-/// The wash under the pointer on an unselected row, measured from Everything 1.5.
+/// The wash under the pointer on an unselected row.
 pub fn row_hover_bg() -> Rgba {
-    if is_dark() {
-        hex(0x303030)
-    } else {
-        hex(0xdfdfdf)
+    match list_style() {
+        1 => {
+            if is_dark() {
+                hex(0x4d4d4d)
+            } else {
+                hex(0xe5f3ff)
+            }
+        }
+        2 => {
+            if is_dark() {
+                alpha(hex(0xbec8d7), 0.18)
+            } else {
+                alpha(p().ink, 0.06)
+            }
+        }
+        3 => clear(),
+        _ => {
+            if is_dark() {
+                hex(0x303030)
+            } else {
+                hex(0xdfdfdf)
+            }
+        }
     }
 }
 
@@ -1837,14 +1927,46 @@ pub fn row_text_subtle(selected: bool) -> Rgba {
     }
 }
 
-/// The weight of a selected row's text: bold, as in the reference.
+/// The weight of a selected row's text.
 pub fn row_selected_weight() -> FontWeight {
-    FontWeight::NORMAL
+    if list_style() == 2 {
+        FontWeight::BOLD
+    } else {
+        FontWeight::NORMAL
+    }
 }
 
-/// Everything's rows have no glow or outline shadow.
+/// The selected row's glow: Custom keeps Arke's halo; the measured styles have none.
 pub fn row_selected_glow() -> Vec<BoxShadow> {
-    Vec::new()
+    if list_style() != 2 {
+        return Vec::new();
+    }
+    let outer = if is_dark() {
+        alpha(hex(0xffffff), 0.10)
+    } else {
+        alpha(hex(0x2b5797), 0.12)
+    };
+    let inner = if is_dark() {
+        alpha(hex(0xffffff), 0.55)
+    } else {
+        alpha(hex(0xffffff), 0.75)
+    };
+    vec![
+        BoxShadow {
+            color: outer.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(6.),
+            spread_radius: px(0.),
+            inset: false,
+        },
+        BoxShadow {
+            color: inner.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(1.),
+            inset: true,
+        },
+    ]
 }
 
 /// Behind the words a search found in a selected row's name: darkens the bright fill in the dark
@@ -2047,21 +2169,36 @@ pub fn set_row_stripe(percent: u8) -> bool {
     true
 }
 
-/// Odd (alternate) row background, measured from Everything 1.5.
+/// Odd (alternate) row background.
 pub fn row_stripe() -> Rgba {
-    if is_dark() {
-        hex(0x202020)
-    } else {
-        hex(0xefefef)
+    match list_style() {
+        2 => {
+            let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
+            alpha(p().ink, if is_dark() { percent * 0.7 } else { percent * 0.56 })
+        }
+        1 | 3 => surface(),
+        _ => {
+            if is_dark() {
+                hex(0x202020)
+            } else {
+                hex(0xefefef)
+            }
+        }
     }
 }
 
 /// Even (base) row background.
 pub fn row_stripe_even() -> Rgba {
-    if is_dark() {
-        hex(0x000000)
-    } else {
-        hex(0xffffff)
+    match list_style() {
+        2 => clear(),
+        1 | 3 => surface(),
+        _ => {
+            if is_dark() {
+                hex(0x000000)
+            } else {
+                hex(0xffffff)
+            }
+        }
     }
 }
 
@@ -2075,9 +2212,24 @@ pub fn row_sorted_stripe(upper: bool) -> Rgba {
     }
 }
 
-/// Everything has no separate Name-column stripe.
-pub fn row_name_stripe(_upper: bool) -> Rgba {
-    clear()
+/// The brighter Name-column stripe, only in Custom mode.
+pub fn row_name_stripe(upper: bool) -> Rgba {
+    if list_style() != 2 {
+        return clear();
+    }
+    let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
+    let strength = if is_dark() {
+        if upper {
+            percent * 1.6
+        } else {
+            percent * 2.5
+        }
+    } else if upper {
+        percent * 1.1
+    } else {
+        percent * 1.7
+    };
+    alpha(p().ink, strength.min(0.5))
 }
 
 // --- Semantic: signal ---

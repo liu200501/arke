@@ -79,6 +79,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_font(&look.font);
     theme::set_text_weight(look.font_weight);
     theme::set_row_stripe(look.alternating_rows_strength);
+    theme::set_list_style(look.list_style.code());
     crate::remote_shell::set_openlist_video_player(&look.video_player);
     theme::set_area_font(theme::FontArea::List, &look.font_list);
     theme::set_area_font(theme::FontArea::Sidebar, &look.font_sidebar);

@@ -343,6 +343,37 @@ pub(super) fn properties_use_windows(p: &Page<'_>, _: &mut Context<SettingsPanel
     )
 }
 
+pub(super) fn list_style_options() -> [(u8, Cow<'static, str>); 4] {
+    [
+        (0, t!("settings.unique_list_style_everything")),
+        (1, t!("settings.unique_list_style_windows")),
+        (2, t!("settings.unique_list_style_custom")),
+        (3, t!("settings.unique_list_style_none")),
+    ]
+}
+
+/// Details list style: Everything, Windows, Custom, or None.
+pub(super) fn list_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.unique_list_style"),
+        Some(t!("settings.unique_list_style_desc")),
+        choice(
+            "unique-list-style",
+            &list_style_options(),
+            p.s.list_style.code(),
+            |st, v| {
+                st.list_style = match v {
+                    1 => crate::settings::ListStyle::Windows,
+                    2 => crate::settings::ListStyle::Custom,
+                    3 => crate::settings::ListStyle::None,
+                    _ => crate::settings::ListStyle::Everything,
+                };
+            },
+            p.ui,
+        ),
+    )
+}
+
 /// Video player launched by Space on a video (mpv by default).
 pub(super) fn video_player(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.video_input;
