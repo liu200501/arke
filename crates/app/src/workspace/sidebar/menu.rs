@@ -34,6 +34,91 @@ use crate::workspace::{Tab, Workspace};
 /// How many saved workspaces a tab's menu lists by name; the rest are in the list of them all.
 const MENU_WORKSPACES: usize = 8;
 
+/// Encoded target of a discovered LAN device's menu row: `arke-lan:<command>:<id>`. The menu's
+/// own path stays the device's UNC root, so Copy path and Properties still see the real place;
+/// only the row's action carries the command and the stable device id.
+const LAN_CMD_PREFIX: &str = "arke-lan:";
+
+pub(super) fn lan_cmd_path(command: &str, value: &str) -> PathBuf {
+    PathBuf::from(format!("{LAN_CMD_PREFIX}{command}:{value}"))
+}
+
+pub(in crate::workspace) fn parse_lan_cmd(path: &Path) -> Option<(&str, &str)> {
+    let rest = path.to_str()?.strip_prefix(LAN_CMD_PREFIX)?;
+    rest.split_once(':')
+}
+
+/// Payload of an "Edit" or "More options" row of a Network item, encoded in a `SidebarAction`.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub(in crate::workspace) struct LanEditPayload {
+    /// Original path or URL (the key used in settings).
+    pub(in crate::workspace) path: String,
+    /// Stable id when the item is an auto-discovered device.
+    pub(in crate::workspace) id: Option<String>,
+    /// Whether the original path is one of `Settings::remote_places`.
+    pub(in crate::workspace) remote_place: bool,
+}
+
+fn lan_edit_action(payload: &LanEditPayload) -> SidebarAction {
+    let json = serde_json::to_string(payload).unwrap_or_default();
+    SidebarAction::MoreOptions(lan_cmd_path("edit", &json))
+}
+
+/// Which configured Network item `path` belongs to, including when its address was replaced by a
+/// local override, so editing always updates the original entry rather than the override.
+fn edit_target(
+    path: &Path,
+    settings: &Settings,
+    shares: &[PathBuf],
+    places: &[Place],
+    lan_devices: &[crate::lan_discovery::LanDevice],
+) -> Option<LanEditPayload> {
+    let overridden = |id: &str| {
+        crate::net_dialog::lan_address_override(&settings.place_names, id)
+            .is_some_and(|addr| Path::new(addr) == path)
+    };
+    for device in lan_devices {
+        if device.path == path || overridden(&device.id) {
+            return Some(LanEditPayload {
+                path: device.path.display().to_string(),
+                id: Some(device.id.clone()),
+                remote_place: false,
+            });
+        }
+    }
+    for saved in &settings.remote_places {
+        let key = crate::place_names::key(&saved.url);
+        if saved.url == path || overridden(&key) {
+            return Some(LanEditPayload {
+                path: saved.url.display().to_string(),
+                id: None,
+                remote_place: true,
+            });
+        }
+    }
+    for share in shares {
+        let key = crate::place_names::key(share);
+        if share == path || overridden(&key) {
+            return Some(LanEditPayload {
+                path: share.display().to_string(),
+                id: None,
+                remote_place: false,
+            });
+        }
+    }
+    for place in places {
+        let key = crate::place_names::key(&place.path);
+        if place.path == path || overridden(&key) {
+            return Some(LanEditPayload {
+                path: place.path.display().to_string(),
+                id: None,
+                remote_place: false,
+            });
+        }
+    }
+    None
+}
+
 /// Where a folder's menu was opened, for [`Workspace::folder_menu`].
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::workspace) enum MenuFor {
@@ -53,9 +138,15 @@ pub(in crate::workspace) enum MenuFor {
 /// a drive or a file: the row is that one in the place's menu, with its icon, its switch in
 /// Settings › Context menu, its place in the order there, and Windows' own row for it left out.
 /// `None`: the window's own, which the list's menus don't have.
-pub(super) const fn list_command(action: &SidebarAction) -> Option<MenuCommand> {
+pub(super) fn list_command(action: &SidebarAction) -> Option<MenuCommand> {
     use MenuCommand as C;
     use SidebarAction as A;
+    // Encoded "Edit" takes the place of the Windows shell's More options submenu on Network rows.
+    if let A::MoreOptions(path) = action
+        && parse_lan_cmd(path).is_some_and(|(command, _)| command == "edit")
+    {
+        return None;
+    }
     Some(match action {
         A::OpenInNewTab(_) => C::OpenInNewTab,
         A::OpenInNewWindow(_) => C::OpenInNewWindow,
@@ -118,7 +209,7 @@ pub(super) fn menu_place(items: &[SidebarRow]) -> Option<(PathBuf, bool)> {
 
 /// The icon on the left of a menu row, as the file list's menu has one on each of Arke's own
 /// rows. `None`: the row keeps the icon's room empty.
-pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
+pub(super) fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
     use SidebarAction as A;
     if let Some(command) = list_command(action) {
         return glyph_for(command);
@@ -749,8 +840,19 @@ impl Workspace {
         let view = self.active_view().read(cx);
         let places = &view.places;
         let settings = &store.read(cx).settings;
-        // The Network list (the session's), copied once as the menu opens.
-        let shares = store.read(cx).state.get().net_places.clone();
+        // The Network list (the session's) and the discovered devices, copied once as the menu
+        // opens. An address override can be what the user right-clicked, so match by it too.
+        let state = store.read(cx).state.get();
+        let shares = state.net_places.clone();
+        let lan_devices = state.lan_devices.clone();
+        let overridden = |id: &str| {
+            crate::net_dialog::lan_address_override(&settings.place_names, id)
+                .is_some_and(|addr| Path::new(addr) == path)
+        };
+        let lan_id = lan_devices
+            .iter()
+            .find(|d| d.path == path || overridden(&d.id))
+            .map(|d| d.id.clone());
         let favorite = matches!(at, MenuFor::Favorite | MenuFor::HomeFavorite);
         if favorite && settings.is_favorite_file(path) {
             return file_menu(path, Some(at), settings);
@@ -761,6 +863,12 @@ impl Workspace {
             MenuFor::Favorite | MenuFor::HomeFavorite => 0,
         };
         let top = depth == 0;
+        let edit_payload = (!favorite && top)
+            .then(|| edit_target(path, settings, &shares, places, &lan_devices))
+            .flatten();
+        // Any configured Network item: a discovered device, a mapped drive, a session share or a
+        // saved remote location. Each gets an "Edit" row in its "..." menu.
+        let in_network = edit_payload.is_some();
         // A folder of the tree is there itself; a favorite is only a link to its folder.
         let device = crate::remote_shell::device_allows(&view.services.remotes, path);
         let own = matches!(at, MenuFor::Tree { .. })
@@ -819,7 +927,10 @@ impl Workspace {
         items.extend(group_row(path, at));
         if favorite {
             items.extend(look_rows(path, settings));
-        } else if top && place_default_name(settings, &shares, places, path).is_some() {
+        } else if top
+            && !in_network
+            && place_default_name(settings, &shares, places, path).is_some()
+        {
             items.push(row(
                 t!("menu.rename"),
                 SidebarAction::RenamePlace(place.clone()),
@@ -895,6 +1006,28 @@ impl Workspace {
                     SidebarAction::ForgetRemote(place.clone()),
                 ));
             }
+            // A discovered SMB device can be removed from this session or for good, and, when
+            // "Extra mapped drive letters" is on, mapped to a drive letter.
+            if let Some(id) = &lan_id {
+                if settings.lan_map_drive {
+                    items.push(row(
+                        t!("sidebar.map_drive"),
+                        SidebarAction::MapDrive,
+                    ));
+                }
+                items.push(row(
+                    t!("menu.delete"),
+                    SidebarAction::ForgetShare(lan_cmd_path("mode", id)),
+                ));
+                items.push(row(
+                    t!("lan.forget_session"),
+                    SidebarAction::ForgetShare(lan_cmd_path("session", id)),
+                ));
+                items.push(row(
+                    t!("cmd.delete_permanently"),
+                    SidebarAction::ForgetShare(lan_cmd_path("permanent", id)),
+                ));
+            }
         }
 
         // What the file list's menu has for a folder. An SFTP or WebDAV location or one in an
@@ -952,11 +1085,17 @@ impl Workspace {
                     PlaceKind::Drive { .. } | PlaceKind::Folder(_) | PlaceKind::Cloud
                 )
         });
+        // "Edit" beside "More options" of each Network item, and the "More options" row itself
+        // opens the same edit form (display name + address), since the Windows shell submenu has
+        // no entry for Arke's own settings.
+        if let Some(payload) = &edit_payload {
+            items.push(row(t!("network.edit"), lan_edit_action(payload)));
+        }
         if !remote && !server && (local_place || !top || favorite) {
-            items.push(row(
-                t!("menu.more_options"),
-                SidebarAction::MoreOptions(place.clone()),
-            ));
+            let action = edit_payload
+                .as_ref()
+                .map_or_else(|| SidebarAction::MoreOptions(place.clone()), lan_edit_action);
+            items.push(row(t!("menu.more_options"), action));
         }
         // The row of icon buttons the list's menu has: last, as there.
         if own {

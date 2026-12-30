@@ -8,7 +8,9 @@
 //! broadcast, and never the whole internet. Two light probes are used:
 //! - TCP 445, Windows' SMB port, tells that a computer is up. It opens and closes the transport;
 //!   it does not sign in, list shares, map a drive or keep a session. Shares are still listed
-//!   only when the user expands the server in the sidebar, through `NetProbe::shares`.
+//!   only when the user expands the server in the sidebar, through `NetProbe::shares`. A reverse
+//!   WinSock name lookup gives the computer's NetBIOS/DNS host name for its row label; when no
+//!   name resolves, the row falls back to its IP.
 //! - The OpenList fallback asks a few common ports for `GET /api/public/settings`. A 200 answer
 //!   that carries the public OpenList settings keys is an OpenList service node. No credential
 //!   is sent, no mounted path is listed and no request body is read past a small fingerprint.
@@ -36,7 +38,8 @@ pub enum LanKinds {
     OpenList,
 }
 
-/// One discovery answer. Stable identity is made by the app from the kind, host and port.
+/// One discovery answer. Stable identity is made by the app from the kind, host and port; `name`
+/// is the resolved host name, or the dotted IPv4 address when no name resolves.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LanFind {
     /// Which kind of node answered.
@@ -45,6 +48,8 @@ pub struct LanFind {
     pub host: String,
     /// The port that answered (445 for SMB, the OpenList HTTP port otherwise).
     pub port: u16,
+    /// Device name for the sidebar row, never a UNC path or `host:port`.
+    pub name: String,
 }
 
 /// Connect budget for one probe.
@@ -166,6 +171,7 @@ fn prope(ask: &Ask) -> Option<LanFind> {
         LanKinds::Computer => {
             // The transport answers: an SMB computer. It is closed at once, nothing is signed in.
             Some(LanFind {
+                name: host_name(&ask.ip, &host),
                 kind: LanKinds::Computer,
                 host,
                 port: 445,
@@ -174,6 +180,7 @@ fn prope(ask: &Ask) -> Option<LanFind> {
         LanKinds::OpenList => {
             if prope_openlist(&mut stream, &host, ask.port) {
                 Some(LanFind {
+                    name: host.clone(),
                     kind: LanKinds::OpenList,
                     host,
                     port: ask.port,
@@ -183,6 +190,59 @@ fn prope(ask: &Ask) -> Option<LanFind> {
             }
         }
     }
+}
+
+/// Reverse-looks-up `ip` with WinSock's wide `GetNameInfoW`, asking for the short name and
+/// requiring a real name (`NI_NOFQDN | NI_NAMEREQD`). Only called after a probe answered, so
+/// reverse DNS is never spent on unused addresses. Falls back to the dotted IP on any failure,
+/// and never returns text with a path separator, colon or control character.
+fn host_name(ip: &[u8; 4], fallback: &str) -> String {
+    use windows::Win32::Networking::WinSock::{
+        AF_INET, GetNameInfoW, NI_NAMEREQD, NI_NOFQDN, SOCKADDR_IN, WSADATA, WSAStartup, socklen_t,
+    };
+
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        let mut data = WSADATA::default();
+        // SAFETY: data is a valid out pointer. WinSock stays started for the process.
+        let started = unsafe { WSAStartup(0x0202, &raw mut data) };
+        if started != 0 {
+            log::debug!("WinSock did not start: error {started}");
+        }
+    });
+
+    let addr = SOCKADDR_IN::from(std::net::SocketAddrV4::new(
+        std::net::Ipv4Addr::from(*ip),
+        0,
+    ));
+    let mut buf = [0u16; 256];
+    // SAFETY: addr lives through the call, its size matches `SOCKADDR_IN`, and buf is a valid
+    // mutable slice of 256 UTF-16 code units.
+    let status = unsafe {
+        GetNameInfoW(
+            (&raw const addr).cast(),
+            socklen_t(i32::try_from(std::mem::size_of::<SOCKADDR_IN>()).unwrap_or(16)),
+            Some(&mut buf),
+            None,
+            i32::try_from(NI_NOFQDN | NI_NAMEREQD).unwrap_or(0),
+        )
+    };
+    if status != 0 {
+        return fallback.to_owned();
+    }
+    let end = buf.iter().position(|&unit| unit == 0).unwrap_or(buf.len());
+    let name = String::from_utf16_lossy(&buf[..end]);
+    let short = name.trim().trim_end_matches('.');
+    let short = short.split('.').next().unwrap_or("");
+    if short.is_empty()
+        || short == fallback
+        || short
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '\\' | '/' | ':' | '@'))
+    {
+        return fallback.to_owned();
+    }
+    short.to_owned()
 }
 
 /// Whether `stream` answers the public OpenList settings fingerprint on this port.

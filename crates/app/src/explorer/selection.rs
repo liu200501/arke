@@ -301,6 +301,9 @@ impl Explorer {
     /// Split panes are half width, so outside compact density their rows are tighter than the
     /// density's.
     pub(crate) fn row_height(&self) -> Pixels {
+        if theme::list_style() == 0 {
+            return theme::everything_row_height();
+        }
         match self.display.density {
             Density::Compact => theme::h_row_compact(),
             _ if self.pane.split => theme::h_row_tight(),

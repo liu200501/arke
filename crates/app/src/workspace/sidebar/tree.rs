@@ -29,8 +29,9 @@ use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::drop_policy::Role;
 use crate::explorer::{DropPlace, file_icon, kind_icon, path_icon};
 use crate::folder_icon::folder_icon;
-use crate::lan_discovery::{LanDevice, LanKind};
-use crate::place_names::share_label;
+use crate::lan_discovery::{LanDevice, lan_group_of};
+use crate::net_dialog::lan_address_override;
+use crate::place_names::{share_label, shown_name};
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::{KnownFolder, Place, PlaceKind};
 use crate::theme;
@@ -1009,6 +1010,20 @@ impl Sidebar {
         let start = out.len();
         let drive_space = SettingsStore::try_global(cx)
             .is_none_or(|s| s.read(cx).settings.sidebar_drive_space);
+        // Mapped drives get their own group, apart from discovered devices and saved locations.
+        let has_mapped = {
+            use crate::layout::marks;
+            let editing = marks::on();
+            let settings = &SettingsStore::global(cx).read(cx).settings;
+            crate::layout::places::arranged(places, settings).iter().any(|p| {
+                matches!(p.kind, PlaceKind::Drive { remote: true, .. })
+                    && (editing || !settings.is_excluded_path(&p.path))
+                    && (editing || !settings.is_place_hidden(&p.path))
+            })
+        };
+        if has_mapped {
+            out.push(lan_group_label(t!("net.map_title").into_owned()).into_any_element());
+        }
         self.render_places(
             places,
             |kind| matches!(kind, PlaceKind::Drive { remote: true, .. }),
@@ -1017,10 +1032,11 @@ impl Sidebar {
             out,
             cx,
         );
-        // Live local-network devices, in their own groups before the saved and recent locations.
-        // Drawing reads the session cache only: no row is contacted here; a computer connects its
-        // shares through the existing tree expansion, an OpenList node carries its mount URL.
-        let (lan_devices, lan_openlist): (Vec<LanDevice>, bool) = {
+        // Live local-network devices, grouped by kind (computer, share, OpenList) before the saved
+        // and recent locations. Drawing reads the session cache only: no row is contacted here; a
+        // computer connects its shares through the existing tree expansion, an OpenList node
+        // carries its mount URL.
+        let (lan_devices, lan_openlist) = {
             let store = SettingsStore::global(cx).read(cx);
             if store.settings.lan_discovery {
                 (
@@ -1052,9 +1068,10 @@ impl Sidebar {
             let shares: Vec<(PathBuf, String)> = shares
                 .into_iter()
                 .map(|share| {
-                    let label = crate::place_names::shown_name(names, &share)
-                        .unwrap_or_else(|| share_label(&share));
-                    (share, label)
+                    let label = shown_name(names, &share).unwrap_or_else(|| share_label(&share));
+                    let path = lan_address_override(names, &crate::place_names::key(&share))
+                        .map_or_else(|| share.clone(), PathBuf::from);
+                    (path, label)
                 })
                 .collect();
             // Saved SFTP and WebDAV locations; not contacted until expanded or opened.
@@ -1062,9 +1079,10 @@ impl Sidebar {
                 .remote_places
                 .iter()
                 .map(|p| {
-                    let label = crate::place_names::shown_name(names, &p.url)
-                        .unwrap_or_else(|| remote_label(&p.url));
-                    (p.url.clone(), label)
+                    let label = shown_name(names, &p.url).unwrap_or_else(|| remote_label(&p.url));
+                    let path = lan_address_override(names, &crate::place_names::key(&p.url))
+                        .map_or_else(|| p.url.clone(), PathBuf::from);
+                    (path, label)
                 })
                 .collect();
             (shares, remotes)
@@ -1072,9 +1090,9 @@ impl Sidebar {
         if !shares.is_empty() || !remotes.is_empty() {
             out.push(lan_group_label(t!("lan.saved").into_owned()).into_any_element());
         }
-        for (share, label) in shares {
+        for (path, label) in shares {
             self.render_tree(
-                &share,
+                &path,
                 label,
                 None,
                 TreeIcon::Place(Icon::NetDrive),
@@ -1086,9 +1104,9 @@ impl Sidebar {
                 cx,
             );
         }
-        for (url, label) in remotes {
+        for (path, label) in remotes {
             self.render_tree(
-                &url,
+                &path,
                 label,
                 None,
                 TreeIcon::Place(Icon::NetDrive),
@@ -1104,9 +1122,11 @@ impl Sidebar {
     }
 
     /// Discovered devices under the Network heading, one small heading per non-empty group, then
-    /// the rows. Computer rows are UNC roots (`\\host`); expanding one goes through the existing
-    /// `render_tree`/`NetProbe::shares` path, so discovery itself never signs in or maps a drive.
-    /// OpenList rows keep `openlist://host:port` as their mount path for the remote driver.
+    /// the rows. Groups come from `lan_group_of` (computer, share, OpenList); permanently and
+    /// session-hidden devices are left out, and a custom name in `place_names` replaces the
+    /// device's own label. Computer rows are UNC roots (`\\host`); expanding one goes through the
+    /// existing `render_tree`/`NetProbe::shares` path, so discovery itself never signs in or maps a
+    /// drive. OpenList rows keep `openlist://host:port` as their mount path for the remote driver.
     fn render_lan_devices(
         &self,
         devices: &[LanDevice],
@@ -1115,31 +1135,63 @@ impl Sidebar {
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
-        let groups: [(LanKind, String, Icon); 2] = [
+        let (hidden, session_hidden, names) = {
+            let store = SettingsStore::global(cx).read(cx);
             (
-                LanKind::Computer,
+                store.settings.lan_hidden_devices.clone(),
+                store.state.get().lan_session_hidden.clone(),
+                store.settings.place_names.clone(),
+            )
+        };
+        let groups: [(&str, String, Icon, bool); 3] = [
+            (
+                "computer",
                 t!("lan.computers").into_owned(),
                 Icon::NetDrive,
+                true,
             ),
             (
-                LanKind::OpenList,
+                "share",
+                t!("lan.shares").into_owned(),
+                Icon::NetDrive,
+                true,
+            ),
+            (
+                "openlist",
                 t!("lan.openlist").into_owned(),
                 Icon::Globe,
+                openlist,
             ),
         ];
-        for (kind, title, icon) in groups {
-            if kind == LanKind::OpenList && !openlist {
+        for (group, title, icon, enabled) in groups {
+            if !enabled {
                 continue;
             }
-            let mut headed = false;
-            for device in devices.iter().filter(|d| d.kind == kind) {
-                if !headed {
-                    out.push(lan_group_label(title.clone()).into_any_element());
-                    headed = true;
-                }
+            let listed: Vec<(PathBuf, String)> = devices
+                .iter()
+                .filter(|d| lan_group_of(d) == group)
+                .filter(|d| {
+                    !hidden.iter().any(|h| h == &d.id)
+                        && !session_hidden.iter().any(|h| h == &d.id)
+                })
+                .map(|d| {
+                    let label = names
+                        .get(&crate::place_names::key(&d.path))
+                        .cloned()
+                        .unwrap_or_else(|| d.label.clone());
+                    let path = lan_address_override(&names, &d.id)
+                        .map_or_else(|| d.path.clone(), PathBuf::from);
+                    (path, label)
+                })
+                .collect();
+            if listed.is_empty() {
+                continue;
+            }
+            out.push(lan_group_label(title).into_any_element());
+            for (path, label) in listed {
                 self.render_tree(
-                    &device.path,
-                    device.label.clone(),
+                    &path,
+                    label,
                     None,
                     TreeIcon::Place(icon),
                     0,
@@ -1183,12 +1235,16 @@ impl Sidebar {
             }
             _ => None,
         };
-        let label = crate::place_names::place_label(
-            &SettingsStore::global(cx).read(cx).settings.place_names,
-            place,
-        );
+        let (names, path) = {
+            let store = SettingsStore::global(cx).read(cx);
+            let names = store.settings.place_names.clone();
+            let path = lan_address_override(&names, &crate::place_names::key(&place.path))
+                .map_or_else(|| place.path.clone(), PathBuf::from);
+            (names, path)
+        };
+        let label = crate::place_names::place_label(&names, place);
         self.render_tree(
-            &place.path,
+            &path,
             label,
             space,
             TreeIcon::Place(icon),
@@ -1417,6 +1473,25 @@ pub(in crate::workspace) fn place_default_name(
         .iter()
         .any(|p| same(&p.url))
         .then(|| remote_label(path))
+        .or_else(|| {
+            // Discovered LAN devices: their UNC root or OpenList URL has no folder name of its
+            // own, so the default is the bare host (or the protocol name) and the custom name
+            // comes from `place_names`.
+            if !settings.lan_discovery {
+                return None;
+            }
+            if let Some(server) = arke_core::net::bare_server(path) {
+                return Some(settings.place_name(path).unwrap_or(server).to_owned());
+            }
+            if path.to_str().is_some_and(|s| s.starts_with("openlist://")) {
+                return Some(
+                    settings
+                        .place_name(path)
+                        .map_or_else(|| t!("net.proto_openlist").into_owned(), str::to_owned),
+                );
+            }
+            None
+        })
 }
 
 /// Button next to the Network header: opens Arke's "Add network location" dialog.

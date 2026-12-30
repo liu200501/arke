@@ -290,6 +290,17 @@ pub(crate) enum LastTabAction {
     Home,
 }
 
+/// What deleting an auto-discovered Network device does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum LanForgetMode {
+    /// Remove it from the rows of this run only.
+    #[default]
+    Session,
+    /// Remember its id and never auto-discover it again.
+    Permanent,
+}
+
 /// Details list style: Everything 1.5, Windows Explorer, Custom (Arke's adjustable stripes), None.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1283,8 +1294,15 @@ pub(crate) struct Settings {
     /// shown and the window is active. Only this computer's local /24 subnets are asked.
     pub(crate) lan_discovery: bool,
     /// Include OpenList services found by the light public-settings fingerprint in the Network
-    /// section. Off: only the SMB host probe runs, and OpenList rows already cached are hidden.
+    /// section. Off by default: auto-discovery only lists SMB computers; Off also hides OpenList
+    /// rows already cached from an earlier run.
     pub(crate) lan_openlist: bool,
+    /// What deleting an auto-discovered Network device does: this session only, or permanently.
+    pub(crate) lan_forget_mode: LanForgetMode,
+    /// Ids of auto-discovered Network devices the user chose not to show again.
+    pub(crate) lan_hidden_devices: Vec<String>,
+    /// Show "Map network drive" on a discovered Network device's context menu.
+    pub(crate) lan_map_drive: bool,
     /// Right-click "Properties (R)" opens Windows' own dialog instead of Arke's.
     pub(crate) properties_use_windows: bool,
     /// Details list style: Everything, Windows, Custom, or None.
@@ -1706,7 +1724,10 @@ impl Default for Settings {
             sidebar_follow: false,
             sidebar_drive_space: true,
             lan_discovery: true,
-            lan_openlist: true,
+            lan_openlist: false,
+            lan_forget_mode: LanForgetMode::default(),
+            lan_hidden_devices: Vec::new(),
+            lan_map_drive: false,
             properties_use_windows: false,
             list_style: ListStyle::default(),
             collapsed_sections: Vec::new(),

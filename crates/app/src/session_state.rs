@@ -74,6 +74,10 @@ pub(crate) struct SessionState {
     /// Shown at once on the next start while the background scan refreshes it; never written as a
     /// setting and never holding credentials.
     pub(crate) lan_devices: Vec<crate::lan_discovery::LanDevice>,
+    /// Ids of auto-discovered Network devices removed for this session only (`forget_device`).
+    /// Never written to `session.json`: a later run can discover them again.
+    #[serde(skip)]
+    pub(crate) lan_session_hidden: Vec<String>,
     /// Every window open when Arke last quit, the one used last first, for "New windows open to:
     /// Last tabs" (`session.rs`).
     pub(crate) session_windows: Vec<SessionWindow>,

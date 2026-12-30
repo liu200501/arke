@@ -28,6 +28,7 @@ use super::layout;
 use super::{DropPlace, TakesDrops as _};
 use super::{Explorer, ExplorerEvent, FocusOtherPane, GoBack, GoForward, ViewMode};
 use crate::a11y::A11yExt as _;
+use crate::prefs::Col;
 use crate::theme::{self, UiFont as _};
 
 pub(super) mod buttons;
@@ -200,6 +201,109 @@ fn accept_drops_into(
 }
 
 impl Explorer {
+    /// Column header frame: Everything's measured header background (with the sorted column's
+    /// darker shade in dark mode) and Windows Explorer's measured header fill, bottom hairline,
+    /// column separators and hover. Custom and None keep the header as it was.
+    fn render_header_frame(&self, cx: &mut Context<Self>) -> AnyElement {
+        let style = theme::list_style();
+        // The header's sideways offset comes from the list's own scroll handle (SideScroll reads
+        // the same one); `measured.header_x` is cleared before each render and would be None here.
+        let scroll_x = self
+            .scroll
+            .0
+            .borrow()
+            .base_handle
+            .offset()
+            .x
+            .min(px(0.));
+        let sorted = (style == 0)
+            .then(|| self.sorted_column_rect(scroll_x))
+            .flatten();
+        let separators = (style == 1).then(|| self.windows_header_separators(scroll_x));
+        div()
+            .debug_selector(|| "list-header-frame".to_owned())
+            .relative()
+            .flex_none()
+            .h(theme::h_header())
+            .when(style == 0, |d| d.bg(theme::everything_header_bg()))
+            .when(style == 1, |d| {
+                d.bg(theme::windows_row_bg())
+                    .hover(|s| s.bg(theme::windows_header_hover()))
+            })
+            .when_some(sorted, |d, (left, width)| {
+                d.child(
+                    div()
+                        .absolute()
+                        .left(left)
+                        .top_0()
+                        .bottom_0()
+                        .w(width)
+                        .bg(theme::everything_header_sorted_bg()),
+                )
+            })
+            .child(self.render_header(cx))
+            .when(style == 1, |d| {
+                d.children(separators.unwrap_or_default()).child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .bottom_0()
+                        .h(px(1.))
+                        .bg(theme::windows_header_rule()),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// Position and width of the current sort column inside the header row.
+    fn sorted_column_rect(&self, scroll_x: Pixels) -> Option<(Pixels, Pixels)> {
+        if self.search.mode {
+            return None;
+        }
+        let cols = self.measured.cols?;
+        let base = theme::list_inset() + scroll_x + layout::row_pad_l();
+        let sorted = self.sort.column;
+        if Col::Name.sort_column() == Some(sorted) {
+            return Some((base, cols.name));
+        }
+        let mut x = base + cols.name;
+        for col in self.detail_columns() {
+            let w = self.col_width(col);
+            if col.sort_column() == Some(sorted) {
+                return Some((x + layout::col_gap(), w));
+            }
+            x += layout::col_gap() + w;
+        }
+        None
+    }
+
+    /// The 1 px separators between Windows Explorer's column headers, one in each column gap.
+    fn windows_header_separators(&self, scroll_x: Pixels) -> Vec<AnyElement> {
+        if self.search.mode {
+            return Vec::new();
+        }
+        let Some(cols) = self.measured.cols else {
+            return Vec::new();
+        };
+        let mut x = theme::list_inset() + scroll_x + layout::row_pad_l() + cols.name;
+        let mut lines = Vec::new();
+        for col in self.detail_columns() {
+            lines.push(
+                div()
+                    .absolute()
+                    .left(x + layout::col_gap() / 2.)
+                    .top_0()
+                    .bottom(theme::s_8())
+                    .w(px(1.))
+                    .bg(theme::windows_header_separator())
+                    .into_any_element(),
+            );
+            x += layout::col_gap() + self.col_width(col);
+        }
+        lines
+    }
+
     /// Floating layers over the list: path bar menus, context menu, Quick Look.
     fn render_floating(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         [
@@ -376,7 +480,7 @@ impl Render for Explorer {
                                                 || self.view_mode == ViewMode::Details)
                                             && !(self.search.global
                                                 && self.search.results.is_none()),
-                                        |d| d.child(self.render_header(cx)),
+                                        |d| d.child(self.render_header_frame(cx)),
                                     )
                                     .child(self.render_list_appearing(window, cx))
                                     // The status row under the list (`status_chip.rs`, #528):
@@ -660,7 +764,11 @@ impl Explorer {
                 .size_full()
                 .flex()
                 .rounded(theme::r_paper())
-                .bg(theme::paper())
+                .bg(if theme::list_style() == 1 {
+                    theme::windows_preview_bg()
+                } else {
+                    theme::paper()
+                })
                 .shadow(theme::elev_2())
                 .children(contents)
                 .child(self.preview_resize_handle(true, cx))

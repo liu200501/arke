@@ -364,12 +364,21 @@ fn bar(handle: ScrollHandle, drag: ScrollbarDrag, axis: Axis) -> gpui::Canvas<Hi
             let width = px(THUMB_THIN + (THUMB_WIDE - THUMB_THIN) * grow);
             let (thumb_bounds, hit_bounds, rail) = parts(axis, track, (start, length), width);
             let hit_bounds = widened(hit_bounds, reach);
-            if grow > 0. {
-                let rail_color: Hsla = theme::blend(theme::clear(), theme::wash(), grow).into();
+            let windows = theme::list_style() == 1;
+            if windows || grow > 0. {
+                let rail_color: Hsla = if windows {
+                    theme::windows_scrollbar_track().into()
+                } else {
+                    theme::blend(theme::clear(), theme::wash(), grow).into()
+                };
                 let thickness = rail.size.along(axis.invert());
                 window.paint_quad(gpui::fill(rail, rail_color).corner_radii(thickness / 2.));
             }
-            let color: Hsla = theme::blend(theme::line_strong(), theme::text_subtle(), grow).into();
+            let color: Hsla = if windows {
+                theme::windows_scrollbar_thumb().into()
+            } else {
+                theme::blend(theme::line_strong(), theme::text_subtle(), grow).into()
+            };
             window.paint_quad(gpui::fill(thumb_bounds, color).corner_radii(width / 2.));
 
             // Press on the thumb starts a drag; on the track pages toward the cursor.

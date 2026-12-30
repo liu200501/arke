@@ -4,7 +4,8 @@
 
 //! The file list's insets (#448): the rows (and the column header over
 //! them) start a little in from the sidebar, so a marquee started beside it starts in empty
-//! space. Row highlights match Everything 1.5: flush with the row, no top/bottom inset.
+//! space. In the default Everything style row highlights are flush with the 27.2 DIP rows (no
+//! top/bottom inset); Custom keeps Arke's inset.
 
 use super::*;
 use crate::settings::{Density, SettingsStore};
@@ -52,12 +53,23 @@ fn open_list(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestConte
 /// density's inset in from the paper's left edge, which touches the sidebar.
 #[gpui::test]
 fn row_highlights_are_inset_and_rows_start_in_from_the_sidebar(cx: &mut TestAppContext) {
+    assert_eq!(theme::list_style(), 0, "Everything is the default");
+    assert_eq!(theme::row_wash_inset(), px(0.));
+    assert_eq!(
+        theme::everything_row_height(),
+        theme::scaled_px(27.2),
+        "Everything's measured row height"
+    );
     let (view, cx) = open_list(cx);
     for (density, inset, wash) in DENSITIES {
         set_density(cx, density);
         assert_eq!(theme::list_inset(), px(inset), "{density:?}");
         assert_eq!(theme::row_wash_inset(), px(wash), "{density:?}");
         let pitch = f32::from(view.update(cx, |v, _| v.row_height()));
+        assert!(
+            near(pitch, f32::from(theme::everything_row_height())),
+            "{density:?}: Everything's row height does not follow density"
+        );
         let paper = drawn(cx, "paper");
         let (row0, row1) = (drawn(cx, "row-0"), drawn(cx, "row-1"));
         let (wash0, wash1) = (drawn(cx, "row-wash-0"), drawn(cx, "row-wash-1"));

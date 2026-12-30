@@ -185,6 +185,11 @@ impl Explorer {
                 .overflow_hidden()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())
+                .when(theme::list_style() == 1, |d| {
+                    d.bg(theme::windows_status_bg())
+                        .border_b_1()
+                        .border_color(theme::windows_status_rule())
+                })
                 .on_mouse_down(
                     MouseButton::Right,
                     cx.listener(|this, event: &MouseDownEvent, window, cx| {

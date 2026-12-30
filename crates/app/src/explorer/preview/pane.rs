@@ -2514,6 +2514,7 @@ pub(in crate::explorer) fn preview_frame(width: Pixels) -> gpui::Div {
         .gap(theme::s_12())
         .p(theme::s_16())
         .ui_font()
+        .when(theme::list_style() == 1, |d| d.bg(theme::windows_preview_bg()))
 }
 
 /// Width of the label column in the preview pane's Info list: the icon and the widest of

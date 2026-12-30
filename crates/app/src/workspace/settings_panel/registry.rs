@@ -1272,6 +1272,27 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["openlist", "network", "discover"])
     .holds(on_off!(lan_openlist)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 36),
+        "lan-forget-mode",
+        "settings.lan_forget_mode",
+        tabs_sidebar::lan_forget_mode,
+    )
+    .sub()
+    .words(&["delete", "remove", "session", "permanent", "hide"])
+    .holds(plain!(lan_forget_mode, |s| label_of(
+        &tabs_sidebar::lan_forget_mode_options(),
+        &s.lan_forget_mode
+    ))),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 38),
+        "lan-map-drive",
+        "settings.lan_map_drive",
+        tabs_sidebar::lan_map_drive,
+    )
+    .sub()
+    .words(&["map network drive", "letter", "smb"])
+    .holds(on_off!(lan_map_drive)),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(

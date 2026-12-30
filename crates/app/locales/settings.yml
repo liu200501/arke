@@ -3551,6 +3551,78 @@ settings.lan_openlist:
   uk: Показувати службы OpenList
   sk: Zobrazovať služby OpenList
   cs: Zobrazovat služby OpenList
+settings.lan_forget_mode:
+  en: Delete auto-discovered devices
+  zh-TW: 刪除自動發現的裝置
+  zh-CN: 删除自动发现的设备
+  de: Automatisch gefundene Geräte löschen
+  es: Eliminar dispositivos detectados automáticamente
+  pt-BR: Excluir dispositivos descobertos automaticamente
+  ja: 自動検出したデバイスを削除
+  ru: "Удалить автоматически найденные устройства"
+  fr: "Supprimer les appareils détectés automatiquement"
+  ko: 자동 검색된 장치 삭제
+  th: "ลบอุปกรณ์ที่ค้นพบอัตโนมัติ"
+  vi: Xóa thiết bị được tự tìm
+  it: Elimina dispositivi rilevati automaticamente
+  pl: Usuwaj automatycznie wykryte urządzenia
+  uk: Видалити автоматично знайдені пристрої
+  sk: Odstrániť automaticky nájdené zariadenia
+  cs: Odstranit automaticky nalezená zařízení
+settings.lan_forget_mode_session:
+  en: Only for this session
+  zh-TW: 只刪本次工作階段
+  zh-CN: 只删本次会话
+  de: Nur für diese Sitzung
+  es: Solo para esta sesión
+  pt-BR: Apenas para esta sessão
+  ja: このセッションのみ
+  ru: "Только для текущего сеанса"
+  fr: "Uniquement pour cette session"
+  ko: 이번 세션만
+  th: "เฉพาะเซสชันนี้"
+  vi: Chỉ trong phiên này
+  it: Solo per questa sessione
+  pl: Tylko na tę sesję
+  uk: Лише для поточного сеансу
+  sk: Iba pre túto reláciu
+  cs: Pouze pro toto sezení
+settings.lan_forget_mode_permanent:
+  en: Never show again
+  zh-TW: 永久不再顯示
+  zh-CN: 永久不再显示
+  de: Nie wieder anzeigen
+  es: No volver a mostrar
+  pt-BR: Nunca mostrar novamente
+  ja: 今後は表示しない
+  ru: "Больше не показывать"
+  fr: "Ne plus jamais afficher"
+  ko: 다시 표시하지 않음
+  th: "ไม่แสดงอีกเลย"
+  vi: Không hiển thị lại nữa
+  it: Non mostrare più
+  pl: Nigdy więcej nie pokazuj
+  uk: Більше не показувати
+  sk: Nikdy viac nezobrazovať
+  cs: Už nikdy nezobrazovat
+settings.lan_map_drive:
+  en: Extra mapped drive
+  zh-TW: 額外對應磁碟機
+  zh-CN: 额外映射盘符
+  de: Zusätzliches zugeordnetes Laufwerk
+  es: Unidad asignada adicional
+  pt-BR: Unidade mapeada adicional
+  ja: 追加の割り当てドライブ
+  ru: "Дополнительный сопоставленный диск"
+  fr: "Lecteur mappé supplémentaire"
+  ko: 추가 매핑 드라이브
+  th: "ไดรฟ์ที่แมปเพิ่มเติม"
+  vi: Ổ đĩa được ánh xạ thêm
+  it: Unità mappata aggiuntiva
+  pl: Dodatkowy zamapowany dysk
+  uk: Додатковий підключений диск
+  sk: Ďalšie namapované zariadenie
+  cs: Další namapovaná jednotka
 settings.sidebar_drive_space:
   en: Show drives' free space and usage bar
   zh-TW: 顯示磁碟剩餘空間與使用量條
@@ -10724,3 +10796,57 @@ settings.unique_list_style_none:
   uk: "None"
   sk: "None"
   cs: "None"
+lan.shares:
+  en: Shares
+  zh-TW: 共用
+  zh-CN: 共享
+  de: Freigaben
+  es: Recursos compartidos
+  pt-BR: Compartilhamentos
+  ja: 共有
+  ru: Общие папки
+  fr: Partages
+  ko: 공유
+  th: การแชร์
+  vi: Chia sẻ
+  it: Condivisioni
+  pl: Udziały
+  uk: Спільні теки
+  sk: Zdieľané priestory
+  cs: Sdílené složky
+network.edit:
+  en: Edit
+  zh-TW: 編輯
+  zh-CN: 编辑
+  de: Bearbeiten
+  es: Editar
+  pt-BR: Editar
+  ja: 編集
+  ru: Изменить
+  fr: Modifier
+  ko: 편집
+  th: แก้ไข
+  vi: Chỉnh sửa
+  it: Modifica
+  pl: Edytuj
+  uk: Редагувати
+  sk: Upraviť
+  cs: Upravit
+lan.forget_session:
+  en: Remove for this session only
+  zh-TW: 只刪本次工作階段
+  zh-CN: 只删本次会话
+  de: Nur für diese Sitzung entfernen
+  es: Quitar solo para esta sesión
+  pt-BR: Remover apenas para esta sessão
+  ja: このセッションのみ削除
+  ru: Удалить только для текущего сеанса
+  fr: Retirer uniquement pour cette session
+  ko: 이번 세션에서만 제거
+  th: ลบเฉพาะเซสชันนี้
+  vi: Chỉ xóa trong phiên này
+  it: Rimuovi solo per questa sessione
+  pl: Usuń tylko na tę sesję
+  uk: Видалити лише для поточного сеансу
+  sk: Odstrániť iba pre túto reláciu
+  cs: Odebrat pouze pro toto sezení

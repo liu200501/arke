@@ -11,9 +11,10 @@ use std::sync::Arc;
 use gpui::{Context, Entity, Window};
 use rust_i18n::t;
 
+use super::menu::{LanEditPayload, parse_lan_cmd};
 use super::{Sidebar, SidebarAction, SidebarEvent};
 use crate::explorer::Explorer;
-use crate::settings::SettingsStore;
+use crate::settings::{LanForgetMode, SettingsStore};
 use crate::shell::PlaceKind;
 use crate::workspace::Workspace;
 use crate::workspace::workspace_card::For as CardFor;
@@ -154,6 +155,46 @@ impl Workspace {
         }
     }
 
+    /// Opens the edit form (display name + address) for a configured Network item, including an
+    /// auto-discovered device (whose address is kept as a local override).
+    fn open_edit_dialog(
+        &mut self,
+        edit: &LanEditPayload,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let original = PathBuf::from(&edit.path);
+        let (default_name, name, address) = {
+            let store = SettingsStore::global(cx).read(cx);
+            let settings = &store.settings;
+            let places = Arc::clone(&self.active_view().read(cx).places);
+            let shares = store.state.get().net_places.clone();
+            let default = super::tree::place_default_name(settings, &shares, &places, &original)
+                .unwrap_or_else(|| super::display_name(&original));
+            let name = settings
+                .place_name(&original)
+                .map_or_else(|| default.clone(), str::to_owned);
+            let fallback_key = crate::place_names::key(&original);
+            let id = edit.id.as_deref().unwrap_or(&fallback_key);
+            let address = crate::net_dialog::lan_address_override(&settings.place_names, id)
+                .map_or_else(|| original.display().to_string(), str::to_owned);
+            (default, name, address)
+        };
+        self.open_net_dialog(
+            crate::net_dialog::NetDialogKind::Edit {
+                path: original,
+                device_id: edit.id.clone(),
+                default_name,
+                name,
+                address,
+                remote_place: edit.remote_place,
+            },
+            None,
+            window,
+            cx,
+        );
+    }
+
     #[expect(clippy::too_many_lines, reason = "One arm per sidebar action")]
     pub(in crate::workspace) fn run_sidebar_action(
         &mut self,
@@ -165,8 +206,16 @@ impl Workspace {
         self.close_sub_menu(window, cx);
         self.menu = None;
         match action {
-            // Their rows open a submenu (`submenu.rs`).
-            SidebarAction::MoreOptions(_) | SidebarAction::GroupsFor(_) => {}
+            // Their rows open a submenu (`submenu.rs`), except the encoded "Edit" of a Network
+            // item, which opens the display name + address edit dialog.
+            SidebarAction::GroupsFor(_) => {}
+            SidebarAction::MoreOptions(path) => {
+                if let Some(("edit", json)) = parse_lan_cmd(&path)
+                    && let Ok(edit) = serde_json::from_str::<LanEditPayload>(json)
+                {
+                    self.open_edit_dialog(&edit, window, cx);
+                }
+            }
             SidebarAction::ShelfToHere { .. }
             | SidebarAction::ShelfClear
             | SidebarAction::ShelfRemove(_)
@@ -480,7 +529,41 @@ impl Workspace {
                 });
             }
             SidebarAction::ForgetShare(share) => {
-                SettingsStore::global(cx).update(cx, |s, cx| s.forget_share(&share, cx));
+                if let Some((command, id)) = parse_lan_cmd(&share) {
+                    let permanent = match command {
+                        "permanent" => true,
+                        "session" => false,
+                        // "mode": what Settings › Network chose (only this session / permanently).
+                        _ => matches!(
+                            SettingsStore::global(cx).read(cx).settings.lan_forget_mode,
+                            LanForgetMode::Permanent
+                        ),
+                    };
+                    let edited_path = permanent
+                        .then(|| {
+                            SettingsStore::global(cx)
+                                .read(cx)
+                                .state
+                                .get()
+                                .lan_devices
+                                .iter()
+                                .find(|d| d.id == id)
+                                .map(|d| d.path.clone())
+                        })
+                        .flatten();
+                    crate::lan_discovery::forget_device(id, permanent, cx);
+                    if let Some(path) = edited_path {
+                        SettingsStore::global(cx).update(cx, |s, cx| {
+                            s.update(|st| {
+                                st.place_names.remove(&crate::place_names::key(&path));
+                                st.place_names
+                                    .remove(&crate::net_dialog::lan_addr_key(id));
+                            }, cx);
+                        });
+                    }
+                } else {
+                    SettingsStore::global(cx).update(cx, |s, cx| s.forget_share(&share, cx));
+                }
             }
             SidebarAction::ForgetRemote(url) => self.forget_remote(&url, cx),
             SidebarAction::RequireSecure(url) => {

@@ -116,6 +116,8 @@ mod lan_unsupported {
         pub host: String,
         /// Answering port.
         pub port: u16,
+        /// Resolved device name (falls back to `host`).
+        pub name: String,
     }
 
     pub fn discovry(

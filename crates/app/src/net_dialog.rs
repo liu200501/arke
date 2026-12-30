@@ -41,7 +41,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::dropdown;
 use crate::scrollbar::ScrollbarDrag;
-use crate::settings::RemotePlace;
+use crate::settings::{RemotePlace, SettingsStore};
 use crate::shell::{NetConnect, Shell};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -49,6 +49,21 @@ use crate::theme;
 actions!(net_dialog, [NetDialogCancel]);
 
 const CONTEXT: &str = "NetDialog";
+
+/// Reserved key namespace in `Settings::place_names` for local address overrides of Network rows.
+/// A path key never starts with `@`, so these entries cannot collide with a place's custom name.
+const LAN_ADDR_PREFIX: &str = "@lan-addr:";
+
+pub(crate) fn lan_addr_key(id: &str) -> String {
+    format!("{LAN_ADDR_PREFIX}{id}")
+}
+
+pub(crate) fn lan_address_override(
+    names: &crate::place_names::Names,
+    id: &str,
+) -> Option<&str> {
+    names.get(&lan_addr_key(id)).map(String::as_str)
+}
 
 pub(crate) fn bind_keys(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", NetDialogCancel, Some(CONTEXT))]);
@@ -65,6 +80,21 @@ pub(crate) enum NetDialogKind {
     RemoteLogin {
         url: PathBuf,
         key_file: Option<PathBuf>,
+    },
+    /// Edit a configured Network item's display name and address without connecting.
+    Edit {
+        /// Original path or URL, also the key of the item's custom name.
+        path: PathBuf,
+        /// Stable id for a discovered device, whose address is a local override.
+        device_id: Option<String>,
+        /// Name to show when no custom name is set.
+        default_name: String,
+        /// Current display name (custom or default).
+        name: String,
+        /// Current address (UNC path or URL).
+        address: String,
+        /// Whether `path` is one of `Settings::remote_places`, whose URL is updated in place.
+        remote_place: bool,
     },
 }
 
@@ -163,6 +193,8 @@ pub(crate) struct NetDialog {
     letter_list: Option<LetterList>,
     letter_scroll: UniformListScrollHandle,
     letter_scrollbar: ScrollbarDrag,
+    /// Display name in the Edit dialog.
+    name: Entity<TextInput>,
     folder: Entity<TextInput>,
     host: Entity<TextInput>,
     port: Entity<TextInput>,
@@ -199,6 +231,7 @@ impl NetDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let name = cx.new(|cx| TextInput::new("", cx).key_stop());
         let folder = cx.new(|cx| TextInput::new(r"\\server\share", cx).key_stop());
         let host = cx.new(|cx| TextInput::new(t!("net.host_hint").to_string(), cx).key_stop());
         let port = cx.new(|cx| TextInput::new("22", cx).key_stop());
@@ -210,7 +243,16 @@ impl NetDialog {
             input.set_masked(true, cx);
             input
         });
-        let inputs = [&folder, &host, &port, &path, &key_file, &user, &password]
+        if let NetDialogKind::Edit {
+            name: current_name,
+            address,
+            ..
+        } = &kind
+        {
+            name.update(cx, |i, cx| i.set_text(current_name.clone(), cx));
+            folder.update(cx, |i, cx| i.set_text(address.clone(), cx));
+        }
+        let inputs = [&name, &folder, &host, &port, &path, &key_file, &user, &password]
             .into_iter()
             .map(|input| cx.subscribe_in(input, window, Self::on_input))
             .collect();
@@ -248,6 +290,7 @@ impl NetDialog {
         // Ready to type right away: sign-in focuses the user name (or the password when the user
         // is known), mapping focuses the folder.
         let first = match &kind {
+            NetDialogKind::Edit { .. } => name.focus_handle(cx),
             NetDialogKind::Login { .. } => user.focus_handle(cx),
             NetDialogKind::Map { .. } if protocol == Protocol::Smb => folder.focus_handle(cx),
             NetDialogKind::Map { .. } => host.focus_handle(cx),
@@ -268,6 +311,7 @@ impl NetDialog {
             letter_list: None,
             letter_scroll: UniformListScrollHandle::new(),
             letter_scrollbar: ScrollbarDrag::default(),
+            name,
             folder,
             host,
             port,
@@ -480,6 +524,10 @@ impl NetDialog {
         if self.busy {
             return;
         }
+        if matches!(self.kind, NetDialogKind::Edit { .. }) {
+            self.submit_edit(cx);
+            return;
+        }
         if self.is_remote() {
             self.submit_remote(cx);
             return;
@@ -550,6 +598,79 @@ impl NetDialog {
             });
         })
         .detach();
+    }
+
+    /// Saves the edited display name and address without connecting. A saved remote place's URL
+    /// is updated in its `RemotePlace`; everything else keeps the address as a local override in
+    /// `Settings::place_names` so the sidebar shows and opens what the user typed, and a session
+    /// share's path follows the edit too.
+    fn submit_edit(&mut self, cx: &mut Context<Self>) {
+        let NetDialogKind::Edit {
+            path,
+            device_id,
+            default_name,
+            remote_place,
+            ..
+        } = &self.kind
+        else {
+            return;
+        };
+        let name = crate::place_names::clean_name(&self.name.read(cx).committed_text());
+        let address = self.folder.read(cx).committed_text();
+        let address = address.trim().trim_matches('"').trim().to_owned();
+        if address.is_empty() {
+            self.error = Some(t!("net.need_host").into_owned().into());
+            cx.notify();
+            return;
+        }
+        if !address.contains("://") && !arke_core::net::is_smb_address(&address) {
+            self.error = Some(t!("net.bad_address").into_owned().into());
+            cx.notify();
+            return;
+        }
+        let original = path.clone();
+        let new_path = PathBuf::from(&address);
+        let key = crate::place_names::key(&original);
+        let addr_key = lan_addr_key(device_id.as_deref().unwrap_or(&key));
+        let default_name = default_name.clone();
+        let remote_place = *remote_place;
+        SettingsStore::global(cx).update(cx, |store, cx| {
+            if !remote_place {
+                store.state.change_if(|state| {
+                    let mut changed = false;
+                    for share in &mut state.net_places {
+                        if *share == original {
+                            *share = new_path.clone();
+                            changed = true;
+                        }
+                    }
+                    changed
+                });
+            }
+            store.update(|st| {
+                if name.is_empty() || name == default_name {
+                    st.place_names.remove(&key);
+                } else {
+                    st.place_names.insert(key.clone(), name.clone());
+                }
+                if remote_place && new_path != original {
+                    if let Some(saved) = st.remote_places.iter_mut().find(|p| p.url == original) {
+                        let custom = st.place_names.remove(&key);
+                        saved.url = new_path.clone();
+                        let new_key = crate::place_names::key(&new_path);
+                        if let Some(custom) = custom {
+                            st.place_names.insert(new_key, custom);
+                        }
+                    }
+                    st.place_names.remove(&addr_key);
+                } else if new_path == original {
+                    st.place_names.remove(&addr_key);
+                } else {
+                    st.place_names.insert(addr_key.clone(), address.clone());
+                }
+            }, cx);
+        });
+        cx.emit(NetDialogEvent::Closed);
     }
 
     /// SFTP or WebDAV: trusts a confirmed host key, signs in and checks the folder opens, all in
@@ -877,6 +998,11 @@ impl NetDialog {
     /// Title, intro line and OK button text.
     fn texts(&self) -> (String, String, String) {
         match &self.kind {
+            NetDialogKind::Edit { .. } => (
+                t!("network.edit").into_owned(),
+                t!("menu.edit_address").into_owned(),
+                t!("owncmd.save").into_owned(),
+            ),
             NetDialogKind::Login { share } => (
                 t!("net.login_title").into_owned(),
                 t!("net.login_intro", name = share.display()).into_owned(),
@@ -1186,6 +1312,22 @@ impl NetDialog {
         )
     }
 
+    /// Display name and address of a configured Network item, with no connection controls.
+    fn render_edit_fields(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_12())
+            .child(labeled(
+                t!("menu.rename").into_owned(),
+                field(&self.name, window, cx),
+            ))
+            .child(labeled(
+                t!("menu.edit_address").into_owned(),
+                field(&self.folder, window, cx),
+            ))
+    }
+
     fn render_smb_fields(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let is_map = matches!(self.kind, NetDialogKind::Map { .. });
         div()
@@ -1456,6 +1598,7 @@ impl Render for NetDialog {
         };
         self.sync_letter_list(window, cx);
         let (title, intro, ok) = self.texts();
+        let is_edit = matches!(self.kind, NetDialogKind::Edit { .. });
         let is_map = matches!(self.kind, NetDialogKind::Map { .. });
         let remote = self.is_remote();
         let (ok, ok_danger) = match &self.pending_key {
@@ -1507,27 +1650,32 @@ impl Render for NetDialog {
                 }
             }))
             .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
-            .when(is_map, |d| d.child(self.render_protocols(cx)))
-            .child(div().text_color(theme::text_muted()).child(intro))
-            .when(!remote, |d| d.child(self.render_smb_fields(window, cx)))
-            .when(remote, |d| d.child(self.render_remote_fields(window, cx)))
+            .when(is_edit, |d| d.child(self.render_edit_fields(window, cx)))
+            .when(!is_edit && is_map, |d| d.child(self.render_protocols(cx)))
+            .when(!is_edit, |d| {
+                d.child(div().text_color(theme::text_muted()).child(intro))
+            })
+            .when(!is_edit && !remote, |d| d.child(self.render_smb_fields(window, cx)))
+            .when(!is_edit && remote, |d| d.child(self.render_remote_fields(window, cx)))
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })
-            .child(
-                Checkbox::new(
-                    "net-remember",
-                    t!("net.remember").into_owned(),
-                    self.remember,
+            .when(!is_edit, |d| {
+                d.child(
+                    Checkbox::new(
+                        "net-remember",
+                        t!("net.remember").into_owned(),
+                        self.remember,
+                    )
+                    .key_stop()
+                    .on_toggle(move |want, _, cx| {
+                        let _ = this.update(cx, |this, cx| {
+                            this.remember = want;
+                            cx.notify();
+                        });
+                    }),
                 )
-                .key_stop()
-                .on_toggle(move |want, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.remember = want;
-                        cx.notify();
-                    });
-                }),
-            )
+            })
             .children(self.render_host_key())
             .children(self.render_insecure())
             .children(self.render_redirect())

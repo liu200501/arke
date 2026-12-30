@@ -23,14 +23,15 @@ use arke_core::Entry;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, FocusHandle, KeyBinding, MouseButton,
     MouseDownEvent, Pixels, Role, ScrollHandle, SharedString, Window, actions, anchored, deferred,
-    div, point, prelude::*,
+    div, point, prelude::*, px, svg,
 };
 use rust_i18n::t;
 
 use super::view::cells::entry_icon;
 use super::{Explorer, ViewMode};
 use crate::a11y::A11yExt as _;
-use crate::components::{CheckState, check_box};
+use crate::assets::Icon;
+use crate::components::CheckState;
 use crate::prefs::Col;
 use crate::theme::{self, UiFont as _};
 
@@ -519,16 +520,15 @@ impl Explorer {
             .on_action(cx.listener(Self::on_type_filter_toggle))
             .on_action(cx.listener(Self::on_type_filter_close))
             .occlude()
-            .py(theme::menu_inset())
             .flex()
             .flex_col()
-            .w(theme::width_for_text(240.))
-            .rounded(theme::r_12())
-            .bg(theme::overlay())
-            .shadow(theme::elev_menu())
+            .w(theme::scaled_px(366.))
+            .border_1()
+            .border_color(theme::type_filter_border())
+            .bg(theme::type_filter_bg())
             .ui_font()
             .text_size(theme::fs_14())
-            .text_color(theme::text())
+            .text_color(theme::type_filter_text())
             .child(
                 div()
                     .id("type-filter-rows")
@@ -560,13 +560,51 @@ impl Explorer {
         Some(
             deferred(
                 anchored()
-                    .position(point(anchor.left(), anchor.bottom() + theme::s_4()))
+                    .position(point(anchor.left(), anchor.bottom()))
                     .snap_to_window_with_margin(theme::s_8())
                     .child(panel),
             )
             .with_priority(2)
             .into_any_element(),
         )
+    }
+
+    /// The Windows-native check box of one Type filter row: `#626262` edge, `#F3F3F3` fill and
+    /// `#005FB8` check, independent of the app's accent and theme.
+    fn type_filter_check_box(state: CheckState) -> gpui::Stateful<gpui::Div> {
+        div()
+            .id("type-filter-box")
+            .size(theme::icon())
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(theme::scaled_px(2.))
+            .border_1()
+            .border_color(theme::type_filter_check_border())
+            .bg(theme::type_filter_check_bg())
+            .when(state != CheckState::Unchecked, |d| {
+                d.child(match state {
+                    CheckState::Checked => svg()
+                        .path(Icon::Check.path())
+                        .size(theme::icon_sm())
+                        .text_color(theme::type_filter_check_mark())
+                        .into_any_element(),
+                    CheckState::Mixed => div()
+                        .w(theme::scaled_px(8.))
+                        .h(px(2.))
+                        .bg(theme::type_filter_check_mark())
+                        .into_any_element(),
+                    CheckState::Unchecked => div().into_any_element(),
+                })
+            })
+    }
+
+    fn type_filter_hover(d: gpui::Div) -> gpui::Div {
+        d.bg(theme::type_filter_hover_bg())
+            .border_t_1()
+            .border_b_1()
+            .border_color(theme::type_filter_hover_line())
     }
 
     fn type_filter_row(
@@ -580,10 +618,18 @@ impl Explorer {
         let group = SharedString::from(format!("type-filter-check-{ix}"));
         let label: SharedString = option.label.clone().into();
         let size = theme::icon();
-        let icon = option
-            .sample
-            .as_ref()
-            .map_or_else(|| super::kind_icon(FileKind::Other, size), |sample| entry_icon(sample, size));
+        let icon = if option.classes.contains(&TypeClass::Folder) {
+            svg()
+                .path(Icon::Folder.path())
+                .size(size)
+                .text_color(theme::type_filter_folder_blue())
+                .into_any_element()
+        } else {
+            option
+                .sample
+                .as_ref()
+                .map_or_else(|| super::kind_icon(FileKind::Other, size), |sample| entry_icon(sample, size))
+        };
         let toggled = match state {
             CheckState::Unchecked => gpui::Toggled::False,
             CheckState::Checked => gpui::Toggled::True,
@@ -601,23 +647,18 @@ impl Explorer {
             .flex_none()
             .items_center()
             .gap(theme::s_8())
-            .h(theme::h_ctl_md())
-            .mx(theme::menu_inset())
-            .pl(theme::s_8())
-            .pr(theme::s_16())
-            .rounded(theme::r_8())
-            .when(state == CheckState::Checked, |d| d.font_weight(theme::FW_STRONG))
-            .when(at, |d| d.bg(theme::wash_strong()))
+            .h(theme::type_filter_row_h())
+            .px(theme::s_8())
+            .text_color(theme::type_filter_text())
+            .when(at, Self::type_filter_hover)
             .when(!at, |d| {
-                d.cursor_pointer()
-                    .hover(|s| s.bg(theme::wash()))
-                    .active(|s| s.bg(theme::wash_strong()))
+                d.cursor_pointer().group_hover(group.clone(), Self::type_filter_hover)
             })
             .when(at, |d| d.cursor_pointer())
             .child(
                 div()
                     .flex_none()
-                    .child(check_box(state, Some(group)))
+                    .child(Self::type_filter_check_box(state))
                     .into_any_element(),
             )
             .child(icon)
@@ -626,7 +667,7 @@ impl Explorer {
                 div()
                     .flex_none()
                     .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
+                    .text_color(theme::type_filter_text())
                     .child(option.count.to_string()),
             )
             .tooltip(crate::workspace::tooltip(label))

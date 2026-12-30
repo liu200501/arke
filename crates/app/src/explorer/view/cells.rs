@@ -89,7 +89,10 @@ pub(in crate::explorer) fn row_wash(
         .debug_selector(move || format!("row-wash-{ix}"))
         .absolute()
         .left_0()
-        .right_0()
+        // Windows' row highlight ends at the last column, not through the row's right padding
+        // or the blank space beside the columns.
+        .when(style == 1, |d| d.right(super::super::layout::row_pad_r()))
+        .when(style != 1, |d| d.right_0())
         .top(inset)
         .bottom(inset)
         .rounded(theme::r_row())

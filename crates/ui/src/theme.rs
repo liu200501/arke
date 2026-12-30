@@ -605,6 +605,153 @@ pub fn list_style() -> u8 {
     LIST_STYLE.load(Ordering::Relaxed)
 }
 
+/// Everything 1.5's measured row height: 27.2 DIP at 100%, at the current interface scale
+/// (34 px at 125% scaling), for the Details list.
+pub fn everything_row_height() -> Pixels {
+    scaled_px(27.2)
+}
+
+/// Everything's measured column header background: dark `#202020` (normal) / `#393939` (sorted),
+/// light `#FFFFFF` for both.
+pub fn everything_header_bg() -> Rgba {
+    if is_dark() {
+        hex(0x202020)
+    } else {
+        hex(0xffffff)
+    }
+}
+
+pub fn everything_header_sorted_bg() -> Rgba {
+    if is_dark() {
+        hex(0x393939)
+    } else {
+        hex(0xffffff)
+    }
+}
+
+/// Windows Explorer's measured detail list and header background: no alternating rows.
+pub fn windows_row_bg() -> Rgba {
+    if is_dark() {
+        hex(0x191919)
+    } else {
+        hex(0xffffff)
+    }
+}
+
+/// The 1 px line under Windows Explorer's column headers.
+pub fn windows_header_rule() -> Rgba {
+    if is_dark() {
+        hex(0x3a3a3a)
+    } else {
+        hex(0xd6d6d6)
+    }
+}
+
+/// The 1 px vertical line between Windows Explorer's column headers (none between rows).
+pub fn windows_header_separator() -> Rgba {
+    if is_dark() {
+        hex(0x636363)
+    } else {
+        hex(0xe5e5e5)
+    }
+}
+
+/// Windows Explorer's column header under the pointer.
+pub fn windows_header_hover() -> Rgba {
+    if is_dark() {
+        hex(0x434343)
+    } else {
+        hex(0xd9ebf9)
+    }
+}
+
+/// Windows Explorer's measured sidebar selected item.
+pub fn windows_here_fill() -> Rgba {
+    if is_dark() {
+        hex(0x333333)
+    } else {
+        hex(0xd9d9d9)
+    }
+}
+
+/// Windows Explorer's measured preview pane, status bar, status bar bottom line, sidebar/list
+/// boundary and scrollbar colors. These are tokens for wiring the corresponding panes; the shared
+/// `paper()` / `surface()` / `line()` / `wash()` tokens stay untouched.
+pub fn windows_preview_bg() -> Rgba {
+    if is_dark() {
+        hex(0x222222)
+    } else {
+        hex(0xf9f9f9)
+    }
+}
+pub fn windows_status_bg() -> Rgba {
+    if is_dark() {
+        hex(0x1c1c1c)
+    } else {
+        hex(0xffffff)
+    }
+}
+pub fn windows_status_rule() -> Rgba {
+    if is_dark() {
+        hex(0x343435)
+    } else {
+        hex(0x383839)
+    }
+}
+pub fn windows_sidebar_divider() -> Rgba {
+    if is_dark() {
+        hex(0x202020)
+    } else {
+        hex(0xffffff)
+    }
+}
+pub fn windows_scrollbar_track() -> Rgba {
+    if is_dark() {
+        hex(0x171717)
+    } else {
+        hex(0xf0f0f0)
+    }
+}
+pub fn windows_scrollbar_thumb() -> Rgba {
+    if is_dark() {
+        hex(0x959595)
+    } else {
+        hex(0x858585)
+    }
+}
+
+/// Colors of the Windows-native Type dropdown, measured from a light menu in both themes.
+pub fn type_filter_bg() -> Rgba {
+    hex(0xf9f9f9)
+}
+pub fn type_filter_border() -> Rgba {
+    hex(0x646464)
+}
+pub fn type_filter_hover_bg() -> Rgba {
+    hex(0xc7e3fa)
+}
+pub fn type_filter_hover_line() -> Rgba {
+    hex(0x0078d4)
+}
+pub fn type_filter_check_border() -> Rgba {
+    hex(0x626262)
+}
+pub fn type_filter_check_bg() -> Rgba {
+    hex(0xf3f3f3)
+}
+pub fn type_filter_check_mark() -> Rgba {
+    hex(0x005fb8)
+}
+pub fn type_filter_folder_blue() -> Rgba {
+    hex(0x3fcff6)
+}
+pub fn type_filter_text() -> Rgba {
+    hex(0x000000)
+}
+pub fn type_filter_row_h() -> Pixels {
+    scaled_px(25.)
+}
+
 /// How far a list row's highlight stays inside the row at its top and bottom.
 /// Everything / Windows / None have flush stripes; Custom keeps Arke's inset.
 pub fn row_wash_inset() -> Pixels {
@@ -1370,6 +1517,9 @@ pub fn set_mica(on: bool) {
 
 /// Whether a translucent background (Mica, Mica Alt or Acrylic) is on. Pure black has none.
 pub fn mica() -> bool {
+    if list_style() == 1 {
+        return false;
+    }
     MICA.load(Ordering::Relaxed) && !pure_black()
 }
 
@@ -1682,6 +1832,9 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
 /// so text stays readable on bright wallpapers.
 pub fn frame() -> Rgba {
+    if list_style() == 1 {
+        return windows_row_bg();
+    }
     if frame_is_paper() {
         return paper();
     }
@@ -1708,6 +1861,9 @@ pub fn frame() -> Rgba {
 /// The frame's color without Mica's transparency, for what is drawn over the content (the
 /// collapsed sidebar opened on hover), which must hide what is under it.
 pub fn frame_solid() -> Rgba {
+    if list_style() == 1 {
+        return windows_row_bg();
+    }
     if frame_is_paper() {
         return surface();
     }
@@ -1719,6 +1875,9 @@ pub fn frame_solid() -> Rgba {
 /// the frame, so the active tab hardly stood out from the others (#1150): it is lifted a little
 /// toward the ink ([`HERE_LIFT_DARK`]), about as far as the selection is from the paper.
 pub fn here_fill() -> Rgba {
+    if list_style() == 1 {
+        return windows_here_fill();
+    }
     if frame_is_paper() {
         return selection();
     }
@@ -2176,7 +2335,8 @@ pub fn row_stripe() -> Rgba {
             let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
             alpha(p().ink, if is_dark() { percent * 0.7 } else { percent * 0.56 })
         }
-        1 | 3 => surface(),
+        1 => windows_row_bg(),
+        3 => surface(),
         _ => {
             if is_dark() {
                 hex(0x202020)
@@ -2191,7 +2351,8 @@ pub fn row_stripe() -> Rgba {
 pub fn row_stripe_even() -> Rgba {
     match list_style() {
         2 => clear(),
-        1 | 3 => surface(),
+        1 => windows_row_bg(),
+        3 => surface(),
         _ => {
             if is_dark() {
                 hex(0x000000)

@@ -18,7 +18,7 @@ use super::rows::{card, choice, choice_with, needs, sub_row, switch};
 use super::startup::{folder_row, unless_folder};
 use super::{Browse, Page, SettingsPanel};
 use crate::assets::Icon;
-use crate::settings::{HomePart, LastTabAction, NewTabAction, SidebarSection, TabLayout};
+use crate::settings::{HomePart, LanForgetMode, LastTabAction, NewTabAction, SidebarSection, TabLayout};
 
 /// Side or top.
 pub(super) fn tab_layout_options() -> [(TabLayout, Cow<'static, str>); 2] {
@@ -201,6 +201,45 @@ pub(super) fn lan_openlist(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
         t!("settings.lan_openlist"),
         switch("lan-openlist", p.s.lan_openlist, |st| {
             st.lan_openlist = !st.lan_openlist;
+        }),
+    );
+    needs(p.s.lan_discovery, row)
+}
+
+/// Under the discovery switch: what removing an auto-discovered device does.
+pub(super) fn lan_forget_mode_options() -> [(LanForgetMode, Cow<'static, str>); 2] {
+    [
+        (
+            LanForgetMode::Session,
+            t!("settings.lan_forget_mode_session"),
+        ),
+        (
+            LanForgetMode::Permanent,
+            t!("settings.lan_forget_mode_permanent"),
+        ),
+    ]
+}
+
+pub(super) fn lan_forget_mode(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let row = sub_row(
+        t!("settings.lan_forget_mode"),
+        choice(
+            "lan-forget-mode",
+            &lan_forget_mode_options(),
+            p.s.lan_forget_mode,
+            |st, v| st.lan_forget_mode = v,
+            p.ui,
+        ),
+    );
+    needs(p.s.lan_discovery, row)
+}
+
+/// Under the discovery switch: show "Map network drive" on a discovered device's menu.
+pub(super) fn lan_map_drive(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let row = sub_row(
+        t!("settings.lan_map_drive"),
+        switch("lan-map-drive", p.s.lan_map_drive, |st| {
+            st.lan_map_drive = !st.lan_map_drive;
         }),
     );
     needs(p.s.lan_discovery, row)
