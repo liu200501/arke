@@ -2,8 +2,8 @@
 // 所有颜色与几何来自 Everything.exe 1.5.0.1424b 实机逐像素测量。
 
 use gpui::{
-    App, Application, Bounds, Context, FocusHandle, MouseButton, MouseDownEvent,
-    MouseMoveEvent, Render, SharedString, Window, WindowOptions, actions, div, point, prelude::*,
+    App, Bounds, Context, FocusHandle, MouseButton,
+    Render, SharedString, Window, WindowOptions, actions, div, prelude::*,
     px, rgb,
 };
 use gpui_platform::application;
@@ -271,7 +271,7 @@ fn main() {
             WindowOptions {
                 window_bounds: Some(gpui::WindowBounds::Windowed(Bounds::centered(
                     None,
-                    size(px(1160.), px(760.)),
+                    gpui::Size { width: px(1160.), height: px(760.) },
                     cx,
                 ))),
                 titlebar: Some(gpui::TitlebarOptions {
@@ -290,4 +290,5 @@ fn main() {
         ).unwrap();
     });
 }
+
 
