@@ -21,6 +21,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          add-job-id-key: false
+          cache-all-crates: true
+          cache-workspace-crates: true
+          cache-on-failure: true
+          save-if: true
+
       - name: 编译 Windows AMD64（release-fast，GUI 子系统）
         shell: bash
         env:
