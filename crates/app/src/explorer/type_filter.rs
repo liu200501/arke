@@ -5,7 +5,7 @@
 //! The Details view's Type column filter: a checkbox dropdown under the Type header.
 //!
 //! Its options are the concrete types that occur in the folder shown: one for folders, one per
-//! lowercase extension (labelled by the extension itself, e.g. `MP4`), and one for files with no
+//! lowercase extension (labelled by the extension itself, e.g. `mp4`), and one for files with no
 //! extension ("File"). Several boxes may be checked; they are ORed with one another and ANDed with
 //! the search box's query (including its `type:` coarse presets) and the list's sort. None checked
 //! means every item.
@@ -86,8 +86,6 @@ pub(in crate::explorer) fn bind_keys(cx: &mut App) {
 pub(crate) enum TypeClass {
     /// A folder or a link to one.
     Folder,
-    /// `go.mod`, `go.sum`, `go.work`, `go.work.sum`: text, whatever `.mod` usually is.
-    GoModule,
     /// A file by its lowercase extension without the dot.
     Extension(String),
     /// A file with no extension.
@@ -98,9 +96,6 @@ pub(crate) enum TypeClass {
 pub(crate) fn type_class(entry: &Entry) -> TypeClass {
     if entry.is_dir_like() {
         return TypeClass::Folder;
-    }
-    if arke_core::filetype::is_go_module_file(&entry.name) {
-        return TypeClass::GoModule;
     }
     let ext = entry.extension();
     if ext.is_empty() {
@@ -139,8 +134,7 @@ pub(crate) fn type_options(entries: &[Entry]) -> Vec<TypeOption> {
         let (label, generic, sampleable) = match &class {
             TypeClass::Folder => (folder_label.clone(), false, true),
             TypeClass::NoExtension => (file_label.clone(), true, false),
-            TypeClass::GoModule => (arke_core::format::type_label(entry), false, true),
-            TypeClass::Extension(ext) => (ext.to_uppercase(), false, true),
+            TypeClass::Extension(ext) => (ext.clone(), false, true),
         };
         let group = groups.entry(label).or_insert_with(|| Group {
             classes: BTreeSet::new(),
@@ -285,8 +279,7 @@ impl TypeFilter {
         picked_matches(&self.picked, entry)
     }
 
-    /// The check state of `option`: unchecked, checked, or mixed when extensions of one type name
-    /// were split or joined by Windows' names arriving after part of them were picked.
+    /// The check state of `option`: unchecked, checked, or mixed when some of its classes are picked.
     pub(super) fn option_state(&self, option: &TypeOption) -> CheckState {
         option_state(&self.picked, option)
     }
@@ -716,9 +709,9 @@ mod tests {
     }
 
     #[test]
-    fn classes_keep_folders_go_files_and_unknown_extensions_apart() {
+    fn classes_follow_extensions() {
         assert_eq!(type_class(&folder("docs")), TypeClass::Folder);
-        assert_eq!(type_class(&file("go.mod")), TypeClass::GoModule);
+        assert_eq!(type_class(&file("go.mod")), TypeClass::Extension("mod".into()));
         assert_eq!(type_class(&file("a.MOD")), TypeClass::Extension("mod".into()));
         assert_eq!(type_class(&file("README")), TypeClass::NoExtension);
         assert_eq!(type_class(&file("a.TXT")), TypeClass::Extension("txt".into()));
@@ -745,9 +738,13 @@ mod tests {
             .unwrap();
         assert_eq!(txt.count, 2);
         let generic = options.last().unwrap();
-        assert_eq!(generic.count, 2, "no extension and unknown extension");
+        assert_eq!(generic.count, 1, "only the extensionless file");
         assert!(generic.classes.contains(&TypeClass::NoExtension));
-        assert!(generic.classes.contains(&TypeClass::Extension("qqq".into())));
+        let qqq = options
+            .iter()
+            .find(|o| o.classes.contains(&TypeClass::Extension("qqq".into())))
+            .unwrap();
+        assert_eq!(qqq.label, "qqq");
 
         let mut picked = BTreeSet::new();
         assert!(
@@ -768,7 +765,7 @@ mod tests {
             .filter(|e| picked_matches(&picked, e))
             .map(|e| &*e.name)
             .collect();
-        assert_eq!(shown, ["a.txt", "b.txt", "README", "x.qqq"], "checked types are ORed");
+        assert_eq!(shown, ["a.txt", "b.txt", "README"], "checked types are ORed");
         toggle_pick(&mut picked, txt);
         toggle_pick(&mut picked, generic);
         assert!(
