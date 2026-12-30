@@ -4,11 +4,11 @@
 
 //! The Details view's Type column filter: a checkbox dropdown under the Type header.
 //!
-//! Its options are the concrete types that occur in the folder shown: one for folders, one for
-//! each type of file (the Type column's own name, so Windows' names and the built-in table agree
-//! with the column), with files of no extension or no known type together as "File". Several
-//! boxes may be checked; they are ORed with one another and ANDed with the search box's query
-//! (including its `type:` coarse presets) and the list's sort. None checked means every item.
+//! Its options are the concrete types that occur in the folder shown: one for folders, one per
+//! lowercase extension (labelled by the extension itself, e.g. `MP4`), and one for files with no
+//! extension ("File"). Several boxes may be checked; they are ORed with one another and ANDed with
+//! the search box's query (including its `type:` coarse presets) and the list's sort. None checked
+//! means every item.
 //!
 //! The state lives on `Explorer` (`TypeFilter`), and its picks take part in `FilterKey`, so
 //! `ensure_filtered` recomputes the list as soon as a box changes, whether the query is empty or
@@ -140,16 +140,7 @@ pub(crate) fn type_options(entries: &[Entry]) -> Vec<TypeOption> {
             TypeClass::Folder => (folder_label.clone(), false, true),
             TypeClass::NoExtension => (file_label.clone(), true, false),
             TypeClass::GoModule => (arke_core::format::type_label(entry), false, true),
-            TypeClass::Extension(ext) => {
-                let label = arke_core::format::type_label(entry);
-                // No name Windows or the built-in table has for the extension: "File".
-                let fallback = t!("type.ext_file", ext = ext.to_uppercase()).into_owned();
-                if label == fallback {
-                    (file_label.clone(), true, false)
-                } else {
-                    (label, false, true)
-                }
-            }
+            TypeClass::Extension(ext) => (ext.to_uppercase(), false, true),
         };
         let group = groups.entry(label).or_insert_with(|| Group {
             classes: BTreeSet::new(),
