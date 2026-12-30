@@ -1461,6 +1461,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "phones' names by key, kept with PHONES, whose reload draws them",
     ),
     (
+        "remote_shell.rs OPENLIST_VIDEO_PLAYER",
+        "the chosen player command line for streaming OpenList videos; never drawn",
+    ),
+    (
         "remote_shell.rs PHONES_ASKED",
         "number of the last read of the phones asked for; never drawn",
     ),

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The file list's insets (#448), after File Explorer: the rows (and the column header over
+//! The file list's insets (#448): the rows (and the column header over
 //! them) start a little in from the sidebar, so a marquee started beside it starts in empty
-//! space, and a row's highlight stays inside the row so neighbouring highlights keep a gap.
+//! space. Row highlights match Everything 1.5: flush with the row, no top/bottom inset.
 
 use super::*;
 use crate::settings::{Density, SettingsStore};
@@ -12,11 +12,11 @@ use crate::theme;
 use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px};
 
 /// Each density with the rows' left inset from the paper's edge and the highlight's inset at
-/// the top and bottom of its row.
+/// the top and bottom of its row (0: Everything's stripes meet without a gap).
 const DENSITIES: [(Density, f32, f32); 3] = [
-    (Density::Standard, 16., 2.),
-    (Density::Compact, 12., 1.),
-    (Density::Comfortable, 20., 2.),
+    (Density::Standard, 16., 0.),
+    (Density::Compact, 12., 0.),
+    (Density::Comfortable, 20., 0.),
 ];
 
 fn set_density(cx: &mut VisualTestContext, density: Density) {
