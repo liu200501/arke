@@ -113,6 +113,11 @@ impl Properties {
             if let Some(ms) = row.entry.net_duration_millis() {
                 parts.push(arke_core::media_info::format_duration(ms));
             }
+            if let Some(media) = loaded.media.as_ref()
+                && let Some((w, h)) = media.resolution()
+            {
+                parts.push(format!("{w} × {h}"));
+            }
             if row.entry.is_dir_like()
                 && let Some(usage) = self.usage()
             {
@@ -206,6 +211,41 @@ impl Properties {
                     t!("preview.dimensions"),
                     format!("{} × {}", photo.width, photo.height),
                 ));
+            }
+            if let Some(media) = loaded.media.as_ref() {
+                use arke_core::media_info::{format_bitrate, format_duration, format_frame_rate};
+                let rows = [
+                    (
+                        "props-media-dimensions",
+                        "preview.dimensions",
+                        media.resolution().map(|(w, h)| format!("{w} × {h}")),
+                    ),
+                    (
+                        "props-media-duration",
+                        "preview.duration",
+                        media.duration_ms.map(format_duration),
+                    ),
+                    (
+                        "props-media-bitrate",
+                        "preview.bitrate",
+                        media.bitrate.map(format_bitrate),
+                    ),
+                    (
+                        "props-media-frame-rate",
+                        "preview.frame_rate",
+                        media.frame_rate.map(format_frame_rate),
+                    ),
+                ];
+                for (id, key, value) in rows {
+                    if key == "preview.duration"
+                        && single.is_some_and(|r| r.entry.net_duration_millis().is_some())
+                    {
+                        continue;
+                    }
+                    if let Some(value) = value {
+                        out.push(InfoRow::plain(id, t!(key), value));
+                    }
+                }
             }
             if let Some(program) = loaded.program.as_ref() {
                 out.extend(

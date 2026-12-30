@@ -1710,6 +1710,15 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["video", "mpv", "player"])
     .holds(plain!(video_player, |s| command_words(&s.video_player))),
     Row::new(
+        (P::Integration, G::UniqueVideo, 35),
+        "unique-properties-use-windows",
+        "settings.unique_properties_use_windows",
+        unique::properties_use_windows,
+    )
+    .sub()
+    .words(&["properties", "alt enter", "windows", "arke"])
+    .holds(on_off!(properties_use_windows)),
+    Row::new(
         (P::Integration, G::UniqueVideo, 40),
         "unique-video-pane-player",
         "settings.unique_video_pane_player",

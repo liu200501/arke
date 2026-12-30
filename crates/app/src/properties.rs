@@ -134,6 +134,8 @@ struct Loaded {
     /// The picture is of the content (a photo, a frame of a video), not an icon.
     picture: bool,
     photo: Option<PhotoMeta>,
+    /// Video details (resolution, duration, bitrate, frame rate) shown in Properties.
+    media: Option<arke_core::media_info::MediaDetails>,
     /// What a program or library says of itself (#848).
     program: Option<crate::shell::ProgramVersion>,
     /// The file came from the internet (`Zone.Identifier`).

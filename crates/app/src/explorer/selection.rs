@@ -883,7 +883,7 @@ impl Explorer {
     pub(super) fn show_properties(
         &mut self,
         _: &ShowProperties,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let mut targets = self.menu_targets();
@@ -891,6 +891,19 @@ impl Explorer {
             && let Some(path) = self.current_path()
         {
             targets.push((path.to_path_buf(), true));
+        }
+        let use_windows = crate::settings::SettingsStore::try_global(cx)
+            .is_some_and(|store| store.read(cx).settings.properties_use_windows);
+        if use_windows {
+            let paths: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+            let shell = Arc::clone(&self.services.shell);
+            let owner = Explorer::owner_from(window);
+            spawn_thread("properties-native", move || {
+                if let Err(e) = shell.show_properties(&paths, owner) {
+                    log::warn!("could not show Windows properties: {e}");
+                }
+            });
+            return;
         }
         self.open_properties(targets, cx);
     }

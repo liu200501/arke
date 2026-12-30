@@ -949,7 +949,7 @@ impl Remotes {
 
     /// The server's download address for a file: `/api/fs/get`'s `raw_url` (an absolute storage
     /// address, or `/p/...` or `/d/...` on the OpenList origin).
-    fn openlist_raw_url(&self, url: &RemoteUrl) -> RemoteResult<String> {
+    pub(crate) fn openlist_raw_url(&self, url: &RemoteUrl) -> RemoteResult<String> {
         let payload = json!({"path": url.path.clone(), "password": String::new()});
         let bytes = body_bytes(&payload)?;
         let root = self.openlist_api(url, "POST", "/api/fs/get", Some(bytes))?;

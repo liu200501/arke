@@ -9467,7 +9467,7 @@ settings.unique_video_player:
 settings.unique_video_player_desc:
   en: "Path to the player used for video preview (mpv by default). Arke passes no extra arguments, so mpv uses its own mpv.conf, scripts and OSC. The right preview pane keeps its own player; if the path is missing, preview falls back to Arke's Quick Look."
   zh-TW: 空格預覽影片的播放器程式路徑（預設 mpv）。僅供空格預覽呼叫，右側預覽窗格仍沿用內建播放器；路徑不存在時回退內建 Quick Look。
-  zh-CN: 视频预览所用的播放器路径（默认 mpv）。Arke 不附加任何参数，mpv 完全按自己的 mpv.conf、脚本与 OSC 显示；右侧预览窗格仍沿用内置播放器；路径不存在时回退内置 Quick Look。
+  zh-CN: 视频预览所用的播放器路径（默认 mpv）。Arke 不附加任何参数，mpv 完全按自己的 mpv.conf、脚本与 OSC 显示；OpenList 上的视频也直接把服务器直链交给这个播放器，边下边播，不整包下载；右侧预览窗格仍沿用内置播放器；路径不存在时回退内置 Quick Look。
   de: "Pfad zum Player für die Leertasten-Vorschau (standardmäßig mpv). Nur die Leertasten-Vorschau nutzt ihn; der rechte Vorschaubereich behält seinen eigenen Player. Fehlt der Pfad, wird die eingebaute Vorschau verwendet."
   es: "Ruta del reproductor para la vista previa con la barra espaciadora (mpv por defecto). Solo la usa esa vista previa; el panel derecho mantiene su propio reproductor. Si falta la ruta, se usa la vista previa integrada."
   pt-BR: "Caminho do player para a visualização com a barra de espaço (mpv por padrão). Só essa visualização o usa; o painel direito mantém o próprio player. Se o caminho não existir, usa a visualização integrada."
@@ -10580,3 +10580,11 @@ settings.unique_video_trigger_desc:
   uk: "Перегляд і відкриття завжди навпаки: одне подвійним клацанням, інше записаним вами скороченням. Типово: пробіл переглядає, подвійне клацання відкриває."
   sk: "Náhľad a otvorenie sú vždy opačné: jedno dvojklikom, druhé zaznamenanou skratkou. Predvolene: medzerník náhľad, dvojklik otvorenie."
   cs: "Náhled a otevření jsou vždy opačné: jedno dvojklikem, druhé zaznamenanou zkratkou. Výchozí: mezerník náhled, dvojklik otevření."
+settings.unique_properties_use_windows:
+  en: "Properties (R) opens Windows' dialog"
+  zh-CN: "属性(R) 使用 Windows 原生属性"
+  zh-TW: "內容(R) 使用 Windows 原生內容"
+settings.unique_properties_use_windows_desc:
+  en: "Off: right-click Properties (R) and Alt+Enter open Arke's own Properties window, which also lists video details. On: they open Windows' Properties dialog instead."
+  zh-CN: "关闭时右键「属性(R)」和 Alt+Enter 打开 Arke 自己的属性窗口（含视频信息）；开启时改用 Windows 原生属性窗口。"
+  zh-TW: "關閉時右鍵「內容(R)」與 Alt+Enter 開啟 Arke 自己的內容視窗（含影片資訊）；開啟時改用 Windows 原生內容視窗。"

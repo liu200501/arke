@@ -76,13 +76,12 @@ pub(in crate::explorer) fn row_wash(
     ix: usize,
     group: &SharedString,
     is_selected: bool,
-    is_cursor: bool,
-    focused: bool,
+    _is_cursor: bool,
+    _focused: bool,
     alternate: bool,
     drop_ok: Option<Rc<Cell<bool>>>,
 ) -> gpui::Div {
     let inset = theme::row_wash_inset();
-    let hover_border = (!(is_cursor && focused)).then(|| theme::row_hover_border());
     div()
         .debug_selector(move || format!("row-wash-{ix}"))
         .absolute()
@@ -92,27 +91,20 @@ pub(in crate::explorer) fn row_wash(
         .bottom(inset)
         .rounded(theme::r_row())
         .border_1()
-        .when(is_selected, |d| d.border_2())
         .border_color(if is_selected {
             theme::row_selected_border()
-        } else if is_cursor && focused {
-            theme::signal_line()
         } else {
             theme::clear()
         })
-        .when(alternate && !is_selected, |d| d.bg(theme::row_stripe()))
-        .when(is_selected, |d| {
-            d.bg(theme::row_selected_bg())
-                .shadow(theme::row_selected_glow())
+        .when(is_selected, |d| d.border_dashed())
+        .bg(if alternate {
+            theme::row_stripe()
+        } else {
+            theme::row_stripe_even()
         })
+        .when(is_selected, |d| d.bg(theme::row_selected_bg()))
         .when(!is_selected, |d| {
-            d.group_hover(group.clone(), move |s| {
-                let s = s.bg(theme::row_hover_bg());
-                match hover_border {
-                    Some(color) => s.border_color(color),
-                    None => s,
-                }
-            })
+            d.group_hover(group.clone(), |s| s.bg(theme::row_hover_bg()))
         })
         .when_some(drop_ok, |d, drop_ok| {
             told_highlight(d, group.clone(), drop_ok)

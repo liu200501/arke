@@ -1263,6 +1263,8 @@ pub(crate) struct Settings {
     /// Include OpenList services found by the light public-settings fingerprint in the Network
     /// section. Off: only the SMB host probe runs, and OpenList rows already cached are hidden.
     pub(crate) lan_openlist: bool,
+    /// Right-click "Properties (R)" opens Windows' own dialog instead of Arke's.
+    pub(crate) properties_use_windows: bool,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     pub(crate) collapsed_sections: Vec<SidebarSection>,
@@ -1681,6 +1683,7 @@ impl Default for Settings {
             sidebar_drive_space: true,
             lan_discovery: true,
             lan_openlist: true,
+            properties_use_windows: false,
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             hidden_places: Vec::new(),

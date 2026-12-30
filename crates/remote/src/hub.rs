@@ -874,6 +874,15 @@ impl Remotes {
         result.and(closed)
     }
 
+    /// The OpenList server's direct media/download address for `url`, without fetching the file.
+    /// Lets a player stream a video straight from the server instead of downloading it whole.
+    pub fn media_url(&self, url: &RemoteUrl) -> RemoteResult<String> {
+        if !url.scheme.is_openlist() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.openlist_raw_url(url)
+    }
+
     /// A local copy of a remote file in the download cache, fetched only if the server's copy
     /// changed (size or time). For previews and for opening in other apps.
     pub fn fetch(&self, url: &RemoteUrl, max: u64) -> RemoteResult<PathBuf> {

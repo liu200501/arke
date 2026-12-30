@@ -95,6 +95,20 @@ pub(super) fn read_items(
     let program = single
         .filter(|r| arke_core::filetype::can_read_version(&r.entry))
         .and_then(|r| shell.program_version(&r.path));
+    let media = single
+        .filter(|r| {
+            !r.entry.is_dir_like()
+                && arke_core::filetype::file_kind(&r.entry) == arke_core::filetype::FileKind::Video
+        })
+        .and_then(|r| {
+            if let Some(ms) = r.entry.net_duration_millis() {
+                return Some(arke_core::media_info::MediaDetails {
+                    duration_ms: Some(ms),
+                    ..Default::default()
+                });
+            }
+            shell.media_details(&r.path).ok().flatten()
+        });
     // The mark is looked for on files that are here; a cloud file that is not is left alone.
     let blocked = single
         .filter(|r| !r.entry.is_dir_like() && !r.entry.is_cloud_placeholder())
@@ -120,6 +134,7 @@ pub(super) fn read_items(
         icon,
         picture,
         photo,
+        media,
         program,
         blocked,
         shared,

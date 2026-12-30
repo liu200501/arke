@@ -56,6 +56,24 @@ use crate::shell::{
 
 /// Largest file opened from a server (it is downloaded first).
 const OPEN_MAX: u64 = 4 * 1024 * 1024 * 1024;
+/// Player chosen in Settings › Integration › "独有改动" for streaming OpenList videos.
+static OPENLIST_VIDEO_PLAYER: Mutex<String> = Mutex::new(String::new());
+
+/// Keeps the OpenList video player setting available to the background `open` thread.
+pub(crate) fn set_openlist_video_player(line: &str) {
+    *OPENLIST_VIDEO_PLAYER.lock() = line.to_owned();
+}
+
+/// The configured player, when its program exists on disk.
+fn openlist_player(line: &str) -> Option<crate::external::Preview> {
+    let line = line.trim();
+    if line.is_empty() {
+        return None;
+    }
+    crate::external::command_program(line)?;
+    let preview = crate::external::Preview::parse(line)?.ok()?;
+    preview.program()?.is_file().then_some(preview)
+}
 /// Most bytes downloaded to put remote items on the clipboard when they can't go there as
 /// virtual files.
 pub(crate) const STAGE_MAX: u64 = 512 * 1024 * 1024;
@@ -1775,6 +1793,23 @@ impl Shell for RemoteShell {
     }
     fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
         if let Some(url) = remote(path) {
+            // OpenList videos stream straight from the server's raw_url to the player chosen in
+            // "独有改动": no 4 GiB download, no 30 s whole-file timeout (#1.1.3-re1).
+            let is_video = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| {
+                    arke_core::filetype::kind_for_extension(e)
+                        == arke_core::filetype::FileKind::Video
+                });
+            if url.scheme.is_openlist() && is_video {
+                let player = OPENLIST_VIDEO_PLAYER.lock().clone();
+                if let Some(preview) = openlist_player(&player)
+                    && let Ok(raw) = self.remotes.media_url(&url)
+                {
+                    return preview.open(self.inner.as_ref(), Path::new(&raw));
+                }
+            }
             let local = self.remotes.fetch(&url, OPEN_MAX).map_err(|e| match e {
                 // The user is asked before it goes on there (#381, #1404).
                 RemoteError::Elsewhere(server) => ShellError::Elsewhere(server),

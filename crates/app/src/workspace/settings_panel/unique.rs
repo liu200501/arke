@@ -331,6 +331,18 @@ pub(super) fn video_section(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
     )
 }
 
+/// Right-click "Properties (R)" uses Windows' dialog instead of Arke's.
+pub(super) fn properties_use_windows(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Info,
+        t!("settings.unique_properties_use_windows"),
+        Some(t!("settings.unique_properties_use_windows_desc")),
+        switch("unique-properties-use-windows", p.s.properties_use_windows, |st| {
+            st.properties_use_windows = !st.properties_use_windows;
+        }),
+    )
+}
+
 /// Video player launched by Space on a video (mpv by default).
 pub(super) fn video_player(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.video_input;
