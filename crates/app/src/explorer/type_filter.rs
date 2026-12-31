@@ -25,7 +25,6 @@ use gpui::{
     MouseDownEvent, Pixels, Role, ScrollHandle, SharedString, Window, actions, anchored, deferred,
     div, point, prelude::*, px, svg,
 };
-use rust_i18n::t;
 
 use super::view::cells::entry_icon;
 use super::{Explorer, ViewMode};

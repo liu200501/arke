@@ -1124,6 +1124,8 @@ fn a_ctrl_marquee_flips_what_it_reaches(cx: &mut TestAppContext) {
 #[gpui::test]
 fn details_rows_end_with_their_columns(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
+    let previous_style = crate::theme::list_style();
+    crate::theme::set_list_style(2);
     let fs = FakeFs::new();
     fs.insert_many(r"C:\m", 6);
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
@@ -1173,6 +1175,7 @@ fn details_rows_end_with_their_columns(cx: &mut TestAppContext) {
     cx.simulate_mouse_move(short, Some(MouseButton::Left), Modifiers::none());
     cx.simulate_mouse_up(short, MouseButton::Left, Modifiers::none());
     assert!(view.update(cx, |v, _| v.selection.is_empty()));
+    crate::theme::set_list_style(previous_style);
 }
 
 #[gpui::test]

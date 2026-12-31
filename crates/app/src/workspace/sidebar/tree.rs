@@ -23,7 +23,6 @@ use gpui::{
     RenderImage, SharedString, div, prelude::*, relative, svg,
 };
 use parking_lot::Mutex;
-use rust_i18n::t;
 
 use super::sections::{section_id, section_rule};
 use super::tree_run::{Run, RunRows, child_index, pitch};

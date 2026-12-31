@@ -671,7 +671,7 @@ impl Explorer {
         let elsewhere = !self.list_focus.is_focused(window)
             || self.confirm_dialog.is_open()
             || self.similar_focused()
-            || self.typeahead.is_typing(Instant::now());
+            || self.typing.under_way();
         if elsewhere {
             cx.propagate();
             return;

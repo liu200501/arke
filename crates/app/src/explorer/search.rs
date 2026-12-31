@@ -483,6 +483,8 @@ fn openlist_search_results(
         truncated,
         contents: false,
         read: 0,
+        unread: 0,
+        missing: 0,
         similar: 0,
     }
 }

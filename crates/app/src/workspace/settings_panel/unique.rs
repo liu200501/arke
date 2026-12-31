@@ -10,7 +10,6 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Context, Focusable as _, SharedString, Window, div, prelude::*,
 };
-use rust_i18n::t;
 
 use super::rows::{
     OptionFont, card, choice, choice_with, command_field, readable, set, sub_row, sub_row_with,

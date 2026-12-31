@@ -8978,24 +8978,6 @@ settings.search_default_arke:
   uk: Власні файли Arke
   sk: Vlastné súbory Arke
   cs: Vlastní soubory Arke
-settings.group_unique:
-  en: Custom changes
-  zh-TW: 獨有改動
-  zh-CN: 独有改动
-  de: Eigene Änderungen
-  es: Cambios propios
-  pt-BR: Alterações próprias
-  ja: 独自の変更
-  ru: Собственные изменения
-  fr: Modifications propres
-  ko: 사용자 지정 변경
-  th: การเปลี่ยนแปลงเฉพาะ
-  vi: Thay đổi riêng
-  it: Modifiche personalizzate
-  pl: Własne zmiany
-  uk: Власні зміни
-  sk: Vlastné zmeny
-  cs: Vlastní změny
 settings.unique_stripe:
   en: Alternating row contrast
   zh-TW: 交錯列對比程度
@@ -9302,42 +9284,6 @@ settings.unique_video_section:
   uk: Попередній перегляд відео
   sk: Náhľad videa
   cs: Náhled videa
-settings.unique_video_mpv_adapt:
-  en: Cache mpv and adapt it
-  zh-TW: 快取 mpv 並專門適配
-  zh-CN: 缓存 mpv 并专门适配
-  de: mpv zwischenspeichern und anpassen
-  es: Cachear mpv y adaptarlo
-  pt-BR: Armazenar mpv em cache e adaptar
-  ja: mpv をキャッシュして専用に調整
-  ru: Кэшировать mpv и настроить его
-  fr: Mettre mpv en cache et l'adapter
-  ko: mpv 캐시 및 전용 설정
-  th: แคช mpv และปรับแต่งโดยเฉพาะ
-  vi: Lưu đệm mpv và tùy chỉnh riêng
-  it: Metti in cache mpv e adattalo
-  pl: Buforuj mpv i dostosuj
-  uk: Кешувати mpv і налаштувати
-  sk: Uložiť mpv do vyrovnávacej pamäte a prispôsobiť
-  cs: Uložit mpv do mezipaměti a přizpůsobit
-settings.unique_video_mpv_adapt_desc:
-  en: 'Use mpv-specific arguments such as forced window for mpv.exe; off uses a generic command line. Example: D:\tools\mpv\mpv.exe'
-  zh-TW: '對 mpv.exe 啟用強制開窗等專門參數；關閉後使用通用命令列。範例：D:\tools\mpv\mpv.exe'
-  zh-CN: '对 mpv.exe 启用强制开窗等专门参数；关闭后使用通用命令行。示例：D:\tools\mpv\mpv.exe'
-  de: 'Für mpv.exe spezielle Argumente wie erzwungenes Fenster verwenden; aus nutzt eine allgemeine Kommandozeile. Beispiel: D:\tools\mpv\mpv.exe'
-  es: 'Usa argumentos específicos de mpv como forzar ventana para mpv.exe; desactivado usa una línea de comandos genérica. Ejemplo: D:\tools\mpv\mpv.exe'
-  pt-BR: 'Usa argumentos específicos do mpv, como forçar a janela, para mpv.exe; desligado usa uma linha de comando genérica. Exemplo: D:\tools\mpv\mpv.exe'
-  ja: 'mpv.exe では強制ウィンドウなどの専用引数を使用します。オフでは汎用コマンドラインを使います。例: D:\tools\mpv\mpv.exe'
-  ru: 'Для mpv.exe использовать специальные аргументы, например принудительное окно; выключено — общая командная строка. Пример: D:\tools\mpv\mpv.exe'
-  fr: 'Utilise des arguments spécifiques à mpv comme la fenêtre forcée pour mpv.exe ; désactivé utilise une ligne de commande générique. Exemple : D:\tools\mpv\mpv.exe'
-  ko: 'mpv.exe에는 강제 창 등의 mpv 전용 인수를 사용하고, 끄면 일반 명령줄을 사용합니다. 예: D:\tools\mpv\mpv.exe'
-  th: 'ใช้ตัวเลือกเฉพาะของ mpv เช่น บังคับเปิดหน้าต่างสำหรับ mpv.exe เมื่อปิดจะใช้บรรทัดคำสั่งทั่วไป ตัวอย่าง: D:\tools\mpv\mpv.exe'
-  vi: 'Dùng đối số riêng của mpv như buộc mở cửa sổ cho mpv.exe; khi tắt dùng dòng lệnh chung. Ví dụ: D:\tools\mpv\mpv.exe'
-  it: 'Usa argomenti specifici di mpv come la finestra forzata per mpv.exe; disattivato usa una riga di comando generica. Esempio: D:\tools\mpv\mpv.exe'
-  pl: 'Dla mpv.exe włącza argumenty mpv, np. wymuszone okno; wyłączone używa ogólnej linii poleceń. Przykład: D:\tools\mpv\mpv.exe'
-  uk: 'Для mpv.exe вмикати спеціальні аргументи, як-от примусове вікно; вимкнено — загальний командний рядок. Приклад: D:\tools\mpv\mpv.exe'
-  sk: 'Pre mpv.exe použije špeciálne argumenty, napríklad vynútené okno; vypnuté použije všeobecný príkazový riadok. Príklad: D:\tools\mpv\mpv.exe'
-  cs: 'Pro mpv.exe použije speciální argumenty, například vynucené okno; vypnuto použije obecný příkazový řádek. Příklad: D:\tools\mpv\mpv.exe'
 settings.unique_video_pane_player:
   en: Embedded player in the preview pane
   zh-TW: 預覽窗格內嵌播放器
@@ -9950,60 +9896,6 @@ settings.unique_column_order_reset:
   uk: Скинути поточну папку до глобального значення за замовчуванням
   sk: Obnoviť aktuálny priečinok na globálne predvolené
   cs: Obnovit aktuální složku na globální výchozí
-settings.unique_column_order_current:
-  en: Current folder
-  zh-TW: 目前資料夾
-  zh-CN: 当前文件夹
-  de: Aktueller Ordner
-  es: Carpeta actual
-  pt-BR: Pasta atual
-  ja: 現在のフォルダー
-  ru: Текущая папка
-  fr: Dossier actuel
-  ko: 현재 폴더
-  th: โฟลเดอร์ปัจจุบัน
-  vi: Thư mục hiện tại
-  it: Cartella corrente
-  pl: Bieżący folder
-  uk: Поточна папка
-  sk: Aktuálny priečinok
-  cs: Aktuální složka
-settings.unique_column_order_custom:
-  en: Using this folder's custom order
-  zh-TW: 使用本資料夾的自訂順序
-  zh-CN: 使用本文件夹自定义顺序
-  de: Eigene Reihenfolge dieses Ordners
-  es: Usando el orden personalizado de esta carpeta
-  pt-BR: Usando a ordem personalizada desta pasta
-  ja: このフォルダーのカスタム順序を使用中
-  ru: Используется собственный порядок этой папки
-  fr: Ordre personnalisé de ce dossier
-  ko: 이 폴더의 사용자 지정 순서 사용 중
-  th: ใช้ลำดับกำหนดเองของโฟลเดอร์นี้
-  vi: Đang dùng thứ tự tùy chỉnh của thư mục này
-  it: Ordine personalizzato di questa cartella
-  pl: Używana jest własna kolejność tego folderu
-  uk: Використовується власний порядок цієї папки
-  sk: Používa sa vlastné poradie tohto priečinka
-  cs: Používá se vlastní pořadí této složky
-settings.unique_column_order_global:
-  en: Following global default
-  zh-TW: 跟隨全域預設
-  zh-CN: 跟随全局默认
-  de: Folgt dem globalen Standard
-  es: Siguiendo el valor global predeterminado
-  pt-BR: Seguindo o padrão global
-  ja: グローバル既定に従っています
-  ru: Следует глобальному значению по умолчанию
-  fr: Suit la valeur globale par défaut
-  ko: 전역 기본값 따름
-  th: ตามค่าเริ่มต้นส่วนกลาง
-  vi: Theo mặc định toàn cục
-  it: Segue il valore predefinito globale
-  pl: Zgodnie z globalnym ustawieniem domyślnym
-  uk: Відповідає глобальному значенню за замовчуванням
-  sk: Podľa globálneho predvoleného nastavenia
-  cs: Podle globálního výchozího nastavení
 settings.unique_mod_win:
   en: Win + click
   zh-TW: Win + 單擊
@@ -10526,24 +10418,6 @@ settings.unique_list_style_none:
   uk: "None"
   sk: "None"
   cs: "None"
-lan.shares:
-  en: Shares
-  zh-TW: 共用
-  zh-CN: 共享
-  de: Freigaben
-  es: Recursos compartidos
-  pt-BR: Compartilhamentos
-  ja: 共有
-  ru: Общие папки
-  fr: Partages
-  ko: 공유
-  th: การแชร์
-  vi: Chia sẻ
-  it: Condivisioni
-  pl: Udziały
-  uk: Спільні теки
-  sk: Zdieľané priestory
-  cs: Sdílené složky
 network.edit:
   en: Edit
   zh-TW: 編輯

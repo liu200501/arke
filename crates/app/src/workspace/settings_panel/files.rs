@@ -13,7 +13,6 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div,
     prelude::*,
 };
-use rust_i18n::t;
 
 use super::rows::{
     card, card_min_h, choice, command_field, row_control, row_icon, row_path_text, set, sub_row,

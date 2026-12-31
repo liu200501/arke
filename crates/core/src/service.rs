@@ -168,6 +168,8 @@ pub struct DirService {
 const NET_CACHE_DIRS: usize = 32;
 /// Folders with more entries are not remembered (memory, and they are slow to list anyway).
 const NET_CACHE_MAX_ENTRIES: usize = 50_000;
+/// Network folders with more entries are not rechecked (every recheck transfers the whole listing).
+const NET_RECHECK_MAX_ENTRIES: usize = 10_000;
 /// A network folder is rechecked at most once per this many times what listing it took last, since
 /// every recheck transfers the whole listing: a usual folder right away, one that takes ten
 /// seconds to list about every two minutes.

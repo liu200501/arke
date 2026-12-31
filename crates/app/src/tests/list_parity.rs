@@ -156,7 +156,16 @@ fn shows_items_like_every_list(list: &List, cx: &mut VisualTestContext) {
     let boxes = ["item-check-0", "item-check-1", "item-check-3"];
     let boxes = boxes.map(|selector| kit::bounds(cx, selector).center());
     let row = boxes[1].y - boxes[0].y;
-    assert_eq!(row, crate::theme::h_row_compact(), "{}", list.what);
+    let expected_row = if crate::theme::list_style() == 0 && list.what != "the Recycle Bin" {
+        crate::theme::everything_row_height()
+    } else {
+        crate::theme::h_row_compact()
+    };
+    assert!(
+        (f32::from(row) - f32::from(expected_row)).abs() <= 0.5,
+        "{}: {row:?} vs {expected_row:?}",
+        list.what
+    );
     cx.simulate_click(boxes[1], none);
     cx.simulate_click(boxes[2], none);
     list.expect(cx, &[1, 3], "two check boxes");

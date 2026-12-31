@@ -40,6 +40,7 @@ use super::{AppEvent, Explorer, ViewMode, layout, spawn_thread};
 use crate::assets::Icon;
 use crate::prefs::Col;
 use crate::theme;
+use crate::a11y::A11yExt as _;
 use crate::workspace::TooltipBelowExt as _;
 
 /// What the Link target column knows about one link.
@@ -478,7 +479,7 @@ impl Explorer {
             || format!("details-header-{}", col.key()),
             label.clone(),
             sorted,
-            sort_column.is_some(),
+            sort_column.is_some() && !is_type,
         )
         // A picked type filter reads as active even where the list isn't sorted by Type.
         .when(type_picked, |d| d.text_color(theme::text()))

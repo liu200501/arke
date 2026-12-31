@@ -21,7 +21,7 @@ use super::{CancelColumnOrder, COLUMN_ORDER_CONTEXT, Page, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::{Button, Dialog, DialogButtons, DialogWidth};
-use crate::explorer::{GroupPick, IconSize, SORT_COLUMNS, ViewMode, group_picks};
+use crate::explorer::{GroupPick, IconSize, ViewMode, group_picks};
 use crate::keynav::KeyStop as _;
 use crate::prefs::{Col, SORT_COLUMNS};
 use crate::settings::{FolderOrder, Settings, SettingsStore};

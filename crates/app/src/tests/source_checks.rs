@@ -1725,6 +1725,11 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "order of tabs opened early; never drawn",
     ),
     (
+        "workspace/sidebar/tree.rs ICONS",
+        "network group icons decoded once per path; the same path always gives the same icon, and \
+         settings changes redraw the sidebar",
+    ),
+    (
         "workspace/tooltips.rs MENU_OPEN",
         "read when a tooltip is about to show, not while a view draws",
     ),
@@ -2677,6 +2682,11 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
         "app/workspace/sidebar.rs",
         1,
         "the icon of a server's top; a place in an archive has the archive's",
+    ),
+    (
+        "app/workspace/sidebar/tree.rs",
+        1,
+        "saved remote places are grouped by their URL scheme in the sidebar",
     ),
     (
         "app/workspace/sidebar/actions.rs",

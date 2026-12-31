@@ -76,7 +76,7 @@ use crate::redraw::Stores;
 use crate::scrollbar::ScrollbarDrag;
 use crate::shell::WindowRef;
 use crate::shell::{ItemFailure, OpOutcome, OpProgress, RecycledItem, Shell, ShellError};
-use crate::theme;
+use crate::theme::{self, UiFont as _};
 
 mod admin;
 mod columns;

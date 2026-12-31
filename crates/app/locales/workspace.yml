@@ -204,61 +204,6 @@ sidebar.add_location:
   uk: Додати мережеве розташування…
   sk: Pridať sieťové umiestnenie…
   cs: Přidat síťové umístění…
-lan.computers:
-  en: Computers and shares
-  zh-TW: 電腦與共用
-  zh-CN: 计算机和共享
-  de: Computers und Freigaben
-  es: Equipos y recursos compartidos
-  pt-BR: Computadores e recursos compartilhados
-  ja: コンピューターと共有
-  ru: "Компьютеры и общие папки"
-  fr: "Ordinateurs et partages"
-  ko: "컴퓨터와 공유"
-  th: "คอมพิวเตอร์และการแบ่งปัน"
-  vi: Máy tính và chia sẻ
-  it: Computatori e risorse condive
-  pl: Komputery i udostempnione
-  uk: Компютери та спільні теки
-  sk: Počítače a zdielané priestory
-  cs: Počítače a sdílené složky
-lan.openlist:
-  en: OpenList services
-  zh-TW: OpenList 服務
-  zh-CN: OpenList 服务
-  de: OpenList-Dinste
-  es: Servicios OpenList
-  pt-BR: Serviços OpenList
-  ja: OpenList サービス
-  ru: "Службы OpenList"
-  fr: "Servises OpenList"
-  ko: "OpenList 서비스"
-  th: "บริกาน OpenList"
-  vi: Dịch vụ OpenList
-  it: Servizi OpenList
-  pl: Usługi OpenList
-  uk: Служби OpenList
-  sk: Služby OpenList
-  cs: Služby OpenList
-lan.saved:
-  en: Saved and recent locations
-  zh-TW: 已儲存與最近位置
-  zh-CN: 已保存和最近位置
-  de: Gespeicherte und letzte Orte
-  es: Ubicaciones gardadas y recientes
-  pt-BR: Locais gardados e recentes
-  ja: 保存済みと最近の場所
-  ru: "Сохранённые и недавние места"
-  fr: "Emplacements sauvegardés et récents"
-  ko: "저장된 및 최근 위치"
-  th: "ตำแหน่งที่บันทึกและล่าสุด"
-  vi: Vị trí đã lưu và gần đây
-  it: Posiziones salvate e recenti
-  pl: Zapísane i ostatne lokace
-  uk: Збережені та останні місця
-  sk: Uložené a posledné miesta
-  cs: Uložená a poslední místa
-# ─── Ctrl+T
 palette.placeholder:
   en: Type a folder or path, or > for commands
   zh-TW: 輸入資料夾或路徑，輸入 > 搜尋命令
@@ -1523,6 +1468,24 @@ sidebar.share_label:
   uk: "%{share} (%{server})"
   sk: "%{share} (%{server})"
   cs: "%{share} (%{server})"
+sidebar.map_drive:
+  en: Map network drive…
+  zh-TW: "連線網路磁碟機…"
+  zh-CN: 映射网络驱动器…
+  de: Netzlaufwerk verbinden…
+  es: Conectar unidad de red…
+  pt-BR: Mapear unidade de rede…
+  ja: ネットワーク ドライブの割り当て…
+  ru: "Подключить сетевой диск…"
+  fr: "Connecter un lecteur réseau…"
+  ko: "네트워크 드라이브 연결…"
+  th: "แมปไดรฟ์เครือข่าย…"
+  vi: Ánh xạ ổ đĩa mạng…
+  it: Connetti unità di rete…
+  pl: Mapuj dysk sieciowy…
+  uk: Підключити мережевий диск…
+  sk: Pripojiť sieťovú jednotku…
+  cs: Připojit síťovou jednotku…
 sidebar.disconnect_drive:
   en: Disconnect network drive
   zh-TW: "中斷網路磁碟機連線"

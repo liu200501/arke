@@ -64,6 +64,7 @@ Opening and navigating:
 | Alt+Left, Alt+Right · Browser Back, Browser Forward | Back, forward (the keys of a keyboard or gesture software) |
 | F5 or Ctrl+R | Refresh |
 | Space or Shift+Space | Quick look (preview) of the selected item; press it again or Esc to close. Give Quick look another key and Space selects the item the keyboard is on, or the first one, as in File Explorer |
+| F1 | Preview the selected folder in the side pane (Folder preview) |
 | K | In Quick Look on a video: play or pause |
 | Left, Right | In Quick Look on a video: back or forward 5 seconds. On a PDF or slides: turn pages in Details and Columns; in Icons, Photos and List, the previous or next file |
 | Page Up, Page Down | In Quick Look on a PDF or slides: turn pages |

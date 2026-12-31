@@ -503,13 +503,22 @@ pub(crate) trait ZoomList: Sized + 'static {
         };
         // Wheel up is a positive delta in GPUI: Forward. Wheel down is Back.
         if dy > 0. {
-            self.go_forward(&GoForward, window, cx);
+            self.wheel_nav(true, window, cx)
         } else if dy < 0. {
-            self.go_back(&GoBack, window, cx);
+            self.wheel_nav(false, window, cx)
         } else {
-            return false;
+            false
         }
-        true
+    }
+
+    /// Wheel navigation over the list: Forward or Back. False where the list has no history.
+    fn wheel_nav(
+        &mut self,
+        _forward: bool,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> bool {
+        false
     }
 
     /// A pinch on a precision touchpad (Direct Manipulation reports it as a pinch, not as a
@@ -586,6 +595,20 @@ pub(crate) trait ZoomList: Sized + 'static {
 }
 
 impl ZoomList for Explorer {
+    fn wheel_nav(
+        &mut self,
+        forward: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if forward {
+            self.go_forward(&GoForward, window, cx);
+        } else {
+            self.go_back(&GoBack, window, cx);
+        }
+        true
+    }
+
     /// Quick Look covers the list and zooms its own preview. The column view doesn't zoom: the
     /// wheel scrolls it.
     fn zoom_carry(&mut self) -> Option<&mut f32> {

@@ -121,11 +121,15 @@ impl Workspace {
         self.history_landed(source.entity_id(), kind, cx);
         crate::search_history::SearchHistory::record(path, true, cx);
         // The recent folders and the Network list change in memory only, written at the next
-        // moment that saves the session (`session_state.rs`); no setting changes.
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.state.remember(path, s.settings.remember_folders);
-            s.remember_share(path, cx);
-        });
+        // moment that saves the session (`session_state.rs`); no setting changes. A refresh is
+        // the same folder listed again (a watcher, a rename following it): it does not make that
+        // folder the one visited last.
+        if kind != NavKind::Refresh {
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.state.remember(path, s.settings.remember_folders);
+                s.remember_share(path, cx);
+            });
+        }
         self.pane_navigated(tab_ix, pane_ix, path, cx);
     }
 
