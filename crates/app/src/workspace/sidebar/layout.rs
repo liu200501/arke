@@ -256,7 +256,10 @@ impl Sidebar {
         places: &[crate::shell::Place],
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        let settings = &SettingsStore::global(cx).read(cx).settings;
+        let (settings, session) = {
+            let store = SettingsStore::global(cx).read(cx);
+            (store.settings.clone(), store.state.get().clone())
+        };
         let this_pc_collapsed = settings.is_collapsed(SidebarSection::ThisPc);
         let this_pc_hidden = settings.is_hidden(SidebarSection::ThisPc);
         let network_collapsed = settings.is_collapsed(SidebarSection::Network);
@@ -379,6 +382,8 @@ impl Sidebar {
                             rule,
                             &mut items,
                             cx,
+                            &settings,
+                            &session,
                         );
                     } else if editing {
                         items.push(hidden_section_row(Item::Network));

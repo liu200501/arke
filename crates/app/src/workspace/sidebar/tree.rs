@@ -992,6 +992,8 @@ impl Sidebar {
         rule: bool,
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
+        settings: &crate::settings::Settings,
+        session: &crate::session_state::SessionState,
     ) {
         if rule {
             out.push(section_rule(section_id(SidebarSection::Network).0));
@@ -1011,12 +1013,10 @@ impl Sidebar {
         }
         log::info!("network groups: begin");
         let start = out.len();
-        // Read every setting once, clone what we need, and release the store before drawing any
-        // row or binding any handler, so the first frame never holds a settings lock.
-        let (drive_space, has_mapped, lan_devices, names, shares, remote_places, collapsed, icons) = {
+        // Use the settings and session passed in by `place_rows`: that caller still holds the
+        // store's read lock, so reading it again here would deadlock on the same thread.
+        let (drive_space, has_mapped, lan_devices, names, shares, remote_places, group_collapsed, icons) = {
             use crate::layout::marks;
-            let store = SettingsStore::global(cx).read(cx);
-            let settings = &store.settings;
             let editing = marks::on();
             let has_mapped = crate::layout::places::arranged(places, settings).iter().any(|p| {
                 matches!(p.kind, PlaceKind::Drive { remote: true, .. })
@@ -1025,10 +1025,8 @@ impl Sidebar {
             });
             let devices = if settings.lan_discovery {
                 let hidden = &settings.lan_hidden_devices;
-                let session_hidden = &store.state.get().lan_session_hidden;
-                store
-                    .state
-                    .get()
+                let session_hidden = &session.lan_session_hidden;
+                session
                     .lan_devices
                     .iter()
                     .filter(|d| !hidden.contains(&d.id) && !session_hidden.contains(&d.id))
@@ -1037,9 +1035,7 @@ impl Sidebar {
             } else {
                 Vec::new()
             };
-            let mut shares: Vec<PathBuf> = store
-                .state
-                .get()
+            let mut shares: Vec<PathBuf> = session
                 .net_places
                 .iter()
                 .filter(|s| !crate::place_names::listed_among(places, s))
@@ -1115,7 +1111,7 @@ impl Sidebar {
             }
         }
         log::info!("network groups: groups built");
-        self.render_network_groups(&groups, &collapsed, &icons, current, out, cx);
+        self.render_network_groups(&groups, &group_collapsed, &icons, current, out, cx);
         log::info!("network groups: groups drawn");
         self.drop_in(SidebarSection::Network, out, start);
         log::info!("network groups: end");
