@@ -13,7 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  temp:
+  build:
+    name: Windows AMD64 编译
     runs-on: windows-latest
     steps:
       - name: 检出代码
