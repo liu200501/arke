@@ -14,7 +14,6 @@
 use std::borrow::Cow;
 
 use gpui::{AnyElement, Context, div, prelude::*};
-use rust_i18n::t;
 
 use super::rows::{self, group_with, needs};
 use super::{
@@ -22,7 +21,7 @@ use super::{
     own_commands, reset, search, search_page, shortcuts, sorting, startup, tabs_sidebar, unique,
 };
 use crate::assets::Icon;
-use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
+use crate::settings::{HomePart, Language, NewTabAction, Settings, StartLocation};
 use crate::theme;
 
 use GroupId as G;
@@ -401,6 +400,10 @@ pub(super) struct Value {
     pub(super) copy: fn(&mut Settings, &Settings),
     /// The value in words, as the row shows it ("Off", "1024 bytes"), for "Reset to default".
     pub(super) words: fn(&Settings) -> Cow<'static, str>,
+    /// The value for a problem report ([`report_summary`]), the same in every language. `None`: a
+    /// path, a name or a command line of the user's, of which the report only says that it was
+    /// changed.
+    report: fn(&Settings) -> Option<String>,
 }
 
 /// What a row holds.
@@ -412,8 +415,9 @@ pub(super) enum Holds {
     /// and "Reset all".
     Value(Value),
     /// The user's own lists (favorites, the context menu, the shortcuts, search exclusions):
-    /// "Reset all" keeps them.
-    UserData,
+    /// "Reset all" keeps them, and a problem report only says that they differ from the defaults,
+    /// which this tells.
+    UserData(fn(&Settings, &Settings) -> bool),
 }
 
 /// A row of Settings (see the module docs).
@@ -491,7 +495,7 @@ impl Row {
     pub(super) const fn value(&self) -> Option<Value> {
         match self.holds {
             Holds::Value(value) => Some(value),
-            Holds::Nothing | Holds::UserData => None,
+            Holds::Nothing | Holds::UserData(_) => None,
         }
     }
 
@@ -502,14 +506,33 @@ impl Row {
     }
 }
 
-/// A setting compared and copied as it is, `$words` saying its value.
+/// A setting compared and copied as it is, `$words` saying its value. One that is text the user
+/// typed or picked is [`private!`]; the other kind doesn't compile for it ([`said`]).
 macro_rules! plain {
     ($field:ident, $words:expr) => {
+        plain!($field, $words, |s| Some(said(s.$field)))
+    };
+    ($field:ident, $words:expr, $report:expr) => {
         Holds::Value(Value {
             differs: |s, d| s.$field != d.$field,
             copy: |to, from| to.$field.clone_from(&from.$field),
             words: $words,
+            report: $report,
         })
+    };
+}
+
+/// [`plain!`] for a path, a name or a command line, whose value stays out of problem reports.
+macro_rules! private {
+    ($field:ident, $words:expr) => {
+        plain!($field, $words, |_| None)
+    };
+}
+
+/// Lists the user made.
+macro_rules! user_data {
+    ($($field:ident),+) => {
+        Holds::UserData(|s, d| $(s.$field != d.$field)||+)
     };
 }
 
@@ -528,8 +551,15 @@ macro_rules! home_part {
             differs: |s, d| s.home_own_hidden($part) != d.home_own_hidden($part),
             copy: |to, from| to.set_home_own_hidden($part, from.home_own_hidden($part)),
             words: |s| on_off(!s.home_own_hidden($part)),
+            report: |s| Some(said(!s.home_own_hidden($part))),
         })
     };
+}
+
+/// `value` as a problem report has it. Only for what is `Copy`: a switch, a number, a choice. Text
+/// and paths aren't, so none gets into a report by accident.
+fn said<T: Copy + std::fmt::Debug>(value: T) -> String {
+    format!("{value:?}")
 }
 
 /// "On" or "Off".
@@ -578,10 +608,14 @@ pub(super) static ROWS: &[Row] = &[
         general::language,
     )
     .words(&["locale", "translation"])
-    .holds(plain!(language, |s| label_of(
-        &general::language_options(),
-        &s.language
-    ))),
+    .holds(plain!(
+        language,
+        |s| label_of(&general::language_options(), &s.language),
+        |s| Some(match s.language {
+            Language::System => "System".to_owned(),
+            Language::Is(lang) => lang.code.to_owned(),
+        })
+    )),
     Row::new(
         (P::General, G::Startup, 10),
         "autostart",
@@ -700,6 +734,7 @@ pub(super) static ROWS: &[Row] = &[
                     |name| Cow::Owned(name.to_string_lossy().into_owned()),
                 )
         },
+        report: |_| None,
     })),
     Row::new(
         (P::Appearance, G::Colors, 70),
@@ -718,7 +753,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.font",
         appearance::font,
     )
-    .holds(plain!(font, |s| if s.font.is_empty() {
+    .holds(private!(font, |s| if s.font.is_empty() {
         t!("settings.font_default")
     } else {
         Cow::Owned(s.font.clone())
@@ -867,7 +902,7 @@ pub(super) static ROWS: &[Row] = &[
         files::excluded_folders,
     )
     .words(&["hide", "ignore", "skip", "exclude"])
-    .holds(Holds::UserData),
+    .holds(user_data!(excluded_folders)),
     Row::new(
         (P::Browsing, G::Shown, 75),
         "alternating-rows",
@@ -1012,6 +1047,13 @@ pub(super) static ROWS: &[Row] = &[
                 words
             }
         },
+        report: |s| {
+            let view = said(s.default_view);
+            let size = sorting::DefaultView::of(s)
+                .sized()
+                .then(|| format!(" {:?}", s.default_icon_size));
+            Some(view + size.as_deref().unwrap_or_default())
+        },
     })),
     Row::new(
         (P::Browsing, G::ViewSort, 20),
@@ -1086,6 +1128,13 @@ pub(super) static ROWS: &[Row] = &[
                     .join(", "),
             )
         },
+        report: |s| {
+            let shown = crate::prefs::parse_order(&s.column_order)
+                .into_iter()
+                .filter(|c| c.enabled_in(s))
+                .map(said);
+            Some(shown.collect::<Vec<_>>().join(" "))
+        },
     })),
     Row::new(
         (P::Browsing, G::Details, 20),
@@ -1142,6 +1191,14 @@ pub(super) static ROWS: &[Row] = &[
                 ));
             }
             words
+        },
+        report: |s| {
+            let own = if s.group_folders_own {
+                " FoldersOwn"
+            } else {
+                ""
+            };
+            Some(said(sorting::group_pick_of(s)) + own)
         },
     })),
     Row::new(
@@ -1244,7 +1301,13 @@ pub(super) static ROWS: &[Row] = &[
         "settings.sidebar_peek",
         tabs_sidebar::sidebar_peek,
     )
-    .holds(on_off!(sidebar_peek)),
+    .words(&["hover", "edge"])
+    .holds(Holds::Value(Value {
+        differs: |s, d| s.peek_at() != d.peek_at(),
+        copy: |to, from| to.set_peek_at(from.peek_at()),
+        words: |s| label_of(&tabs_sidebar::sidebar_peek_options(), &s.peek_at()),
+        report: |s| Some(said(s.peek_at())),
+    })),
     Row::new(
         (P::SidebarHome, G::Sidebar, 20),
         "sidebar-follow",
@@ -1465,7 +1528,11 @@ pub(super) static ROWS: &[Row] = &[
         search_page::drives,
     )
     .words(&["exclude", "drives", "default", "temp", "cache", "winsxs"])
-    .holds(Holds::UserData),
+    .holds(user_data!(
+        search_skipped_drives,
+        search_excluded,
+        search_defaults_added_back
+    )),
     Row::new(
         (P::Search, G::Network, 10),
         "search-net-auto",
@@ -1479,7 +1546,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.search_network",
         search_page::network_places,
     )
-    .holds(Holds::UserData),
+    .holds(user_data!(search_network, search_network_excluded)),
     Row::new(
         (P::Search, G::Ranking, 10),
         "search-history",
@@ -1537,7 +1604,7 @@ pub(super) static ROWS: &[Row] = &[
         context_menu::customize,
     )
     .words(&["order", "separator", "hide", "reorder", "icons"])
-    .holds(Holds::UserData),
+    .holds(user_data!(menu_layout, menu_hidden, menu_pinned)),
     Row::new(
         (P::ContextMenu, G::OwnCommands, 10),
         "own-commands",
@@ -1545,21 +1612,21 @@ pub(super) static ROWS: &[Row] = &[
         own_commands::draw,
     )
     .words(&["script", "program", "run", "arguments", "command line"])
-    .holds(Holds::UserData),
+    .holds(user_data!(commands)),
     Row::new(
         (P::ContextMenu, G::OpenWith, 10),
         "context-menu",
         "settings.context_menu",
         context_menu::draw,
     )
-    .holds(Holds::UserData),
+    .holds(user_data!(open_with_extra)),
     Row::new(
         (P::Shortcuts, G::Keys, 10),
         "shortcuts",
         "settings.shortcuts",
         shortcuts::draw,
     )
-    .holds(Holds::UserData),
+    .holds(user_data!(shortcuts)),
     // Integration.
     Row::new(
         (P::Integration, G::IntegrationNote, 10),
@@ -1605,7 +1672,7 @@ pub(super) static ROWS: &[Row] = &[
         files::external_preview,
     )
     .words(&["space", "quick look", "quicklook", "peek"])
-    .holds(plain!(external_preview, |s| command_words(
+    .holds(private!(external_preview, |s| command_words(
         &s.external_preview
     ))),
     Row::new(
@@ -1617,7 +1684,7 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     // Sent through a Windows named pipe (`external.rs`), which only Windows has.
     .when(|_| cfg!(windows))
-    .holds(plain!(external_preview_switch, |s| command_words(
+    .holds(private!(external_preview_switch, |s| command_words(
         &s.external_preview_switch
     ))),
     Row::new(
@@ -1626,7 +1693,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.external_copy",
         files::external_copy,
     )
-    .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
+    .holds(private!(external_copy, |s| command_words(&s.external_copy))),
     // Integration › 独有改动: the controls this fork adds, grouped by function.
     Row::new(
         (P::Integration, G::UniqueNav, 10),
@@ -1647,7 +1714,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::shortcut_open_folder,
     )
     .words(&["shortcut", "key", "space", "open", "folder"])
-    .holds(Holds::UserData),
+    .holds(user_data!(shortcuts)),
     Row::new(
         (P::Integration, G::UniquePreview, 12),
         "unique-folder-preview-key",
@@ -1655,7 +1722,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::shortcut_folder_preview,
     )
     .words(&["shortcut", "key", "f1", "folder", "preview"])
-    .holds(Holds::UserData),
+    .holds(user_data!(shortcuts)),
     Row::new(
         (P::Integration, G::UniquePreview, 20),
         "unique-hover-preview",
@@ -1711,7 +1778,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["folder", "preview", "ratio", "percent", "width", "f1"])
-    .holds(plain!(folder_preview_ratio, |s| unique::folder_ratio_words(
+    .holds(private!(folder_preview_ratio, |s| unique::folder_ratio_words(
         s
     ))),
     Row::new(
@@ -1739,7 +1806,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["video", "open", "double click", "shortcut"])
-    .holds(Holds::UserData),
+    .holds(user_data!(video_double_click_preview, shortcuts)),
     Row::new(
         (P::Integration, G::UniqueVideo, 30),
         "unique-video-player",
@@ -1748,7 +1815,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["video", "mpv", "player"])
-    .holds(plain!(video_player, |s| command_words(&s.video_player))),
+    .holds(private!(video_player, |s| command_words(&s.video_player))),
     Row::new(
         (P::Integration, G::UniqueVideo, 35),
         "unique-properties-use-windows",
@@ -1766,7 +1833,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["video", "player", "pane", "embedded", "built-in"])
-    .holds(plain!(video_pane_player, |s| unique::pane_player_words(
+    .holds(private!(video_pane_player, |s| unique::pane_player_words(
         &s.video_pane_player
     ))),
     Row::new(
@@ -1825,7 +1892,15 @@ pub(super) static ROWS: &[Row] = &[
     .holds(Holds::Value(Value {
         differs: |s, d| s.network_group_icons.smb != d.network_group_icons.smb,
         copy: |to, from| to.network_group_icons.smb.clone_from(&from.network_group_icons.smb),
-        words: |s| Cow::Owned(s.network_group_icons.smb.clone()),
+        words: |s| {
+            let path = &s.network_group_icons.smb;
+            if path.is_empty() {
+                t!("settings.value_none")
+            } else {
+                Cow::Owned(path.clone())
+            }
+        },
+        report: |_| None,
     })),
     Row::new(
         (P::Integration, G::UniqueNetworkIcons, 20),
@@ -1838,7 +1913,15 @@ pub(super) static ROWS: &[Row] = &[
     .holds(Holds::Value(Value {
         differs: |s, d| s.network_group_icons.sftp != d.network_group_icons.sftp,
         copy: |to, from| to.network_group_icons.sftp.clone_from(&from.network_group_icons.sftp),
-        words: |s| Cow::Owned(s.network_group_icons.sftp.clone()),
+        words: |s| {
+            let path = &s.network_group_icons.sftp;
+            if path.is_empty() {
+                t!("settings.value_none")
+            } else {
+                Cow::Owned(path.clone())
+            }
+        },
+        report: |_| None,
     })),
     Row::new(
         (P::Integration, G::UniqueNetworkIcons, 30),
@@ -1851,7 +1934,15 @@ pub(super) static ROWS: &[Row] = &[
     .holds(Holds::Value(Value {
         differs: |s, d| s.network_group_icons.ftp != d.network_group_icons.ftp,
         copy: |to, from| to.network_group_icons.ftp.clone_from(&from.network_group_icons.ftp),
-        words: |s| Cow::Owned(s.network_group_icons.ftp.clone()),
+        words: |s| {
+            let path = &s.network_group_icons.ftp;
+            if path.is_empty() {
+                t!("settings.value_none")
+            } else {
+                Cow::Owned(path.clone())
+            }
+        },
+        report: |_| None,
     })),
     Row::new(
         (P::Integration, G::UniqueNetworkIcons, 40),
@@ -1864,7 +1955,15 @@ pub(super) static ROWS: &[Row] = &[
     .holds(Holds::Value(Value {
         differs: |s, d| s.network_group_icons.webdav != d.network_group_icons.webdav,
         copy: |to, from| to.network_group_icons.webdav.clone_from(&from.network_group_icons.webdav),
-        words: |s| Cow::Owned(s.network_group_icons.webdav.clone()),
+        words: |s| {
+            let path = &s.network_group_icons.webdav;
+            if path.is_empty() {
+                t!("settings.value_none")
+            } else {
+                Cow::Owned(path.clone())
+            }
+        },
+        report: |_| None,
     })),
     Row::new(
         (P::Integration, G::UniqueNetworkIcons, 50),
@@ -1881,7 +1980,15 @@ pub(super) static ROWS: &[Row] = &[
                 .openlist
                 .clone_from(&from.network_group_icons.openlist)
         },
-        words: |s| Cow::Owned(s.network_group_icons.openlist.clone()),
+        words: |s| {
+            let path = &s.network_group_icons.openlist;
+            if path.is_empty() {
+                t!("settings.value_none")
+            } else {
+                Cow::Owned(path.clone())
+            }
+        },
+        report: |_| None,
     })),
     Row::new(
         (P::Integration, G::UniqueArchive, 10),
@@ -1908,7 +2015,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["zip", "archive", "preview", "ratio", "percent", "width"])
-    .holds(plain!(archive_preview_ratio, |s| command_words(
+    .holds(private!(archive_preview_ratio, |s| command_words(
         &s.archive_preview_ratio
     ))),
     Row::new(
@@ -1969,7 +2076,7 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .words(&["font", "typeface"])
-    .holds(plain!(font, |s| if s.font.is_empty() {
+    .holds(private!(font, |s| if s.font.is_empty() {
         t!("settings.font_default")
     } else {
         Cow::Owned(s.font.clone())
@@ -1981,7 +2088,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::font_list,
     )
     .sub()
-    .holds(plain!(font_list, |s| unique::font_words(&s.font_list))),
+    .holds(private!(font_list, |s| unique::font_words(&s.font_list))),
     Row::new(
         (P::Integration, G::UniqueFonts, 40),
         "unique-font-sidebar",
@@ -1989,7 +2096,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::font_sidebar,
     )
     .sub()
-    .holds(plain!(font_sidebar, |s| unique::font_words(&s.font_sidebar))),
+    .holds(private!(font_sidebar, |s| unique::font_words(&s.font_sidebar))),
     Row::new(
         (P::Integration, G::UniqueFonts, 50),
         "unique-font-preview",
@@ -1997,7 +2104,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::font_preview,
     )
     .sub()
-    .holds(plain!(font_preview, |s| unique::font_words(
+    .holds(private!(font_preview, |s| unique::font_words(
         &s.font_preview
     ))),
     Row::new(
@@ -2007,7 +2114,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::font_tabs,
     )
     .sub()
-    .holds(plain!(font_tabs, |s| unique::font_words(&s.font_tabs))),
+    .holds(private!(font_tabs, |s| unique::font_words(&s.font_tabs))),
     Row::new(
         (P::Integration, G::UniqueFonts, 70),
         "unique-font-dialog",
@@ -2015,7 +2122,7 @@ pub(super) static ROWS: &[Row] = &[
         unique::font_dialog,
     )
     .sub()
-    .holds(plain!(font_dialog, |s| unique::font_words(
+    .holds(private!(font_dialog, |s| unique::font_words(
         &s.font_dialog
     ))),
     Row::new(
@@ -2114,6 +2221,66 @@ pub(super) fn changed(s: &Settings, page: Option<PageId>) -> Vec<&'static Row> {
             .filter(|r| r.value().is_some_and(|v| (v.differs)(s, d)))
             .collect()
     })
+}
+
+/// The rows a problem report has even at their defaults: most reports turn on what the window looks
+/// like, how a folder opens and what the first window shows.
+const IN_EVERY_REPORT: &[&str] = &[
+    "language",
+    "theme",
+    "material",
+    "file-icons",
+    "density",
+    "default-view",
+    "sort-by",
+    "sort-direction",
+    "folders",
+    "group-rows",
+    "folder-views",
+    "tabs",
+    "start",
+    "global-search",
+];
+
+/// The settings for a problem report: each row's stable name with its value, [`IN_EVERY_REPORT`]
+/// first and then what differs from the defaults. No path, name or command line of the user's
+/// ([`Value::report`]).
+pub(in crate::workspace) fn report_summary(s: &Settings) -> String {
+    let mut always = Vec::new();
+    let mut changed = Vec::new();
+    with_defaults(|d| {
+        for row in ROWS {
+            let value = match row.holds {
+                Holds::Value(value) => value,
+                Holds::UserData(differs) => {
+                    if differs(s, d) {
+                        changed.push(format!("{} (value left out)", row.key));
+                    }
+                    continue;
+                }
+                Holds::Nothing => continue,
+            };
+            let to = if IN_EVERY_REPORT.contains(&row.key) {
+                &mut always
+            } else if (value.differs)(s, d) {
+                &mut changed
+            } else {
+                continue;
+            };
+            to.push(match (value.report)(s) {
+                Some(said) => format!("{} {said}", row.key),
+                None => format!("{} (value left out)", row.key),
+            });
+        }
+    });
+    if changed.is_empty() {
+        changed.push("nothing".to_owned());
+    }
+    format!(
+        "- {}\n- changed from the defaults: {}\n",
+        always.join(", "),
+        changed.join(", ")
+    )
 }
 
 /// Copies the settings of `rows` from `from` into `to`.
@@ -2282,7 +2449,7 @@ mod tests {
         assert!(changed(&defaults, None).is_empty());
         let mut s = Settings {
             show_hidden: true,
-            sort_by: crate::settings::SortBy::Size,
+            sort_by: arke_core::SortColumn::Size,
             theme: crate::settings::ThemeMode::Dark,
             show_created: true,
             external_copy: "copy.exe".to_owned(),
@@ -2309,6 +2476,39 @@ mod tests {
         );
         copy_rows(&rows, &mut s, &defaults);
         assert!(changed(&s, None).is_empty());
+    }
+
+    /// A report has the rows that always count, with their values, and of the others only those
+    /// that were changed.
+    #[test]
+    fn a_report_has_what_was_changed() {
+        let report = report_summary(&Settings::default());
+        for key in IN_EVERY_REPORT {
+            let row = find(key).expect("the row exists");
+            let value = row.value().expect("it holds a setting");
+            let said = with_defaults(|d| (value.report)(d)).expect("its value isn't private");
+            assert!(report.contains(&format!("{key} {said}")), "{key}: {report}");
+        }
+        assert!(report.ends_with("\n- changed from the defaults: nothing\n"));
+
+        let s = Settings {
+            show_hidden: true,
+            text_size: Some(125),
+            default_view: crate::explorer::ViewMode::Icons,
+            show_created: true,
+            language: Language::of("zh-TW").expect("a language"),
+            ..Settings::default()
+        };
+        let report = report_summary(&s);
+        for said in [
+            "- language zh-TW, theme System,",
+            ", default-view Icons ",
+            "- changed from the defaults: text-size Some(125), show-hidden true, columns ",
+        ] {
+            assert!(report.contains(said), "{said}: {report}");
+        }
+        assert!(report.contains(" Created"), "the columns shown: {report}");
+        assert!(!report.contains("show-extensions"), "as it was: {report}");
     }
 
     /// The theme and the dark style are rows of their own: each is marked and reset on its own,

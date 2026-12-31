@@ -7,10 +7,11 @@
 //! space. In the default Everything style row highlights are flush with the 27.2 DIP rows (no
 //! top/bottom inset); Custom keeps Arke's inset.
 
+use super::kit::bounds as drawn;
 use super::*;
 use crate::settings::{Density, SettingsStore};
 use crate::theme;
-use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px};
+use gpui::{Modifiers, MouseButton, Pixels, point, px};
 
 /// Each density with the rows' left inset from the paper's edge and the highlight's inset at
 /// the top and bottom of its row (0: Everything's stripes meet without a gap).
@@ -25,11 +26,6 @@ fn set_density(cx: &mut VisualTestContext, density: Density) {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.density = density, cx));
     });
     cx.run_until_parked();
-}
-
-fn drawn(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
-    cx.debug_bounds(selector)
-        .unwrap_or_else(|| panic!("{selector} not drawn"))
 }
 
 fn near(a: Pixels, b: f32) -> bool {

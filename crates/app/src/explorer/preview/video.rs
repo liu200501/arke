@@ -42,7 +42,6 @@ use gpui::{
     canvas, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, size, svg,
 };
-use rust_i18n::t;
 
 use super::Preview;
 use super::pane::PreviewPane;
