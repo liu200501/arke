@@ -255,6 +255,9 @@ fn line_color(look: LineColor) -> impl IntoElement {
         Some(theme::windows_sidebar_divider())
     } else if style == 0 {
         Some(theme::everything_divider())
+    } else if style == 2 {
+        let divider = theme::everything_divider();
+        (divider.a > 0.).then_some(divider)
     } else {
         None
     };

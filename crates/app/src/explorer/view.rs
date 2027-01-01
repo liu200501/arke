@@ -214,22 +214,24 @@ impl Explorer {
             .offset()
             .x
             .min(px(0.));
-        let separators = matches!(style, 0 | 1).then(|| {
-            self.header_separators(
-                scroll_x,
-                if style == 0 {
-                    theme::everything_divider()
-                } else {
-                    theme::windows_header_separator()
-                },
-            )
-        });
+        let separators = match style {
+            0 => Some(self.header_separators(scroll_x, theme::everything_divider())),
+            1 => Some(self.header_separators(scroll_x, theme::windows_header_separator())),
+            2 => {
+                let divider = theme::everything_divider();
+                (divider.a > 0.).then(|| self.header_separators(scroll_x, divider))
+            }
+            _ => None,
+        };
         let frame = div()
             .debug_selector(|| "list-header-frame".to_owned())
             .relative()
             .flex_none()
             .h(theme::h_header())
             .when(style == 0, |d| d.bg(theme::everything_header_bg()))
+            .when(style == 2 && theme::everything_header_bg().a > 0., |d| {
+                d.bg(theme::everything_header_bg())
+            })
             .when(style == 1, |d| {
                 d.bg(theme::windows_row_bg())
                     .hover(|s| s.bg(theme::windows_header_hover()))
@@ -249,10 +251,11 @@ impl Explorer {
                 )
                 .into_any_element();
         }
-        if style == 0 {
-            return frame
-                .children(separators.unwrap_or_default())
-                .into_any_element();
+        if style == 0 || style == 2 {
+            return match separators {
+                Some(separators) => frame.children(separators).into_any_element(),
+                None => frame.into_any_element(),
+            };
         }
         frame.into_any_element()
     }
@@ -749,10 +752,8 @@ impl Explorer {
                 .rounded(theme::r_paper())
                 .bg(if theme::list_style() == 1 {
                     theme::windows_preview_bg()
-                } else if theme::list_style() == 0 {
-                    theme::everything_deep_bg()
                 } else {
-                    theme::paper()
+                    theme::everything_deep_bg()
                 })
                 .shadow(theme::elev_2())
                 .children(contents)

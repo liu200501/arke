@@ -588,26 +588,19 @@ pub fn list_inset() -> Pixels {
 /// row at its top and bottom, so neighbouring highlighted rows show a gap, as in File Explorer
 /// (2 px there). The whole row is still the pointer target. A compact row (21 px) keeps 1 px: 2 px
 /// would leave a 17 px highlight, shorter than the name's line.
-/// Details list style chosen in Settings › Integration › "独有改动".
-/// 0 = Everything 1.5, 1 = Windows Explorer, 2 = Custom (Arke's adjustable stripes), 3 = None.
-static LIST_STYLE: AtomicU8 = AtomicU8::new(0);
-
-pub fn set_list_style(style: u8) -> bool {
-    let style = style.min(3);
-    if LIST_STYLE.swap(style, Ordering::Relaxed) == style {
-        return false;
-    }
-    LOOK.fetch_add(1, Ordering::Relaxed);
-    true
+/// Details list layout: every list keeps Arke's native layout. The old per-style layout switch
+/// was removed; the gray palette's three styles only change colors, not layout.
+pub fn set_list_style(_style: u8) -> bool {
+    false
 }
 
 pub fn list_style() -> u8 {
-    LIST_STYLE.load(Ordering::Relaxed)
+    2
 }
 
-/// The slots of the Everything dark gray palette (Settings › Integration › "独有改动"), in the
-/// order the JSON file lists them. Only the slots with a real theme call site are here.
-pub const GRAY_PALETTE_SLOT_COUNT: usize = 12;
+/// The slots of the dark file-list gray palette (Settings › Integration › "独有改动"), in the
+/// order the JSON file lists them.
+pub const GRAY_PALETTE_SLOT_COUNT: usize = 13;
 pub const GRAY_PALETTE_SLOTS: [&str; GRAY_PALETTE_SLOT_COUNT] = [
     "surface",
     "deep",
@@ -621,6 +614,7 @@ pub const GRAY_PALETTE_SLOTS: [&str; GRAY_PALETTE_SLOT_COUNT] = [
     "text_primary",
     "text_secondary",
     "text_selected",
+    "selected_border",
 ];
 const GRAY_SURFACE: usize = 0;
 const GRAY_DEEP: usize = 1;
@@ -634,6 +628,7 @@ const GRAY_SIDEBAR_SELECTED: usize = 8;
 const GRAY_TEXT_PRIMARY: usize = 9;
 const GRAY_TEXT_SECONDARY: usize = 10;
 const GRAY_TEXT_SELECTED: usize = 11;
+const GRAY_SELECTED_BORDER: usize = 12;
 
 /// Explicit colors (`0xRRGGBB`) for the Everything dark list; `None` falls back to the theme's
 /// own derivation. Applied by `gray_palette.rs`, which owns the JSON file.
@@ -658,9 +653,9 @@ pub fn gray_palette_slot(key: &str) -> Option<usize> {
     GRAY_PALETTE_SLOTS.iter().position(|name| *name == key)
 }
 
-/// A gray palette override, only for the Everything list style in the dark theme.
+/// A gray palette override, for the native dark file list.
 fn gray_override(slot: usize) -> Option<Rgba> {
-    if list_style() != 0 || !is_dark() {
+    if !is_dark() {
         return None;
     }
     GRAY_PALETTE
@@ -678,20 +673,20 @@ pub fn gray_palette_default_hex(slot: usize) -> u32 {
     let surface = palette.surface;
     let ink = palette.ink;
     let on_surface = |t: f32| pack(mix(surface, ink, t));
-    let shade = |t: f32| pack(mix(surface, hex(0), t));
     match slot {
         GRAY_SURFACE => pack(surface),
-        GRAY_DEEP => shade(0.35),
-        GRAY_HEADER => on_surface(0.07),
+        GRAY_DEEP => pack(surface),
+        GRAY_HEADER => pack(surface),
         GRAY_DIVIDER => on_surface(0.11),
         GRAY_ROW_ODD => on_surface(0.035),
         GRAY_ROW_EVEN => pack(surface),
         GRAY_ROW_HOVER => on_surface(0.18),
-        GRAY_ROW_SELECTED => on_surface(0.28),
+        GRAY_ROW_SELECTED => pack(mix(dark_palette().surface, hex(0xb9c5d7), 0.40)),
         GRAY_SIDEBAR_SELECTED => on_surface(0.24),
         GRAY_TEXT_PRIMARY => pack(ink),
         GRAY_TEXT_SECONDARY => pack(mix(surface, ink, palette.a_muted)),
         GRAY_TEXT_SELECTED => 0x00ff_ffff,
+        GRAY_SELECTED_BORDER => 0xf5f5f5,
         _ => pack(surface),
     }
 }
@@ -707,9 +702,9 @@ pub fn everything_row_height() -> Pixels {
 /// toward the ink by the header step of the ladder.
 pub fn everything_header_bg() -> Rgba {
     if is_dark() {
-        gray_override(GRAY_HEADER).unwrap_or_else(|| on_surface(0.07))
+        gray_override(GRAY_HEADER).unwrap_or_else(clear)
     } else {
-        hex(0xffffff)
+        clear()
     }
 }
 
@@ -723,19 +718,27 @@ pub fn everything_header_sorted_bg() -> Rgba {
 /// pressed toward black in the dark theme (white in the light one).
 pub fn everything_deep_bg() -> Rgba {
     if is_dark() {
-        gray_override(GRAY_DEEP).unwrap_or_else(|| surface_shade(0.35))
+        gray_override(GRAY_DEEP).unwrap_or_else(paper)
     } else {
-        hex(0xffffff)
+        paper()
     }
 }
 
-/// Divider between panels and columns in the Everything-style layout: paper lifted toward ink by
-/// the divider step, so it separates flat surfaces without a hard, unrelated line color.
+/// The dark palette's explicit "deep" background, if the user set one.
+pub fn everything_deep_override() -> Option<Rgba> {
+    if is_dark() {
+        gray_override(GRAY_DEEP)
+    } else {
+        None
+    }
+}
+
+/// Divider between panels and columns; only shown when the dark palette overrides its color.
 pub fn everything_divider() -> Rgba {
     if is_dark() {
-        gray_override(GRAY_DIVIDER).unwrap_or_else(|| on_surface(0.11))
+        gray_override(GRAY_DIVIDER).unwrap_or_else(clear)
     } else {
-        hex(0xe5e5e5)
+        clear()
     }
 }
 
@@ -2063,17 +2066,12 @@ pub fn paper() -> Rgba {
 /// Selected items in navigation-style lists (sidebar, recycle bin rows, settings pages): a
 /// neutral wash strong enough to read at a glance on its own.
 pub fn selection() -> Rgba {
-    if list_style() == 0 && is_dark() {
-        return gray_override(GRAY_SIDEBAR_SELECTED).unwrap_or_else(|| on_surface(0.24));
+    if is_dark() {
+        return gray_override(GRAY_SIDEBAR_SELECTED).unwrap_or_else(|| {
+            alpha(p().ink, dark_shade().selection)
+        });
     }
-    alpha(
-        p().ink,
-        if is_dark() {
-            dark_shade().selection
-        } else {
-            0.10
-        },
-    )
+    alpha(p().ink, 0.10)
 }
 
 /// Selected rows in the file list and keyboard-driven pickers: the accent wash while the list
@@ -2103,7 +2101,8 @@ pub fn row_selected_bg() -> Rgba {
         }
         2 => {
             if is_dark() {
-                alpha(hex(0xb9c5d7), 0.40)
+                gray_override(GRAY_ROW_SELECTED)
+                    .unwrap_or_else(|| alpha(hex(0xb9c5d7), 0.40))
             } else {
                 alpha(hex(0x8eaedb), 0.42)
             }
@@ -2131,7 +2130,8 @@ pub fn row_selected_border() -> Rgba {
         }
         2 => {
             if is_dark() {
-                alpha(hex(0xffffff), 0.96)
+                gray_override(GRAY_SELECTED_BORDER)
+                    .unwrap_or_else(|| alpha(hex(0xffffff), 0.96))
             } else {
                 alpha(p().ink, 0.85)
             }
@@ -2166,7 +2166,8 @@ pub fn row_hover_bg() -> Rgba {
         }
         2 => {
             if is_dark() {
-                alpha(hex(0xbec8d7), 0.18)
+                gray_override(GRAY_ROW_HOVER)
+                    .unwrap_or_else(|| alpha(hex(0xbec8d7), 0.18))
             } else {
                 alpha(p().ink, 0.06)
             }
@@ -2488,7 +2489,12 @@ pub fn row_stripe() -> Rgba {
     match list_style() {
         2 => {
             let percent = ROW_STRIPE.load(Ordering::Relaxed) as f32 / 100.;
-            alpha(p().ink, if is_dark() { percent * 0.7 } else { percent * 0.56 })
+            if is_dark() {
+                gray_override(GRAY_ROW_ODD)
+                    .unwrap_or_else(|| alpha(p().ink, percent * 0.7))
+            } else {
+                alpha(p().ink, percent * 0.56)
+            }
         }
         1 => windows_row_bg(),
         3 => surface(),
@@ -2525,7 +2531,13 @@ pub fn sidebar_structure_line() -> Rgba {
 /// Even (base) row background.
 pub fn row_stripe_even() -> Rgba {
     match list_style() {
-        2 => clear(),
+        2 => {
+            if is_dark() {
+                gray_override(GRAY_ROW_EVEN).unwrap_or_else(clear)
+            } else {
+                clear()
+            }
+        }
         1 => windows_row_bg(),
         3 => surface(),
         _ => {

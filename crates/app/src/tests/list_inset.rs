@@ -4,8 +4,7 @@
 
 //! The file list's insets (#448): the rows (and the column header over
 //! them) start a little in from the sidebar, so a marquee started beside it starts in empty
-//! space. In the default Everything style row highlights are flush with the 23 DIP rows (no
-//! top/bottom inset); Custom keeps Arke's inset.
+//! space. The list keeps Arke's native layout with the highlight inset at the top and bottom.
 
 use super::kit::bounds as drawn;
 use super::*;
@@ -14,11 +13,11 @@ use crate::theme;
 use gpui::{Modifiers, MouseButton, Pixels, point, px};
 
 /// Each density with the rows' left inset from the paper's edge and the highlight's inset at
-/// the top and bottom of its row (0: Everything's stripes meet without a gap).
+/// the top and bottom of its row.
 const DENSITIES: [(Density, f32, f32); 3] = [
-    (Density::Standard, 16., 0.),
-    (Density::Compact, 12., 0.),
-    (Density::Comfortable, 20., 0.),
+    (Density::Standard, 16., 2.),
+    (Density::Compact, 12., 1.),
+    (Density::Comfortable, 20., 2.),
 ];
 
 fn set_density(cx: &mut VisualTestContext, density: Density) {
@@ -49,23 +48,23 @@ fn open_list(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestConte
 /// density's inset in from the paper's left edge, which touches the sidebar.
 #[gpui::test]
 fn row_highlights_are_inset_and_rows_start_in_from_the_sidebar(cx: &mut TestAppContext) {
-    assert_eq!(theme::list_style(), 0, "Everything is the default");
-    assert_eq!(theme::row_wash_inset(), px(0.));
-    assert_eq!(
-        theme::everything_row_height(),
-        theme::scaled_px(23.),
-        "Everything's measured row height"
-    );
+    assert_eq!(theme::list_style(), 2, "the native list layout is always used");
+    assert_eq!(theme::row_wash_inset(), px(2.));
     let (view, cx) = open_list(cx);
     for (density, inset, wash) in DENSITIES {
         set_density(cx, density);
         assert_eq!(theme::list_inset(), px(inset), "{density:?}");
         assert_eq!(theme::row_wash_inset(), px(wash), "{density:?}");
+        let expected_pitch = match density {
+            Density::Compact => theme::h_row_compact(),
+            Density::Comfortable => theme::h_row_comfortable(),
+            Density::Standard => theme::h_row(),
+        };
         let pitch = f32::from(view.update(cx, |v, _| v.row_height()));
         assert_eq!(
             pitch,
-            f32::from(theme::everything_row_height()),
-            "{density:?}: Everything's row height does not follow density"
+            f32::from(expected_pitch),
+            "{density:?}: native row height follows density"
         );
         let paper = drawn(cx, "paper");
         let (row0, row1) = (drawn(cx, "row-0"), drawn(cx, "row-1"));

@@ -409,7 +409,11 @@ fn f2_renames_in_the_column(cx: &mut TestAppContext) {
         shown.left() >= first.left() && shown.right() <= first.right() + px(0.5),
         "the box {shown:?} is in its row {first:?}"
     );
-    assert_eq!(shown.size.height, crate::theme::everything_row_height(), "one line");
+    assert_eq!(
+        shown.size.height,
+        crate::theme::h_row().min(crate::theme::s_24()),
+        "one line"
+    );
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
     assert!(view.update(cx, |v, _| v.renaming.is_none()));

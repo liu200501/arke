@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The Everything dark file-list gray palette: `%APPDATA%\Arke\gray_palette.json`.
+//! The dark file-list gray palette: `%APPDATA%\Arke\gray_palette.json`.
 //!
-//! The file is `{"version":1,"colors":{...}}`, where a color is `#RRGGBB`. A missing key falls
-//! back to the theme's own derivation; an invalid value or unknown key is ignored with a warning
-//! and the file is kept aside by `json_store` before anything ever writes over it. The file is read
-//! and written on the background threads `json_store` runs, so the window never waits for `%APPDATA%`.
-//! On the web build the same JSON lives in `localStorage` instead.
+//! The file is `{"version":2,"active":0,"styles":[{"name":"","colors":{...}}, ...]}` with three
+//! style slots, where a color is `#RRGGBB`. A missing key falls back to the theme's own derivation;
+//! an invalid value or unknown key is ignored with a warning and the file is kept aside by
+//! `json_store` before anything ever writes over it. Version 1 (`{"version":1,"colors":{...}}`) is
+//! read and migrated into style 1. The file is read and written on the background threads
+//! `json_store` runs, so the window never waits for `%APPDATA%`. On the web build the same JSON
+//! lives in `localStorage` instead.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -22,7 +24,11 @@ use crate::json_store::{self, JsonFile, JsonStore, Parsed};
 use crate::theme::{self, GRAY_PALETTE_SLOT_COUNT};
 
 /// Version written to the file and understood when reading it.
-pub(crate) const VERSION: u64 = 1;
+pub(crate) const VERSION: u64 = 2;
+/// How many complete style presets the palette keeps.
+pub(crate) const STYLE_COUNT: usize = 3;
+/// Longest custom style name kept, in characters.
+pub(crate) const STYLE_NAME_LIMIT: usize = 24;
 /// How long a burst of edits waits before becoming one write.
 const SAVE_DELAY: Duration = Duration::from_millis(400);
 
@@ -33,10 +39,6 @@ pub(crate) struct Palette {
 }
 
 impl Palette {
-    pub(crate) fn colors(&self) -> &[Option<u32>; GRAY_PALETTE_SLOT_COUNT] {
-        &self.colors
-    }
-
     pub(crate) fn color(&self, slot: usize) -> Option<u32> {
         self.colors.get(slot).copied().flatten()
     }
@@ -47,7 +49,7 @@ impl Palette {
             .unwrap_or_else(|| theme::gray_palette_default_hex(slot))
     }
 
-    fn stored(&self) -> Stored {
+    fn stored(&self, name: &str) -> StoredStyle {
         let mut colors = BTreeMap::new();
         for (slot, color) in self.colors.iter().enumerate() {
             if let Some(rgb) = color {
@@ -57,23 +59,115 @@ impl Palette {
                 );
             }
         }
-        Stored {
-            version: VERSION,
+        StoredStyle {
+            name: name.to_owned(),
             colors,
         }
     }
 }
 
+/// One saved style preset: its optional custom name and its colors.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Style {
+    pub(crate) name: String,
+    pub(crate) palette: Palette,
+}
+
+/// Three complete style presets and which one is active.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Styles {
+    styles: [Style; STYLE_COUNT],
+    active: usize,
+}
+
+impl Default for Styles {
+    fn default() -> Self {
+        Self {
+            styles: std::array::from_fn(|_| Style::default()),
+            active: 0,
+        }
+    }
+}
+
+impl Styles {
+    pub(crate) fn active(&self) -> usize {
+        self.active
+    }
+
+    pub(crate) fn active_palette(&self) -> &Palette {
+        &self.styles[self.active].palette
+    }
+
+    pub(crate) fn active_palette_mut(&mut self) -> &mut Palette {
+        &mut self.styles[self.active].palette
+    }
+
+    pub(crate) fn active_colors(&self) -> [Option<u32>; GRAY_PALETTE_SLOT_COUNT] {
+        self.styles[self.active].palette.colors
+    }
+
+    pub(crate) fn style(&self, index: usize) -> Option<&Style> {
+        self.styles.get(index)
+    }
+
+    pub(crate) fn name(&self, index: usize) -> &str {
+        self.styles.get(index).map_or("", |style| style.name.as_str())
+    }
+
+    pub(crate) fn set_active(&mut self, index: usize) -> bool {
+        if index >= STYLE_COUNT || self.active == index {
+            return false;
+        }
+        self.active = index;
+        true
+    }
+
+    pub(crate) fn rename(&mut self, index: usize, name: String) -> bool {
+        let Some(style) = self.styles.get_mut(index) else {
+            return false;
+        };
+        let name: String = name
+            .trim()
+            .chars()
+            .take(STYLE_NAME_LIMIT)
+            .collect();
+        if style.name == name {
+            return false;
+        }
+        style.name = name;
+        true
+    }
+
+    fn stored(&self) -> Stored {
+        Stored {
+            version: VERSION,
+            active: self.active,
+            styles: self
+                .styles
+                .iter()
+                .map(|style| style.palette.stored(&style.name))
+                .collect(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct StoredStyle {
+    name: String,
+    colors: BTreeMap<String, String>,
+}
+
 #[derive(Serialize)]
 pub(crate) struct Stored {
     version: u64,
-    colors: BTreeMap<String, String>,
+    active: usize,
+    styles: Vec<StoredStyle>,
 }
 
 /// What a read or import of the file made out of it, with warnings for what was ignored.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Load {
-    pub(crate) palette: Palette,
+    pub(crate) styles: Styles,
     pub(crate) warnings: Vec<String>,
 }
 
@@ -137,44 +231,191 @@ pub(crate) fn hsv_to_rgb(hue: f32, saturation: f32, value: f32) -> u32 {
     (channel(r) << 16) | (channel(g) << 8) | channel(b)
 }
 
-fn parse_map(mut file: Map<String, Value>) -> Parsed<Load> {
-    let mut palette = Palette::default();
-    let mut warnings = Vec::new();
-    let mut whole = true;
-    if let Some(version) = file.remove("version") {
-        if version.as_u64() != Some(VERSION) {
-            warnings.push(format!(
-                "gray palette: unsupported version {version} (expected {VERSION}); reading known colors"
-            ));
-            whole = false;
+fn parse_colors(
+    colors: Map<String, Value>,
+    palette: &mut Palette,
+    warnings: &mut Vec<String>,
+    whole: &mut bool,
+) {
+    for (key, value) in colors {
+        let Some(slot) = theme::gray_palette_slot(&key) else {
+            warnings.push(format!("gray palette: ignoring unknown color key {key}"));
+            *whole = false;
+            continue;
+        };
+        match value.as_str().and_then(parse_hex) {
+            Some(rgb) => palette.colors[slot] = Some(rgb),
+            None => {
+                warnings.push(format!(
+                    "gray palette: ignoring invalid color {value} for {key} (expected #RRGGBB)"
+                ));
+                *whole = false;
+            }
         }
     }
-    match file.remove("colors") {
+}
+
+fn parse_legacy_colors(
+    colors: Option<Value>,
+    styles: &mut Styles,
+    warnings: &mut Vec<String>,
+    whole: &mut bool,
+) {
+    match colors {
         None => {}
         Some(Value::Object(colors)) => {
-            for (key, value) in colors {
-                let Some(slot) = theme::gray_palette_slot(&key) else {
-                    warnings.push(format!("gray palette: ignoring unknown color key {key}"));
-                    whole = false;
-                    continue;
-                };
-                match value.as_str().and_then(parse_hex) {
-                    Some(rgb) => palette.colors[slot] = Some(rgb),
-                    None => {
-                        warnings.push(format!(
-                            "gray palette: ignoring invalid color {value} for {key} (expected #RRGGBB)"
-                        ));
-                        whole = false;
-                    }
-                }
-            }
+            parse_colors(colors, &mut styles.styles[0].palette, warnings, whole);
         }
         Some(other) => {
             warnings.push(format!(
                 "gray palette: ignoring colors ({other}); expected an object"
             ));
-            whole = false;
+            *whole = false;
         }
+    }
+}
+
+fn parse_style(
+    value: Value,
+    index: usize,
+    styles: &mut Styles,
+    warnings: &mut Vec<String>,
+    whole: &mut bool,
+) {
+    let Value::Object(mut style) = value else {
+        warnings.push(format!(
+            "gray palette: ignoring style {} ({value}); expected an object",
+            index + 1
+        ));
+        *whole = false;
+        return;
+    };
+    match style.remove("name") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(name)) => {
+            styles.rename(index, name);
+        }
+        Some(other) => {
+            warnings.push(format!(
+                "gray palette: ignoring style {} name ({other}); expected a string",
+                index + 1
+            ));
+            *whole = false;
+        }
+    }
+    match style.remove("colors") {
+        None => {}
+        Some(Value::Object(colors)) => {
+            parse_colors(
+                colors,
+                &mut styles.styles[index].palette,
+                warnings,
+                whole,
+            );
+        }
+        Some(other) => {
+            warnings.push(format!(
+                "gray palette: ignoring style {} colors ({other}); expected an object",
+                index + 1
+            ));
+            *whole = false;
+        }
+    }
+    for key in style.keys() {
+        warnings.push(format!(
+            "gray palette: ignoring unknown field {key} in style {}",
+            index + 1
+        ));
+        *whole = false;
+    }
+}
+
+fn parse_map(mut file: Map<String, Value>) -> Parsed<Load> {
+    let mut styles = Styles::default();
+    let mut warnings = Vec::new();
+    let mut whole = true;
+    let version = file.remove("version");
+    let version_number = match &version {
+        None => None,
+        Some(value) => value.as_u64(),
+    };
+    match version_number {
+        Some(2) => {
+            match file.remove("active") {
+                None | Some(Value::Null) => {}
+                Some(value) => match value.as_u64() {
+                    Some(active) if (active as usize) < STYLE_COUNT => {
+                        styles.active = active as usize;
+                    }
+                    _ => {
+                        warnings.push(format!(
+                            "gray palette: ignoring active style {value} (expected 0..{})",
+                            STYLE_COUNT - 1
+                        ));
+                        whole = false;
+                    }
+                },
+            }
+            match file.remove("styles") {
+                None => {}
+                Some(Value::Array(items)) => {
+                    let mut items = items.into_iter().enumerate();
+                    for (index, item) in items.by_ref() {
+                        if index >= STYLE_COUNT {
+                            warnings.push(format!(
+                                "gray palette: ignoring extra style {}",
+                                index + 1
+                            ));
+                            whole = false;
+                            continue;
+                        }
+                        parse_style(item, index, &mut styles, &mut warnings, &mut whole);
+                    }
+                }
+                Some(other) => {
+                    warnings.push(format!(
+                        "gray palette: ignoring styles ({other}); expected an array"
+                    ));
+                    whole = false;
+                }
+            }
+        }
+        Some(1) | None => {
+            // Version 1 had one set of colors; it becomes style 1.
+            let colors = file.remove("colors");
+            if version_number.is_none() && colors.is_none() && !file.is_empty() {
+                warnings.push(format!(
+                    "gray palette: unsupported fields without a version; reading known fields"
+                ));
+                whole = false;
+            }
+            parse_legacy_colors(colors, &mut styles, &mut warnings, &mut whole);
+        }
+        Some(other) => {
+            warnings.push(format!(
+                "gray palette: unsupported version {other} (expected {VERSION}); reading known colors"
+            ));
+            whole = false;
+            if file.contains_key("styles") {
+                if let Some(Value::Array(items)) = file.remove("styles") {
+                    for (index, item) in items.into_iter().enumerate().take(STYLE_COUNT) {
+                        parse_style(item, index, &mut styles, &mut warnings, &mut whole);
+                    }
+                }
+                let _ = file.remove("active");
+            } else {
+                let colors = file.remove("colors");
+                parse_legacy_colors(colors, &mut styles, &mut warnings, &mut whole);
+            }
+        }
+    }
+    if version_number.is_none()
+        && let Some(value) = &version
+    {
+        warnings.push(format!(
+            "gray palette: ignoring invalid version ({value}); reading known colors"
+        ));
+        whole = false;
     }
     for key in file.keys() {
         warnings.push(format!("gray palette: ignoring unknown field {key}"));
@@ -184,7 +425,7 @@ fn parse_map(mut file: Map<String, Value>) -> Parsed<Load> {
         log::warn!("{warning}");
     }
     Parsed {
-        value: Load { palette, warnings },
+        value: Load { styles, warnings },
         whole,
     }
 }
@@ -198,15 +439,15 @@ pub(crate) fn parse_text(text: &str) -> Load {
             let warning = format!("gray palette: can't read JSON: {err}");
             log::warn!("{warning}");
             Load {
-                palette: Palette::default(),
+                styles: Styles::default(),
                 warnings: vec![warning],
             }
         }
     }
 }
 
-fn stored_of(palette: &Palette) -> Stored {
-    palette.stored()
+fn stored_of(styles: &Styles) -> Stored {
+    styles.stored()
 }
 
 /// `%APPDATA%\Arke\gray_palette.json`, next to the settings. The web build keeps it in
@@ -224,7 +465,7 @@ pub(crate) fn default_path() -> Option<PathBuf> {
 
 /// The app-wide palette store, as an entity views can observe.
 pub(crate) struct GrayPaletteStore {
-    palette: Palette,
+    styles: Styles,
     warnings: Vec<String>,
     file: JsonFile<Stored>,
     revision: u64,
@@ -250,14 +491,14 @@ impl JsonStore for GrayPaletteStore {
     }
 
     fn to_write(&self) -> Stored {
-        stored_of(&self.palette)
+        stored_of(&self.styles)
     }
 
     fn was_read(&mut self, read: Load, cx: &mut Context<Self>) {
-        self.palette = read.palette;
+        self.styles = read.styles;
         self.warnings = read.warnings;
         self.revision += 1;
-        let _ = theme::set_gray_palette(self.palette.colors);
+        let _ = theme::set_gray_palette(self.styles.active_colors());
         json_store::loaded(self, cx);
     }
 }
@@ -279,7 +520,7 @@ impl GrayPaletteStore {
             Load::default()
         };
         let store = cx.new(|_| Self {
-            palette: initial.palette,
+            styles: initial.styles,
             warnings: initial.warnings,
             file: JsonFile::default(),
             revision: 0,
@@ -287,7 +528,7 @@ impl GrayPaletteStore {
         cx.set_global(GlobalGrayPalette(store.clone()));
         #[cfg(target_family = "wasm")]
         {
-            let colors = store.read(cx).palette.colors;
+            let colors = store.read(cx).styles.active_colors();
             let _ = theme::set_gray_palette(colors);
         }
         #[cfg(not(target_family = "wasm"))]
@@ -309,7 +550,34 @@ impl GrayPaletteStore {
     }
 
     pub(crate) fn palette(&self) -> &Palette {
-        &self.palette
+        self.styles.active_palette()
+    }
+
+    pub(crate) fn active_style(&self) -> usize {
+        self.styles.active()
+    }
+
+    pub(crate) fn style_name(&self, index: usize) -> &str {
+        self.styles.name(index)
+    }
+
+    /// Switches the active style preset and applies its colors immediately.
+    pub(crate) fn set_active_style(&mut self, index: usize, cx: &mut Context<Self>) {
+        if !self.styles.set_active(index) {
+            return;
+        }
+        self.warnings.clear();
+        self.save(cx);
+        cx.notify();
+    }
+
+    /// Renames one style preset (empty falls back to its default localized label) and saves.
+    pub(crate) fn rename_style(&mut self, index: usize, name: String, cx: &mut Context<Self>) {
+        if !self.styles.rename(index, name) {
+            return;
+        }
+        self.save(cx);
+        cx.notify();
     }
 
     pub(crate) fn warnings(&self) -> &[String] {
@@ -321,40 +589,42 @@ impl GrayPaletteStore {
     }
 
     pub(crate) fn color(&self, slot: usize) -> Option<u32> {
-        self.palette.color(slot)
+        self.styles.active_palette().color(slot)
     }
 
     /// The HEX shown for `slot`: the explicit color or the theme's fallback.
     pub(crate) fn effective_hex(&self, slot: usize) -> String {
-        hex_of(self.palette.effective(slot))
+        hex_of(self.styles.active_palette().effective(slot))
     }
 
     /// The palette as the JSON file holds it, for the web build's text box and export.
     pub(crate) fn json_text(&self) -> String {
-        serde_json::to_string_pretty(&stored_of(&self.palette)).unwrap_or_default()
+        serde_json::to_string_pretty(&stored_of(&self.styles)).unwrap_or_default()
     }
 
-    /// Sets one color (`0xRRGGBB`) and saves; the theme updates at once.
+    /// Sets one color (`0xRRGGBB`) on the active style and saves; the theme updates at once.
     pub(crate) fn set_color(&mut self, slot: usize, rgb: u32, cx: &mut Context<Self>) {
         if slot >= GRAY_PALETTE_SLOT_COUNT {
             return;
         }
         let rgb = rgb & 0x00ff_ffff;
-        if self.palette.colors[slot] == Some(rgb) {
+        let palette = self.styles.active_palette_mut();
+        if palette.colors[slot] == Some(rgb) {
             return;
         }
-        self.palette.colors[slot] = Some(rgb);
+        palette.colors[slot] = Some(rgb);
         self.warnings.clear();
         self.save(cx);
         cx.notify();
     }
 
-    /// Removes one slot's override so it falls back to the theme's derivation, and saves.
+    /// Removes one slot's override from the active style so it falls back to the theme's
+    /// derivation, and saves.
     pub(crate) fn reset_slot(&mut self, slot: usize, cx: &mut Context<Self>) {
         if slot >= GRAY_PALETTE_SLOT_COUNT {
             return;
         }
-        if self.palette.colors[slot].take().is_none() {
+        if self.styles.active_palette_mut().colors[slot].take().is_none() {
             return;
         }
         self.warnings.clear();
@@ -362,10 +632,16 @@ impl GrayPaletteStore {
         cx.notify();
     }
 
-    /// Removes every override ("Reset all"), and saves.
+    /// Removes every override on the active style ("Reset all"), and saves.
     pub(crate) fn reset_all(&mut self, cx: &mut Context<Self>) {
-        let had = self.palette.colors.iter().any(Option::is_some);
-        self.palette = Palette::default();
+        let had = self
+            .styles
+            .active_palette()
+            .colors
+            .iter()
+            .any(Option::is_some);
+        let active = self.styles.active();
+        self.styles.styles[active].palette = Palette::default();
         self.warnings.clear();
         if had || self.revision > 0 {
             self.save(cx);
@@ -374,7 +650,7 @@ impl GrayPaletteStore {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
-        let _ = theme::set_gray_palette(self.palette.colors);
+        let _ = theme::set_gray_palette(self.styles.active_colors());
         self.revision += 1;
         #[cfg(not(target_family = "wasm"))]
         json_store::changed(self, cx);
@@ -386,10 +662,10 @@ impl GrayPaletteStore {
     }
 
     fn apply_load(&mut self, load: Load) {
-        self.palette = load.palette;
+        self.styles = load.styles;
         self.warnings = load.warnings;
         self.revision += 1;
-        let _ = theme::set_gray_palette(self.palette.colors);
+        let _ = theme::set_gray_palette(self.styles.active_colors());
     }
 
     /// Reads the file again ("Reload JSON"): on a background thread on the desktop, from
@@ -425,7 +701,7 @@ impl GrayPaletteStore {
                                 );
                                 log::warn!("{warning}");
                                 Load {
-                                    palette: Palette::default(),
+                                    styles: Styles::default(),
                                     warnings: vec![warning],
                                 }
                             }
@@ -487,7 +763,7 @@ impl GrayPaletteStore {
 pub(crate) fn apply(cx: &mut App) -> bool {
     let colors = cx
         .try_global::<GlobalGrayPalette>()
-        .map(|global| global.0.read(cx).palette.colors)
+        .map(|global| global.0.read(cx).styles.active_colors())
         .unwrap_or([None; GRAY_PALETTE_SLOT_COUNT]);
     theme::set_gray_palette(colors)
 }
@@ -569,9 +845,13 @@ mod tests {
         );
         let load = parsed.value;
         assert!(!parsed.whole, "ignored entries must be kept aside before a write");
-        assert_eq!(load.palette.color(0), Some(0x1a1b1c));
-        assert_eq!(load.palette.color(1), None, "an invalid color falls back");
-        assert_eq!(load.palette.color(4), Some(0xabcdef));
+        assert_eq!(load.styles.active_palette().color(0), Some(0x1a1b1c));
+        assert_eq!(
+            load.styles.active_palette().color(1),
+            None,
+            "an invalid color falls back"
+        );
+        assert_eq!(load.styles.active_palette().color(4), Some(0xabcdef));
         assert_eq!(load.warnings.len(), 2);
         // A missing color is not a warning: it just uses the derived color.
         let missing = parse_map(
@@ -579,6 +859,37 @@ mod tests {
         );
         assert!(missing.whole);
         assert!(missing.value.warnings.is_empty());
+    }
+
+    #[test]
+    fn three_styles_keep_their_own_names_and_colors() {
+        let parsed = parse_map(
+            serde_json::from_str::<Map<String, Value>>(
+                r##"{
+                    "version": 2,
+                    "active": 1,
+                    "styles": [
+                        {"name": "Night", "colors": {"surface": "#101010"}},
+                        {"name": "Soft", "colors": {"row_selected": "#223344"}},
+                        {"name": "Bright", "colors": {"selected_border": "#AABBCC"}}
+                    ]
+                }"##,
+            )
+            .unwrap(),
+        );
+        assert!(parsed.whole);
+        let mut styles = parsed.value.styles;
+        assert_eq!(styles.active(), 1);
+        assert_eq!(styles.name(0), "Night");
+        assert_eq!(styles.active_palette().color(7), Some(0x223344));
+        assert_eq!(styles.style(2).unwrap().palette.color(12), Some(0xaabbcc));
+        assert!(styles.set_active(2));
+        assert_eq!(styles.active_colors()[12], Some(0xaabbcc));
+        assert!(styles.rename(1, "  Custom  ".to_owned()));
+        assert_eq!(styles.name(1), "Custom");
+        let stored = stored_of(&styles);
+        assert_eq!(stored.version, VERSION);
+        assert_eq!(stored.styles.len(), STYLE_COUNT);
     }
 
     #[test]

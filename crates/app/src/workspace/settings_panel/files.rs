@@ -566,6 +566,19 @@ impl SettingsPanel {
             let text = text.into_owned();
             input.update(cx, |input, cx| input.set_placeholder(text, cx));
         }
+        let active = crate::gray_palette::GrayPaletteStore::global(cx)
+            .read(cx)
+            .active_style();
+        let n = (active + 1).to_string();
+        let placeholder = t!(
+            "settings.unique_gray_style_default",
+            locale = locale,
+            n = n.as_str()
+        )
+        .into_owned();
+        self.gray_name_input.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, cx);
+        });
     }
 
     /// The command lines and the download route follow the settings changed elsewhere (a

@@ -472,37 +472,6 @@ pub(super) fn net_icon_openlist(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -
     net_icon_row(t!("settings.unique_net_icon_openlist"), &p.panel.net_icon_openlist, p, cx)
 }
 
-pub(super) fn list_style_options() -> [(u8, Cow<'static, str>); 4] {
-    [
-        (0, t!("settings.unique_list_style_everything")),
-        (1, t!("settings.unique_list_style_windows")),
-        (2, t!("settings.unique_list_style_custom")),
-        (3, t!("settings.unique_list_style_none")),
-    ]
-}
-
-/// Details list style: Everything, Windows, Custom, or None.
-pub(super) fn list_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    sub_row_with(
-        t!("settings.unique_list_style"),
-        Some(t!("settings.unique_list_style_desc")),
-        choice(
-            "unique-list-style",
-            &list_style_options(),
-            p.s.list_style.code(),
-            |st, v| {
-                st.list_style = match v {
-                    1 => crate::settings::ListStyle::Windows,
-                    2 => crate::settings::ListStyle::Custom,
-                    3 => crate::settings::ListStyle::None,
-                    _ => crate::settings::ListStyle::Everything,
-                };
-            },
-            p.ui,
-        ),
-    )
-}
-
 /// Video player launched by Space on a video (mpv by default).
 pub(super) fn video_player(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.video_input;
@@ -1090,6 +1059,7 @@ fn gray_slot_name(slot: usize) -> SharedString {
         9 => t!("settings.unique_gray_text_primary"),
         10 => t!("settings.unique_gray_text_secondary"),
         11 => t!("settings.unique_gray_text_selected"),
+        12 => t!("settings.unique_gray_selected_border"),
         _ => t!("settings.unique_gray_surface"),
     };
     SharedString::from(name.into_owned())
@@ -1215,14 +1185,85 @@ fn gray_sv_picker(
 /// file's buttons are under them all. On the web build the file's JSON is imported/exported as text instead.
 pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = GrayPaletteStore::global(cx);
-    let (slots, warnings) = {
+    let (slots, warnings, style_names, active_style) = {
         let guard = store.read(cx);
         let slots: Vec<(Option<u32>, u32)> = (0..theme::GRAY_PALETTE_SLOT_COUNT)
             .map(|slot| (guard.color(slot), guard.palette().effective(slot)))
             .collect();
-        (slots, guard.warnings().to_vec())
+        let names: Vec<String> = (0..crate::gray_palette::STYLE_COUNT)
+            .map(|index| guard.style_name(index).to_owned())
+            .collect();
+        (
+            slots,
+            guard.warnings().to_vec(),
+            names,
+            guard.active_style(),
+        )
     };
     let mut body = div().flex().flex_col().gap(theme::s_4());
+
+    let mut style_buttons = Vec::new();
+    for index in 0..crate::gray_palette::STYLE_COUNT {
+        let custom = style_names.get(index).cloned().unwrap_or_default();
+        let label = if custom.trim().is_empty() {
+            let n = (index + 1).to_string();
+            t!("settings.unique_gray_style_default", n = n.as_str()).into_owned()
+        } else {
+            custom
+        };
+        let switch_store = store.clone();
+        let button = crate::components::Button::new(
+            SharedString::from(format!("gray-style-{index}")),
+            label,
+        )
+        .in_row()
+        .key_stop();
+        let button = if index == active_style {
+            button.variant(crate::components::ButtonVariant::Primary)
+        } else {
+            button
+        };
+        let button = button.on_click(cx.listener(
+            move |this, _: &gpui::ClickEvent, window, cx| {
+                switch_store.update(cx, |store, cx| store.set_active_style(index, cx));
+                window.focus(&this.focus, cx);
+                window.refresh();
+            },
+        ));
+        style_buttons.push(button.into_any_element());
+    }
+    let name_input = p.panel.gray_name_input.clone();
+    let name_field = crate::components::field(&name_input, p.window, cx)
+        .debug_selector(|| "gray-style-name".to_owned())
+        .w(theme::width_for_text(160.))
+        .h(theme::h_ctl_sm())
+        .text_size(theme::fs_12());
+    let styles_title = SharedString::from(t!("settings.unique_gray_styles").into_owned());
+    let styles_heading = styles_title.clone();
+    let styles_bar = read_row(
+        div()
+            .py(theme::s_6())
+            .flex()
+            .items_center()
+            .gap(theme::s_12()),
+        &styles_title,
+        None,
+        |row| {
+            row.child(text_column(styles_heading, None)).child(
+                super::rows::row_control(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(theme::s_8())
+                        .children(style_buttons)
+                        .child(name_field)
+                        .into_any_element(),
+                ),
+            )
+        },
+    );
+    body = body.child(styles_bar);
     for slot in 0..theme::GRAY_PALETTE_SLOT_COUNT {
         let key = theme::GRAY_PALETTE_SLOTS[slot];
         let title = gray_slot_name(slot);
@@ -1486,17 +1527,60 @@ impl SettingsPanel {
         }
     }
 
+    /// Style name box: edits rename the active style as you type; Enter and Esc leave the box.
+    pub(super) fn on_gray_name_input(
+        &mut self,
+        input: &gpui::Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match *event {
+            InputEvent::Changed => {
+                let text = input.read(cx).committed_text();
+                let store = GrayPaletteStore::global(cx);
+                let active = store.read(cx).active_style();
+                store.update(cx, |store, cx| store.rename_style(active, text, cx));
+                window.refresh();
+            }
+            InputEvent::Confirm | InputEvent::Cancel => {
+                window.focus(&self.focus, cx);
+                self.sync_gray_inputs(window, cx);
+            }
+        }
+    }
+
     /// Keeps the gray palette HEX boxes (and the web build's JSON box) in step with the palette
     /// when it changes elsewhere: a swatch, the picker, reload, or reset. A focused box is left
     /// alone while the user is typing in it.
     pub(super) fn sync_gray_inputs(&mut self, window: &Window, cx: &mut Context<Self>) {
         let store = GrayPaletteStore::global(cx);
-        let texts: Vec<String> = {
+        let (texts, style_name, style_placeholder) = {
             let guard = store.read(cx);
-            (0..theme::GRAY_PALETTE_SLOT_COUNT)
+            let texts: Vec<String> = (0..theme::GRAY_PALETTE_SLOT_COUNT)
                 .map(|slot| guard.effective_hex(slot))
-                .collect()
+                .collect();
+            let active = guard.active_style();
+            let n = (active + 1).to_string();
+            (
+                texts,
+                guard.style_name(active).to_owned(),
+                t!("settings.unique_gray_style_default", n = n.as_str()).into_owned(),
+            )
         };
+        self.gray_name_input.update(cx, |input, cx| {
+            input.set_placeholder(style_placeholder, cx);
+        });
+        let name_input = self.gray_name_input.clone();
+        if !name_input.focus_handle(cx).is_focused(window)
+            && name_input.read(cx).text() != style_name
+        {
+            name_input.update(cx, |input, cx| {
+                if input.text() != style_name {
+                    input.set_text(style_name, cx);
+                }
+            });
+        }
         for (slot, input) in self.gray_inputs.iter().enumerate() {
             if input.focus_handle(cx).is_focused(window) {
                 continue;

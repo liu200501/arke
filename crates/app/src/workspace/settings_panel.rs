@@ -235,6 +235,8 @@ pub(crate) struct SettingsPanel {
     folder_ratio_input: Entity<TextInput>,
     /// Everything dark gray palette HEX boxes ("独有改动"), one per slot.
     gray_inputs: Vec<Entity<TextInput>>,
+    /// Name box of the active gray palette style, editable to rename it.
+    gray_name_input: Entity<TextInput>,
     /// Which gray palette slot has its hue/value picker open.
     gray_picker: Option<usize>,
     /// Web build: the JSON text box for importing/exporting the gray palette.
@@ -1053,6 +1055,29 @@ impl SettingsPanel {
             ));
             gray_inputs.push(input);
         }
+        let (gray_name_text, gray_name_placeholder) = {
+            let guard = gray_store.read(cx);
+            let active = guard.active_style();
+            let n = (active + 1).to_string();
+            (
+                guard.style_name(active).to_owned(),
+                t!("settings.unique_gray_style_default", n = n.as_str()).into_owned(),
+            )
+        };
+        let gray_name_input = cx.new(move |cx| {
+            let mut input = TextInput::new(gray_name_placeholder, cx).key_stop();
+            if !gray_name_text.is_empty() {
+                input.set_text(gray_name_text, cx);
+            }
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &gray_name_input,
+            window,
+            |this, input, event, window, cx| {
+                this.on_gray_name_input(input, event, window, cx);
+            },
+        ));
         #[cfg(target_family = "wasm")]
         let gray_json_input = {
             let json = gray_store.read(cx).json_text();
@@ -1160,6 +1185,7 @@ impl SettingsPanel {
             archive_ratio_input,
             folder_ratio_input,
             gray_inputs,
+            gray_name_input,
             gray_picker: None,
             #[cfg(target_family = "wasm")]
             gray_json_input,
