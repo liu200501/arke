@@ -1872,13 +1872,13 @@ fn a_right_click_outside_an_open_menu_opens_the_menu_there(cx: &mut TestAppConte
     assert_eq!(selected(&view, cx), [names[1].clone()]);
 }
 
-/// A press of `button` on the open menu's shadow, 10 px left of its panel and `down` below the
-/// panel's top, and its release. Returns the point under it in the main window.
+/// A press of `button` on the open menu's shadow, 10 px left of its panel and `at_y` in the main
+/// window, and its release. Returns the point under it in the main window.
 fn press_on_shadow(
     view: &Entity<Explorer>,
     cx: &mut VisualTestContext,
     button: MouseButton,
-    down: gpui::Pixels,
+    at_y: gpui::Pixels,
 ) -> gpui::Point<gpui::Pixels> {
     let (popup, placed) = level_popup(view, cx, 0).expect("placed");
     let panel = view
@@ -1889,14 +1889,14 @@ fn press_on_shadow(
                 .and_then(|m| m.panel_for_test(0).0)
         })
         .expect("the menu is drawn");
-    // `down` below the menu's corner and a little left of it in the main window, then the same
-    // point in the popup (the test monitor is at 100%, the test window isn't).
+    // The main-window point beside the menu's shadow at the wanted height, then the same point in
+    // the popup (the test monitor is at 100%, the test window isn't).
     let (below, (x, y)) = cx.update(|window, _| {
         let origin = window.bounds().origin;
         let scale = window.scale_factor();
         let below = point(
             px(placed.left as f32 / scale) - origin.x - px(5.),
-            px(placed.top as f32 / scale) - origin.y + down,
+            at_y,
         );
         (below, crate::popup::to_screen(window, below))
     });
@@ -1905,8 +1905,8 @@ fn press_on_shadow(
         panel.top() + px((y - placed.top) as f32),
     );
     assert!(
-        in_popup.x > px(0.) && in_popup.y < panel.bottom(),
-        "{down:?} is beside the panel: {in_popup:?}"
+        in_popup.x > px(0.) && in_popup.y > px(0.) && in_popup.y < panel.bottom(),
+        "{at_y:?} is beside the panel: {in_popup:?}"
     );
     let mut popup_cx = VisualTestContext::from_window(popup, &cx.cx);
     popup_cx.simulate_mouse_down(in_popup, button, Modifiers::none());
@@ -1932,26 +1932,30 @@ fn a_press_on_a_menus_shadow_acts_on_what_is_below(cx: &mut TestAppContext) {
     right_press(cx, rows.at(x, 0.5));
     assert_menu_at(&view, cx, rows.at(x, 0.5), false, "the first row");
 
+    // The point just below the last row, still inside the menu's left shadow.
+    let empty_y = rows.top + rows.row * 6. + px(4.);
+
     // Two rows down, over the third row: its menu.
-    let below = press_on_shadow(&view, cx, MouseButton::Right, rows.row * 2.);
+    let third_row_y = rows.top + rows.row * 2.5;
+    let below = press_on_shadow(&view, cx, MouseButton::Right, third_row_y);
     assert_menu_at(&view, cx, below, false, "the shadow over the third row");
     assert_eq!(selected(&view, cx), [names[2].clone()]);
 
-    // Five rows further down, below the last row: the folder's menu.
-    let below = press_on_shadow(&view, cx, MouseButton::Right, rows.row * 5.);
+    // Further down, below the last row: the folder's menu.
+    let below = press_on_shadow(&view, cx, MouseButton::Right, empty_y);
     assert_menu_at(&view, cx, below, true, "the shadow over empty space");
     assert!(selected(&view, cx).is_empty());
 
-    // A left press on the shadow closes it and acts on what is below: under the folder menu,
-    // opened below the last row, that is empty space, so nothing becomes selected.
-    press_on_shadow(&view, cx, MouseButton::Left, rows.row);
+    // A left press on the shadow closes it and acts on what is below: over empty space below the
+    // last row, nothing becomes selected.
+    press_on_shadow(&view, cx, MouseButton::Left, empty_y);
     assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
     assert!(selected(&view, cx).is_empty(), "nothing below the last row");
 
     // Over a row, the same press closes the menu and selects the row below.
     right_press(cx, rows.at(x, 0.5));
     assert_menu_at(&view, cx, rows.at(x, 0.5), false, "the first row again");
-    press_on_shadow(&view, cx, MouseButton::Left, rows.row);
+    press_on_shadow(&view, cx, MouseButton::Left, rows.top + rows.row * 1.5);
     assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
     assert_eq!(selected(&view, cx), [names[1].clone()], "the row below is selected");
 }
