@@ -1,0 +1,52 @@
+name: 临时编译
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "项目命名（no1 / no2 / …）"
+        type: string
+        required: false
+        default: "no1"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows AMD64 临时编译
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          add-job-id-key: false
+          cache-all-crates: true
+          cache-workspace-crates: true
+          cache-on-failure: true
+          save-if: true
+
+      - name: 编译 Windows AMD64（release-fast，GUI 子系统）
+        shell: bash
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo build --profile release-fast --locked --bin arke
+
+      - name: 整理并自动命名产物
+        shell: bash
+        run: |
+          mkdir -p dist
+          NAME="arke-${{ inputs.name }}-${{ github.run_number }}-win-x64"
+          cp target/release-fast/arke.exe "dist/${NAME}.exe"
+          powershell -NoProfile -Command "Compress-Archive -Path 'dist/${NAME}.exe' -DestinationPath (\"dist/${NAME}.zip\") -Force"
+
+      - name: 上传自动命名产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: arke-${{ inputs.name }}-${{ github.run_number }}
+          path: dist/*
