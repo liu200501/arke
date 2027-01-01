@@ -207,6 +207,15 @@ impl Command {
         })
     }
 
+    /// A command that runs `program` with only the item path as its argument. Used for the
+    /// Windows default mpv handler when the configured player path is empty or invalid.
+    pub(crate) fn for_player(program: PathBuf) -> Self {
+        Self {
+            program,
+            pieces: vec![Piece::File],
+        }
+    }
+
     /// Whether moves go to the program too: the template says which it is with `{op}`.
     fn takes_moves(&self) -> bool {
         self.pieces.contains(&Piece::Op)
@@ -447,7 +456,7 @@ fn strip_ignore_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
 }
 
 /// Whether a setting is written in the pipe form.
-fn starts_with_pipe(line: &str) -> bool {
+pub(crate) fn starts_with_pipe(line: &str) -> bool {
     strip_ignore_case(line.trim_start(), PIPE_FORM).is_some()
 }
 
@@ -680,6 +689,30 @@ pub(crate) fn command_program(line: &str) -> Option<&str> {
     let (program, _) = split_program(line);
     let program = program.trim();
     (!program.is_empty()).then_some(program)
+}
+
+/// Whether `program` is a file on disk, or a bare command name found on `PATH` (with the usual
+/// Windows executable extensions when none is written). Background thread.
+pub(crate) fn program_exists(program: &Path) -> bool {
+    if program.is_file() {
+        return true;
+    }
+    if program.components().count() != 1 {
+        return false;
+    }
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    let mut names = vec![program.as_os_str().to_os_string()];
+    if program.extension().is_none() {
+        for extension in ["exe", "com", "bat", "cmd"] {
+            let mut name = program.as_os_str().to_os_string();
+            name.push(".");
+            name.push(extension);
+            names.push(name);
+        }
+    }
+    std::env::split_paths(&path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
 }
 
 /// A command line for `program` with `args`, as the setting stores it.

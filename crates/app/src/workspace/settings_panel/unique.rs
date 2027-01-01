@@ -8,7 +8,9 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Focusable as _, SharedString, Window, div, prelude::*,
+    AnyElement, App, Bounds, Context, DispatchPhase, Focusable as _, MouseButton, Pixels,
+    Point, SharedString, Window, canvas, div, fill, linear_color_stop, linear_gradient, point,
+    prelude::*, px, rgb, rgba, size,
 };
 
 use super::rows::{
@@ -1093,9 +1095,122 @@ fn gray_slot_name(slot: usize) -> SharedString {
     SharedString::from(name.into_owned())
 }
 
+/// Maps a pointer position inside the saturation/value field to `(saturation, value)`.
+fn sv_point(bounds: Bounds<Pixels>, pos: Point<Pixels>) -> (f32, f32) {
+    let saturation = ((pos.x - bounds.origin.x) / bounds.size.width).clamp(0., 1.);
+    let value = 1. - ((pos.y - bounds.origin.y) / bounds.size.height).clamp(0., 1.);
+    (saturation, value)
+}
+
+/// The two-dimensional saturation/value color field of the gray palette picker: x is
+/// saturation (white to the pure hue), y is brightness (bright at the top, black at the bottom),
+/// with a round marker and a drag handle. A real palette area, not a single brightness slider.
+fn gray_sv_picker(
+    key: &'static str,
+    label: SharedString,
+    hue: f32,
+    saturation: f32,
+    value: f32,
+    dragging: Rc<std::cell::Cell<bool>>,
+    on_pick: Rc<dyn Fn(f32, f32, &mut Window, &mut App)>,
+) -> AnyElement {
+    let saturation = saturation.clamp(0., 1.);
+    let value = value.clamp(0., 1.);
+    let pure_hue = crate::gray_palette::hsv_to_rgb(hue, 1., 1.);
+    let field = canvas(
+        |bounds, _, _| bounds,
+        move |_, bounds: Bounds<Pixels>, window, cx| {
+            // Left to right: white to the pure hue. Top to bottom: transparent to black. Together
+            // they give the standard HSV saturation/value square.
+            let hue_axis = linear_gradient(
+                90.,
+                linear_color_stop(rgb(0xffffff), 0.),
+                linear_color_stop(rgb(pure_hue), 1.),
+            );
+            window.paint_quad(fill(bounds, hue_axis).corner_radii(px(4.)));
+            let value_axis = linear_gradient(
+                180.,
+                linear_color_stop(rgba(0x00000000), 0.),
+                linear_color_stop(rgba(0x000000ff), 1.),
+            );
+            window.paint_quad(fill(bounds, value_axis).corner_radii(px(4.)));
+
+            let x = bounds.origin.x + bounds.size.width * saturation;
+            let y = bounds.origin.y + bounds.size.height * (1. - value);
+            let disc = |diameter: f32| {
+                let radius = diameter / 2.;
+                Bounds::new(
+                    point(x - px(radius), y - px(radius)),
+                    size(px(diameter), px(diameter)),
+                )
+            };
+            window.paint_quad(fill(disc(14.), rgba(0x000000b3)).corner_radii(px(7.)));
+            window.paint_quad(fill(disc(10.), rgb(0xffffff)).corner_radii(px(5.)));
+            window.paint_quad(
+                fill(disc(6.), rgb(crate::gray_palette::hsv_to_rgb(hue, saturation, value)))
+                    .corner_radii(px(3.)),
+            );
+
+            let (d, pick) = (Rc::clone(&dragging), Rc::clone(&on_pick));
+            window.on_mouse_event(move |e: &gpui::MouseDownEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble
+                    || e.button != MouseButton::Left
+                    || !bounds.contains(&e.position)
+                {
+                    return;
+                }
+                cx.stop_propagation();
+                d.set(true);
+                let (s, v) = sv_point(bounds, e.position);
+                pick(s, v, window, cx);
+                window.refresh();
+            });
+            let (d, pick) = (Rc::clone(&dragging), Rc::clone(&on_pick));
+            window.on_mouse_event(move |e: &gpui::MouseMoveEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble || !d.get() {
+                    return;
+                }
+                if e.pressed_button == Some(MouseButton::Left) {
+                    cx.stop_propagation();
+                    let (s, v) = sv_point(bounds, e.position);
+                    pick(s, v, window, cx);
+                } else {
+                    d.set(false);
+                }
+                window.refresh();
+            });
+            let d = dragging;
+            window.on_mouse_event(move |_: &gpui::MouseUpEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble && d.replace(false) {
+                    cx.stop_propagation();
+                    window.refresh();
+                }
+            });
+        },
+    )
+    .size_full();
+    div()
+        .id(SharedString::from(format!("gray-sv-{key}")))
+        .debug_selector(move || format!("gray-sv-{key}"))
+        .key_stop()
+        .a11y(
+            gpui::Role::Slider,
+            SharedString::from(format!(
+                "{label} saturation {} value {}",
+                (saturation * 100.).round() as u32,
+                (value * 100.).round() as u32
+            )),
+        )
+        .w(theme::scaled_px(180.))
+        .h(theme::scaled_px(96.))
+        .cursor_pointer()
+        .child(field)
+        .into_any_element()
+}
+
 /// The Everything dark gray palette ("文件列表灰阶配色"): one row per color, a swatch that opens a
-/// hue strip and brightness slider under it, a HEX box, and a reset button; the JSON file's buttons
-/// are under them all. On the web build the file's JSON is imported/exported as text instead.
+/// hue strip and a saturation/value color field under it, a HEX box, and a reset button; the JSON
+/// file's buttons are under them all. On the web build the file's JSON is imported/exported as text instead.
 pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = GrayPaletteStore::global(cx);
     let (slots, warnings) = {
@@ -1212,18 +1327,21 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
                 .key_stop()
                 .a11y(gpui::Role::Group, title.clone())
                 .child(hue);
-            let value_store = store.clone();
+            let sv_store = store.clone();
             let dragging = Rc::clone(&p.panel.slider_drag);
-            let track = crate::slider::slider(
+            let sv = gray_sv_picker(
+                key,
+                title.clone(),
+                h,
+                sat,
                 val,
                 dragging,
-                Rc::new(move |fraction: f32, window, cx| {
-                    let rgb = crate::gray_palette::hsv_to_rgb(h, sat, fraction);
-                    value_store.update(cx, |store, cx| store.set_color(slot, rgb, cx));
+                Rc::new(move |saturation, value, window, cx| {
+                    let rgb = crate::gray_palette::hsv_to_rgb(h, saturation, value);
+                    sv_store.update(cx, |store, cx| store.set_color(slot, rgb, cx));
                     window.refresh();
                 }),
-            )
-            .w(theme::scaled_px(140.));
+            );
             let picker = div()
                 .debug_selector(move || format!("gray-picker-{key}"))
                 .flex()
@@ -1232,28 +1350,7 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
                 .pl(theme::s_12())
                 .pb(theme::s_6())
                 .child(hue_group)
-                .child(
-                    div()
-                        .id(SharedString::from(format!("gray-value-{key}")))
-                        .debug_selector(move || format!("gray-value-{key}"))
-                        .key_stop()
-                        .a11y(
-                            gpui::Role::Slider,
-                            SharedString::from(format!(
-                                "{} {}",
-                                title,
-                                (val * 100.).round() as u32
-                            )),
-                        )
-                        .child(track),
-                )
-                .child(
-                    div()
-                        .w(theme::width_for_text(36.))
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_muted())
-                        .child(format!("{}%", (val * 100.).round() as u32)),
-                );
+                .child(sv);
             body = body.child(picker);
         }
     }
@@ -1348,7 +1445,7 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
     row_over(
         Icon::Info,
         t!("settings.unique_gray_palette"),
-        None,
+        Some(t!("settings.unique_gray_palette_desc")),
         None,
         body.into_any_element(),
     )

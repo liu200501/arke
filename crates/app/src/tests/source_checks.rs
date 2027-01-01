@@ -2823,6 +2823,11 @@ const HANDED_ON_UNASKED: &[(&str, &str)] = &[
         "opens_with_arke",
         "by the type in its name: the system sees no path",
     ),
+    (
+        "default_program",
+        "by the extension in its name: the system sees no path, and the result is only used to \
+         decide whether the Windows default player is mpv",
+    ),
     ("remove_recent_file", "an entry of the system's own list"),
     (
         "run_program",

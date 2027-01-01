@@ -85,6 +85,12 @@ pub(crate) fn start(
     let mut args = command.preview_args(Path::new(entry))?;
     args.push(format!(" --input-ipc-server={pipe}"));
     let child = shell.spawn_keep(&command.program, &args)?;
+    log::info!(
+        "openlist video: started managed mpv {} (pid {}, pipe {}), IPC watch begins on a background thread",
+        command.program.display(),
+        child.id(),
+        pipe
+    );
 
     let url = url.clone();
     crate::platform::spawn_thread("openlist-video", move || {
@@ -152,6 +158,7 @@ impl Session {
             .spawn(move || read_lines(file, tx));
         self.rx = Some(rx.clone());
         self.subscribe(&writer);
+        log::info!("openlist video: connected to mpv IPC pipe {}", self.pipe);
 
         // The reader thread is guaranteed to have ended only when the child exited or the
         // channel disconnected; on an early stop (normal finish, user close, gave up renewing
@@ -234,6 +241,9 @@ impl Session {
         if let Some(event) = value.get("event").and_then(|v| v.as_str()) {
             match event {
                 "file-loaded" => {
+                    if !self.loaded {
+                        log::info!("openlist video: mpv loaded the OpenList stream");
+                    }
                     self.loaded = true;
                     self.last_change = Instant::now();
                 }
@@ -311,12 +321,15 @@ impl Session {
         self.recovering = true;
         let was_paused = self.paused;
         let position = self.last_pos.max(0.0);
+        log::info!(
+            "openlist video: renewing the link at {position:.1}s (paused {was_paused}, previous failures {})",
+            self.failures
+        );
         let mut ok = false;
 
         for attempt in 0..MAX_FAILURES {
             std::thread::sleep(BACKOFF[attempt]);
-            let entry = match self.remotes.media_play_entry(&self.url) {
-                Ok(entry) => entry,
+            let entry = match self.remotes.media_play_entry(&self.url) {                Ok(entry) => entry,
                 Err(err) => {
                     self.failures = self.failures.saturating_add(1);
                     log::error!("openlist video: renew link failed (attempt {attempt}): {err}");
@@ -338,6 +351,10 @@ impl Session {
                     if was_paused {
                         let _ = send_pause(writer, true);
                     }
+                    log::info!(
+                        "openlist video: renewed link loaded on attempt {}, seeking to {position:.1}s (paused {was_paused})",
+                        attempt + 1
+                    );
                     ok = true;
                     break;
                 }

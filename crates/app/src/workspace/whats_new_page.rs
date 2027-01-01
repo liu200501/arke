@@ -263,7 +263,9 @@ impl WhatsNewPage {
             Self::fetch_localized_notes(release.version.clone(), lang, cx);
         }
         let mut held = crate::redraw::follow(
-            crate::redraw::Stores::UPDATE | crate::redraw::Stores::SETTINGS,
+            crate::redraw::Stores::UPDATE
+                | crate::redraw::Stores::SETTINGS
+                | crate::redraw::Stores::GRAY_PALETTE,
             cx,
         );
         held.push(cx.on_release(|this, cx| {

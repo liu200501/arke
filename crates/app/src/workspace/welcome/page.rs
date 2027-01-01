@@ -254,7 +254,10 @@ impl WelcomePage {
     /// No preset is picked, on the first run too: going through without choosing keeps Arke's
     /// settings as they are.
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        let mut redraw = crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx);
+        let mut redraw = crate::redraw::follow(
+            crate::redraw::Stores::SETTINGS | crate::redraw::Stores::GRAY_PALETTE,
+            cx,
+        );
         redraw.push(cx.on_release(|this, cx| this.lights.forget(cx)));
         let step = Step::Habits;
         Self {

@@ -1788,6 +1788,51 @@ fn back_and_forward_step_through_home(cx: &mut TestAppContext) {
     assert!(!view.update(cx, |e, _| e.can_go(false)));
 }
 
+/// Alt+wheel anywhere in the window, including while Home covers the pane: back reaches Home
+/// and keeps going past it, and forward goes back through Home again. The window-level capture
+/// layer handles it, so Home no longer traps navigation.
+fn wheel_step(cx: &mut VisualTestContext, back: bool) {
+    use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px};
+    cx.simulate_event(ScrollEvent {
+        position: point(px(400.), px(300.)),
+        delta: ScrollDelta::Lines(point(0., if back { -1. } else { 1. })),
+        modifiers: Modifiers::alt(),
+        ..ScrollEvent::default()
+    });
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn alt_wheel_steps_through_home(cx: &mut TestAppContext) {
+    let fs = folders(&[r"C:\t499", r"C:\Users\me\Desktop"]);
+    let (ws, cx) = setup_workspace(cx, fs, r"C:\t499");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "t499", loaded(r"C:\t499"));
+    let page = shown_page;
+    let at = |cx: &mut VisualTestContext| {
+        view.update(cx, |e, _| e.current_path().map(Path::to_path_buf))
+    };
+    let home = t!("home.title").into_owned();
+
+    open_home(cx, false);
+    open_from_home(cx, &p(r"C:\Users\me\Desktop"));
+    wait_until(cx, &view, "desktop", loaded(r"C:\Users\me\Desktop"));
+    assert_eq!(page(cx), None);
+
+    wheel_step(cx, true);
+    assert_eq!(page(cx).as_deref(), Some(home.as_str()), "wheel down goes back to Home");
+    wheel_step(cx, true);
+    wait_until(cx, &view, "t499 again", loaded(r"C:\t499"));
+    assert_eq!(page(cx), None, "wheel down goes back from Home to t499");
+    assert_eq!(at(cx), Some(p(r"C:\t499")));
+
+    wheel_step(cx, false);
+    assert_eq!(page(cx).as_deref(), Some(home.as_str()), "wheel up goes forward to Home");
+    wheel_step(cx, false);
+    wait_until(cx, &view, "desktop again", loaded(r"C:\Users\me\Desktop"));
+    assert_eq!(page(cx), None, "wheel up goes forward from Home to Desktop");
+}
+
 /// #490: so is the Recycle Bin. A path typed in the path bar while it shows leaves it, and Back and
 /// Forward go through it.
 #[gpui::test]

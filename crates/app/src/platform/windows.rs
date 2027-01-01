@@ -2836,6 +2836,11 @@ impl Shell for WinShell {
         handler_string(path, ASSOCSTR_FRIENDLYAPPNAME)
     }
 
+    fn default_program(&self, path: &Path) -> Option<PathBuf> {
+        debug_assert!(!arke_core::fs::is_ui_thread());
+        handler_exe(path)
+    }
+
     fn volume_info(&self, root: &Path) -> Option<crate::shell::VolumeInfo> {
         use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceW;
         debug_assert!(!arke_core::fs::is_ui_thread());

@@ -10688,6 +10688,24 @@ settings.unique_group_gray_palette:
   uk: Палітра відтінків сірого для списку файлів
   sk: Paleta odtieňov sivej zoznamu súborov
   cs: Paleta odstínů šedé seznamu souborů
+settings.unique_gray_palette_desc:
+  en: Only applies to the Everything list style in the dark theme. Changes take effect immediately.
+  zh-TW: 僅對深色主題的 Everything 清單樣式生效，修改後立即生效。
+  zh-CN: 仅对深色主题的 Everything 列表样式生效，修改后立即生效。
+  de: Gilt nur für den Listenstil „Everything“ im dunklen Design. Änderungen wirken sofort.
+  es: Solo se aplica al estilo de lista Everything en el tema oscuro. Los cambios se aplican al instante.
+  pt-BR: Aplica-se apenas ao estilo de lista Everything no tema escuro. As alterações têm efeito imediato.
+  ja: ダークテーマの Everything リストスタイルにのみ適用されます。変更はすぐに反映されます。
+  ru: Применяется только к стилю списка Everything в тёмной теме. Изменения вступают в силу сразу.
+  fr: S'applique uniquement au style de liste Everything en thème sombre. Les modifications s'appliquent immédiatement.
+  ko: 다크 테마의 Everything 목록 스타일에만 적용됩니다. 변경 사항은 즉시 적용됩니다.
+  th: ใช้เฉพาะกับสไตล์รายการ Everything ในธีมมืด การเปลี่ยนแปลงมีผลทันที
+  vi: Chỉ áp dụng cho kiểu danh sách Everything trong giao diện tối. Thay đổi có hiệu lực ngay.
+  it: Si applica solo allo stile elenco Everything nel tema scuro. Le modifiche hanno effetto immediato.
+  pl: Dotyczy tylko stylu listy Everything w ciemnym motywie. Zmiany działają od razu.
+  uk: Стосується лише стилю списку Everything у темній темі. Зміни діють одразу.
+  sk: Platí len pre štýl zoznamu Everything v tmavom motíve. Zmeny sa prejavia okamžite.
+  cs: Platí pouze pro styl seznamu Everything v tmavém motivu. Změny se projeví okamžitě.
 settings.unique_gray_palette:
   en: Gray palette colors
   zh-TW: 灰階配色

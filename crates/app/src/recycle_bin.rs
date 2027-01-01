@@ -671,7 +671,10 @@ impl RecycleBin {
         let changed = cx.observe_global::<BinChanged>(Self::changed_elsewhere);
         let gone = cx.on_release(Self::take_menu_along);
         let media = crate::media::MediaStore::existing(cx);
-        let mut redraw = crate::redraw::follow(Stores::PREFS | Stores::SETTINGS, cx);
+        let mut redraw = crate::redraw::follow(
+            Stores::PREFS | Stores::SETTINGS | Stores::GRAY_PALETTE,
+            cx,
+        );
         if let Some(media) = &media {
             redraw.push(cx.observe(media, |_, _, cx| cx.notify()));
         }

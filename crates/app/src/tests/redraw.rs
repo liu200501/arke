@@ -219,3 +219,17 @@ fn saving_a_workspace_redraws_every_window(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_redrawn(&views, "a workspace is saved");
 }
+
+/// Changing a gray palette color redraws the workspace, sidebar and file lists in every window,
+/// not just the settings page's own preview (#18).
+#[gpui::test]
+fn changing_the_gray_palette_redraws_every_window(cx: &mut TestAppContext) {
+    let (ws, second, cx) = two_windows(cx);
+    let views = watch_both(&ws, second, true, cx);
+    let store = cx.update(|_, cx| crate::gray_palette::GrayPaletteStore::global(cx));
+    store.update(cx, |store, cx| store.set_color(0, 0x123456, cx));
+    cx.run_until_parked();
+    assert_redrawn(&views, "a gray palette color changes");
+    store.update(cx, |store, cx| store.reset_all(cx));
+    cx.run_until_parked();
+}

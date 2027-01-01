@@ -341,6 +341,7 @@ impl Render for Workspace {
                 crate::explorer::keys_changed_mid_drag(window, cx);
             })
             .child(body)
+            .child(Self::render_wheel_nav_capture(cx))
             .child(Self::watch_pointer_exit(cx))
             .children(self.render_split_drop_zone(cx))
             // Horizontal tabs: the pin zone floats under the start of the strip, where the pinned

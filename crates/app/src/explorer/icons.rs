@@ -22,8 +22,7 @@ use gpui::{
 };
 
 use super::{
-    Explorer, GoBack, GoForward, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall,
-    ViewMode,
+    Explorer, ViewIcons, ViewIconsExtraLarge, ViewIconsMedium, ViewIconsSmall, ViewMode,
 };
 use crate::settings::{Density, SettingsStore};
 use crate::theme;
@@ -473,54 +472,6 @@ pub(crate) trait ZoomList: Sized + 'static {
         self.zoom_by_notches(wheel_notches(event.delta, lines_per_notch()), cx)
     }
 
-    /// Wheel navigation over the file list: the configured modifier plus wheel up goes Forward,
-    /// wheel down goes Back. Returns whether the event was used. On Ctrl this runs before zoom, so
-    /// choosing Ctrl for navigation beats Ctrl+wheel zoom in the list.
-    fn on_wheel_nav(
-        &mut self,
-        event: &ScrollEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let modifier = SettingsStore::global(cx)
-            .read(cx)
-            .settings
-            .wheel_nav_modifier;
-        let m = &event.modifiers;
-        if m.number_of_modifiers() != 1
-            || !match modifier {
-                1 => m.control,
-                2 => m.shift,
-                3 => m.platform,
-                _ => m.alt,
-            }
-        {
-            return false;
-        }
-        let dy = match event.delta {
-            ScrollDelta::Lines(p) => p.y,
-            ScrollDelta::Pixels(p) => f32::from(p.y),
-        };
-        // Wheel up is a positive delta in GPUI: Forward. Wheel down is Back.
-        if dy > 0. {
-            self.wheel_nav(true, window, cx)
-        } else if dy < 0. {
-            self.wheel_nav(false, window, cx)
-        } else {
-            false
-        }
-    }
-
-    /// Wheel navigation over the list: Forward or Back. False where the list has no history.
-    fn wheel_nav(
-        &mut self,
-        _forward: bool,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
-    ) -> bool {
-        false
-    }
-
     /// A pinch on a precision touchpad (Direct Manipulation reports it as a pinch, not as a
     /// wheel): its scale changes add up to the same notches as Ctrl+wheel. Returns whether the
     /// event was used.
@@ -576,12 +527,11 @@ pub(crate) trait ZoomList: Sized + 'static {
                     {
                         return;
                     }
-                    let used = target.update(cx, |this, cx| this.on_wheel_nav(e, window, cx))
-                        || (e.modifiers.control
-                            && !e.modifiers.alt
-                            && !e.modifiers.shift
-                            && !e.modifiers.platform
-                            && target.update(cx, |this, cx| this.on_zoom_wheel(e, cx)));
+                    let used = e.modifiers.control
+                        && !e.modifiers.alt
+                        && !e.modifiers.shift
+                        && !e.modifiers.platform
+                        && target.update(cx, |this, cx| this.on_zoom_wheel(e, cx));
                     if used {
                         cx.stop_propagation();
                     }
@@ -595,23 +545,6 @@ pub(crate) trait ZoomList: Sized + 'static {
 }
 
 impl ZoomList for Explorer {
-    fn wheel_nav(
-        &mut self,
-        forward: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        // The action goes through the window's action dispatch: Workspace's capture_action
-        // handles it (AcrossTabs steps the timeline, WithinTab walks the current tab's
-        // history), so this no longer calls Explorer's own history directly.
-        if forward {
-            window.dispatch_action(Box::new(GoForward), cx);
-        } else {
-            window.dispatch_action(Box::new(GoBack), cx);
-        }
-        true
-    }
-
     /// Quick Look covers the list and zooms its own preview. The column view doesn't zoom: the
     /// wheel scrolls it.
     fn zoom_carry(&mut self) -> Option<&mut f32> {

@@ -168,7 +168,8 @@ impl WorkspaceCard {
             input.read(cx).focus_handle(cx)
         };
         window.focus(&first, cx);
-        let mut subscriptions = crate::redraw::follow(Stores::WORKSPACES, cx);
+        let mut subscriptions =
+            crate::redraw::follow(Stores::WORKSPACES | Stores::GRAY_PALETTE, cx);
         subscriptions.push(cx.subscribe(&input, |this, _, event, cx| match event {
             InputEvent::Confirm => this.done(cx),
             InputEvent::Cancel => this.close(cx),

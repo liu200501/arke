@@ -336,7 +336,10 @@ impl Properties {
             }),
         ];
         // Whether the folder is a favorite (its action's label), and the size units.
-        subscriptions.extend(crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx));
+        subscriptions.extend(crate::redraw::follow(
+            crate::redraw::Stores::SETTINGS | crate::redraw::Stores::GRAY_PALETTE,
+            cx,
+        ));
         let this = Self {
             services,
             index: crate::global_search::GlobalSearch::local_service(cx),

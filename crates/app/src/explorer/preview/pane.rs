@@ -226,7 +226,9 @@ impl PreviewPane {
             dates: std::cell::RefCell::default(),
             look_first: std::cell::RefCell::default(),
             _redraw: crate::redraw::follow(
-                crate::redraw::Stores::PREFS | crate::redraw::Stores::TAGS,
+                crate::redraw::Stores::PREFS
+                    | crate::redraw::Stores::TAGS
+                    | crate::redraw::Stores::GRAY_PALETTE,
                 cx,
             ),
         }

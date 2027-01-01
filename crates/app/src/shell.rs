@@ -1165,6 +1165,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = path;
         None
     }
+    /// Path of the program a file opens with by default, when the system names a program file.
+    /// Background thread.
+    fn default_program(&self, path: &Path) -> Option<PathBuf> {
+        let _ = path;
+        None
+    }
     /// Label, file system and cluster size of the drive at `root`. Background thread.
     fn volume_info(&self, root: &Path) -> Option<VolumeInfo> {
         let _ = root;

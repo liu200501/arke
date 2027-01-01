@@ -665,7 +665,8 @@ impl Sidebar {
                     | Stores::WORKSPACES
                     | Stores::UPDATE
                     | Stores::BIN
-                    | Stores::DRIVES,
+                    | Stores::DRIVES
+                    | Stores::GRAY_PALETTE,
                 cx,
             ),
             tree: Tree::default(),

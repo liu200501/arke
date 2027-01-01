@@ -64,7 +64,7 @@ pub(crate) fn set_openlist_video_player(line: &str) {
     *OPENLIST_VIDEO_PLAYER.lock() = line.to_owned();
 }
 
-/// The configured player, when its program exists on disk.
+/// The configured player, when its program exists on disk (or as a bare command on `PATH`).
 fn openlist_player(line: &str) -> Option<crate::external::Preview> {
     let line = line.trim();
     if line.is_empty() {
@@ -72,7 +72,7 @@ fn openlist_player(line: &str) -> Option<crate::external::Preview> {
     }
     crate::external::command_program(line)?;
     let preview = crate::external::Preview::parse(line)?.ok()?;
-    preview.program()?.is_file().then_some(preview)
+    crate::external::program_exists(preview.program()?).then_some(preview)
 }
 /// Most bytes downloaded to put remote items on the clipboard when they can't go there as
 /// virtual files.
@@ -1829,28 +1829,63 @@ impl Shell for RemoteShell {
                         == arke_core::filetype::FileKind::Video
                 });
             if url.scheme.is_openlist() && is_video {
-                let player = OPENLIST_VIDEO_PLAYER.lock().clone();
-                if let Some(preview) = openlist_player(&player) {
-                    // Only mpv gets the managed IPC session: it watches the stream and renews the
-                    // expired signed link without closing the player (#17, #19). The pipe form
-                    // and every other player keep the old direct-link flow.
-                    if let Some(command) = preview.command_launch()
-                        && openlist_video::is_mpv(&command.program)
-                        && let Ok(entry) = self.remotes.media_play_entry(&url)
-                        && openlist_video::start(
+                let configured = OPENLIST_VIDEO_PLAYER.lock().clone();
+                let preview = openlist_player(&configured);
+                // If the configured player is empty or no longer exists, double-clicking must
+                // still catch the mpv Windows associates with this video type: start that same
+                // mpv ourselves with the IPC pipe instead of letting ShellExecute start it
+                // without one (#17, #19).
+                let default_program = if preview.is_none()
+                    && !crate::external::starts_with_pipe(&configured)
+                {
+                    self.default_program(path)
+                } else {
+                    None
+                };
+                let default_command = default_program
+                    .clone()
+                    .filter(|program| openlist_video::is_mpv(program))
+                    .map(crate::external::Command::for_player);
+                let command = preview
+                    .as_ref()
+                    .and_then(|preview| preview.command_launch())
+                    .filter(|command| openlist_video::is_mpv(&command.program))
+                    .cloned()
+                    .or(default_command);
+                if let Some(command) = command {
+                    if preview.is_none() {
+                        log::info!(
+                            "openlist video: configured player unusable; using Windows default mpv {} for the double-clicked video",
+                            command.program.display()
+                        );
+                    }
+                    match self.remotes.media_play_entry(&url) {
+                        Ok(entry) => match openlist_video::start(
                             self.inner.as_ref(),
-                            command,
+                            &command,
                             &url,
                             self.remotes.clone(),
                             &entry,
-                        )
-                        .is_ok()
-                    {
-                        return Ok(());
+                        ) {
+                            Ok(()) => return Ok(()),
+                            Err(err) => log::warn!(
+                                "openlist video: managed mpv {} didn't start: {err}; falling back",
+                                command.program.display()
+                            ),
+                        },
+                        Err(err) => log::warn!(
+                            "openlist video: can't get the playback link for the double-clicked video: {err}"
+                        ),
                     }
-                    if let Ok(raw) = self.remotes.media_url(&url) {
-                        return preview.open(self.inner.as_ref(), Path::new(&raw));
-                    }
+                } else if preview.is_none() {
+                    log::info!(
+                        "openlist video: double-clicked video has no managed mpv (configured player {configured:?}, default program {default_program:?}); using the old download/open flow"
+                    );
+                }
+                if let Some(preview) = preview
+                    && let Ok(raw) = self.remotes.media_url(&url)
+                {
+                    return preview.open(self.inner.as_ref(), Path::new(&raw));
                 }
             }
             let local = self.remotes.fetch(&url, OPEN_MAX).map_err(|e| match e {
@@ -2532,6 +2567,11 @@ impl Shell for RemoteShell {
             return None;
         }
         self.inner.default_app(path)
+    }
+    fn default_program(&self, path: &Path) -> Option<PathBuf> {
+        // Read by its extension only, as with the type checks above: an OpenList video's typed
+        // name still asks Windows which program opens it by default.
+        self.inner.default_program(path)
     }
     fn volume_info(&self, root: &Path) -> Option<crate::shell::VolumeInfo> {
         if off_disk(root) {

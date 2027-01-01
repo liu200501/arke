@@ -1636,7 +1636,8 @@ impl Explorer {
                 | Stores::PREFS
                 | Stores::SIZES
                 | Stores::DRIVES
-                | Stores::TAGS,
+                | Stores::TAGS
+                | Stores::GRAY_PALETTE,
             cx,
         ));
 

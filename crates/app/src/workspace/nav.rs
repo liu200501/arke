@@ -16,7 +16,10 @@ use std::time::{Duration, Instant};
 
 use arke_core::NavKind;
 use arke_core::timeline::{Step, Timeline};
-use gpui::{App, Context, EntityId, ScrollDelta, ScrollEvent, Window};
+use gpui::{
+    AnyElement, App, Context, DispatchPhase, EntityId, HitboxBehavior, ScrollDelta, ScrollEvent,
+    Window, canvas, prelude::*,
+};
 
 use super::Workspace;
 use crate::explorer::{GoBack, GoForward};
@@ -315,6 +318,67 @@ impl Workspace {
         };
         let shift = if event.modifiers.shift { ", Shift" } else { "" };
         log::info!("swipe: sideways {x:+.2} {unit}{whole}{down}{shift}");
+    }
+
+    /// Alt+wheel (or the modifier chosen in Settings) anywhere in the window: wheel down goes
+    /// back, wheel up goes forward. It uses the same timeline as the toolbar buttons, mouse
+    /// buttons and swipes, so it also works over Home and other pages that cover the pane. A
+    /// capture listener keeps the wheel from scrolling the page or list under the pointer.
+    pub(super) fn on_wheel_nav(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let modifier = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .wheel_nav_modifier;
+        let m = &event.modifiers;
+        if m.number_of_modifiers() != 1
+            || !match modifier {
+                1 => m.control,
+                2 => m.shift,
+                3 => m.platform,
+                _ => m.alt,
+            }
+        {
+            return false;
+        }
+        let dy = match event.delta {
+            ScrollDelta::Lines(p) => p.y,
+            ScrollDelta::Pixels(p) => f32::from(p.y),
+        };
+        // Wheel up is a positive delta in GPUI: Forward. Wheel down is Back.
+        if dy == 0. {
+            return false;
+        }
+        self.go_in_history(dy < 0., window, cx);
+        true
+    }
+
+    /// Full-window capture layer for [`Self::on_wheel_nav`]. Its hitbox is inserted before the
+    /// window's popups and dialogs, so a menu or dialog over the window still takes the wheel.
+    pub(super) fn render_wheel_nav_capture(cx: &mut Context<Self>) -> AnyElement {
+        let this = cx.entity();
+        canvas(
+            |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+            move |_, hitbox, window, _| {
+                let target = this;
+                window.on_mouse_event(move |e: &ScrollEvent, phase, window, cx| {
+                    if phase != DispatchPhase::Capture || !hitbox.should_handle_scroll(window) {
+                        return;
+                    }
+                    let used = target.update(cx, |this, cx| this.on_wheel_nav(e, window, cx));
+                    if used {
+                        cx.stop_propagation();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_full()
+        .into_any_element()
     }
 
     /// Back or forward from outside a pane (mouse buttons, swipes): follows the timeline or moves

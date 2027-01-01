@@ -733,7 +733,9 @@ impl HomePage {
             search,
             _search: searched,
             _redraw: crate::redraw::follow(
-                crate::redraw::Stores::SETTINGS | crate::redraw::Stores::DRIVES,
+                crate::redraw::Stores::SETTINGS
+                    | crate::redraw::Stores::DRIVES
+                    | crate::redraw::Stores::GRAY_PALETTE,
                 cx,
             ),
             drop_tab: None,
