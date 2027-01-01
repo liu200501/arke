@@ -88,6 +88,8 @@ fn window_on(
         loaded(r"C:\a")(v) && v.places.len() > 2
     });
     change_shares(cx, |shares| *shares = vec![PathBuf::from(SHARE)]);
+    // These tests look at the rows inside the Network groups: open them, as a click does.
+    change(cx, |st| st.network_groups_collapsed.clear());
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     refresh(cx);
     (ws, cx)

@@ -240,6 +240,26 @@ impl SidebarKeys {
         self.reveal.set(true);
     }
 
+    /// When the row `key` folds, puts the cursor on it if the cursor was on one of its rows.
+    pub(super) fn cursor_folds_to(&self, key: &SharedString) {
+        let Some(cursor) = self.cursor.borrow().clone() else {
+            return;
+        };
+        if &cursor == key {
+            return;
+        }
+        let rows = self.ordered();
+        let Some(at) = rows.iter().position(|(k, _)| k == key) else {
+            return;
+        };
+        let Some(on) = rows.iter().position(|(k, _)| k == &cursor) else {
+            return;
+        };
+        if on > at && rows[at + 1..=on].iter().all(|(_, d)| *d > rows[at].1) {
+            self.go_to(key.clone());
+        }
+    }
+
     /// Notes a run of folders drawn this frame, while the rows are noted (`Sidebar::nav_row`).
     pub(super) fn add_run(&self, run: &Rc<Run>) {
         if self.focused.get() || crate::a11y::active() {

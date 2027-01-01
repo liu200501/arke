@@ -23,6 +23,8 @@ fn fs() -> Arc<FakeFs> {
     fs.insert_dir(r"C:\music", Vec::new());
     fs.insert_dir(r"D:\", vec![dir("games")]);
     fs.insert_dir(r"D:\games", Vec::new());
+    fs.insert_dir(r"\\nas\docs", vec![dir("sub")]);
+    fs.insert_dir(r"\\nas\docs\sub", Vec::new());
     fs
 }
 
@@ -222,6 +224,35 @@ fn f6_lands_on_the_nearest_folder_above_when_the_current_one_is_hidden(cx: &mut 
             .tree()
             .is_open(Path::new(r"C:\"), false)),
         "nothing opens for it"
+    );
+}
+
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn f6_lands_on_the_folded_network_group_holding_the_current_folder(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    change_shares(cx, |shares| *shares = vec![PathBuf::from(r"\\nas\docs")]);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    view.update(cx, |v, cx| {
+        v.navigate(PathBuf::from(r"\\nas\docs\sub"), NavKind::New, cx);
+    });
+    wait_until(cx, &view, "share", loaded(r"\\nas\docs\sub"));
+    refresh(cx);
+    assert!(
+        cx.debug_bounds("net-group-smb").is_some(),
+        "the SMB group row is drawn"
+    );
+    assert!(
+        cx.debug_bounds("sidebar docs (nas)").is_none(),
+        "the share under the group is folded away"
+    );
+    assert_eq!(cursor(&ws, cx), None);
+    key(cx, "f6");
+    assert_eq!(region(&ws, cx), "sidebar");
+    assert_eq!(
+        cursor(&ws, cx).as_deref(),
+        Some("net-group-smb"),
+        "the folded group is the nearest row above the current folder"
     );
 }
 

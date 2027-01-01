@@ -11,7 +11,7 @@ use super::{BACKDROP_ACRYLIC, BACKDROP_KEY, Material, Settings, SidebarSection};
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-pub(super) const SETTINGS_VERSION: u32 = 4;
+pub(super) const SETTINGS_VERSION: u32 = 5;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
@@ -20,6 +20,7 @@ pub(super) const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usiz
     Settings::migrate_to_2,
     Settings::migrate_to_3,
     Settings::migrate_to_4,
+    Settings::migrate_to_5,
 ];
 
 /// "Open folders from other apps in a tab" before 0.7 (see [`Settings::migrate_single_window`]).
@@ -124,6 +125,15 @@ impl Settings {
     /// keeps the number, so it doesn't switch them on again when the file comes back to this one.
     fn migrate_to_4(&mut self, _bytes: &[u8]) {
         self.network_thumbnails = true;
+    }
+
+    /// Version 4 to 5: the Network protocol groups became rows of the tree, collapsed at first.
+    /// Before, the list held the groups the user had collapsed while the groups started open, so
+    /// an empty (or partly filled) list from an older file does not say what the user wants now:
+    /// it is set to all five collapsed once. The file is version 5 after this, so opening or
+    /// closing a group later stays as the user leaves it.
+    fn migrate_to_5(&mut self, _bytes: &[u8]) {
+        self.network_groups_collapsed = super::default_network_groups_collapsed();
     }
 
     /// "Open folders from other apps in a tab" (`open_external_in_tab`, before 0.7) became single

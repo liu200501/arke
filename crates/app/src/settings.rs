@@ -902,6 +902,15 @@ pub(crate) struct NetworkGroupIcons {
     pub(crate) openlist: String,
 }
 
+/// The five Network protocol groups, all collapsed on a new settings file and when an older
+/// file is migrated (`Settings::migrate_to_5`).
+pub(crate) fn default_network_groups_collapsed() -> Vec<String> {
+    ["smb", "sftp", "ftp", "webdav", "OpenList"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+}
+
 /// A saved SFTP or WebDAV location.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1308,7 +1317,8 @@ pub(crate) struct Settings {
     pub(crate) properties_use_windows: bool,
     /// Details list style: Everything, Windows, Custom, or None.
     pub(crate) list_style: ListStyle,
-    /// Network sub-groups collapsed to their headings (`smb`, `sftp`, `ftp`, `webdav`, `OpenList`).
+    /// Network protocol groups collapsed in the tree (`smb`, `sftp`, `ftp`, `webdav`, `OpenList`);
+    /// all five at first (`default_network_groups_collapsed`).
     pub(crate) network_groups_collapsed: Vec<String>,
     /// Custom icon image paths for the Network sub-groups' rows.
     pub(crate) network_group_icons: NetworkGroupIcons,
@@ -1738,7 +1748,7 @@ impl Default for Settings {
             lan_map_drive: false,
             properties_use_windows: false,
             list_style: ListStyle::default(),
-            network_groups_collapsed: Vec::new(),
+            network_groups_collapsed: default_network_groups_collapsed(),
             network_group_icons: NetworkGroupIcons::default(),
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),

@@ -884,13 +884,20 @@ impl Workspace {
             MenuFor::Tree { depth } | MenuFor::PathBar { depth } => depth,
             MenuFor::Favorite | MenuFor::HomeFavorite => 0,
         };
-        let top = depth == 0;
-        let edit_payload = (!favorite && top)
+        // A Network place sits one row in under its protocol group now, so its depth is 1 while
+        // it is still the place itself, with its own rows: renaming it, forgetting it, its
+        // address and search. `edit_target` picks out exactly these entries (also by an address
+        // override) and none of the folders below them.
+        // A place in the sidebar tree can sit at depth 1 (a network group's rows) and still own
+        // its place entries; a breadcrumb keeps the depth-only rule it had before.
+        let tree_row = matches!(at, MenuFor::Tree { .. });
+        let edit_payload = (!favorite && (depth == 0 || tree_row))
             .then(|| edit_target(path, settings, &shares, places, &lan_devices))
             .flatten();
+        let top = depth == 0 || (tree_row && edit_payload.is_some());
         // A folder of the tree is there itself; a favorite is only a link to its folder.
         let device = crate::remote_shell::device_allows(&view.services.remotes, path);
-        let own = matches!(at, MenuFor::Tree { .. })
+        let own = tree_row
             && !top
             && is_plain_folder(path, places, settings, &shares, device);
         let mut items = vec![row(

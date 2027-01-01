@@ -611,6 +611,9 @@ pub(crate) struct Sidebar {
     pub(super) section_cue: (Option<crate::settings::SidebarSection>, crate::motion::Cue),
     /// A group's title was just clicked (its name): the same for its favorites.
     pub(super) group_cue: (Option<String>, crate::motion::Cue),
+    /// A Network protocol group's row was just clicked: its chevron turns and, expanding, its
+    /// rows drop in.
+    pub(super) network_group_cue: (Option<String>, crate::motion::Cue),
     /// The Shelf row was just clicked: the same for its items.
     pub(super) shelf_cue: crate::motion::Cue,
     /// The icons a drag is over, which grow while it would be let go on them.
@@ -707,6 +710,7 @@ impl Sidebar {
             grid_height: std::cell::Cell::new(None),
             section_cue: (None, crate::motion::Cue::default()),
             group_cue: (None, crate::motion::Cue::default()),
+            network_group_cue: (None, crate::motion::Cue::default()),
             shelf_cue: crate::motion::Cue::default(),
             swell: crate::motion::Swell::default(),
             arrived: (None, crate::motion::Cue::default()),

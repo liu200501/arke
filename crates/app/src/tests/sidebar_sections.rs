@@ -43,6 +43,14 @@ fn collapsed(cx: &mut VisualTestContext, section: SidebarSection) -> bool {
 
 /// A window on `C:\w`, whose folders `a` to `c` and `p00` to `p29` can be favorites.
 fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
+    window_in(cx, true)
+}
+
+/// [`window`] with the Network protocol groups open (`true`) or as the defaults leave them.
+fn window_in(
+    cx: &mut TestAppContext,
+    open_network_groups: bool,
+) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
     let mut names: Vec<String> = ["a", "b", "c"].iter().map(|n| (*n).to_owned()).collect();
     names.extend((0..30).map(|i| format!("p{i:02}")));
@@ -53,9 +61,52 @@ fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext
     let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\w"));
+    // The Network rows these tests click are inside the protocol groups, which start collapsed.
+    if open_network_groups {
+        change(cx, |st| st.network_groups_collapsed.clear());
+    }
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     refresh(cx);
     (ws, cx)
+}
+
+/// The five Network protocol groups start folded in the settings, open and fold by a click on
+/// their row, and the click is kept in `network_groups_collapsed`.
+#[gpui::test]
+fn network_groups_start_collapsed_and_keep_their_closed_rows(cx: &mut TestAppContext) {
+    let (_ws, cx) = window_in(cx, false);
+    let defaults: Vec<String> = ["smb", "sftp", "ftp", "webdav", "OpenList"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    assert_eq!(current(cx).network_groups_collapsed, defaults);
+    change_shares(cx, |shares| *shares = vec![PathBuf::from(r"\\nas\docs")]);
+    refresh(cx);
+    assert!(drawn(cx, "net-group-smb"), "the SMB group row is shown");
+    assert!(
+        !drawn(cx, "sidebar docs (nas)"),
+        "its share starts folded away"
+    );
+
+    click(cx, bounds(cx, "net-group-smb").center());
+    assert_eq!(
+        current(cx).network_groups_collapsed,
+        ["sftp", "ftp", "webdav", "OpenList"]
+            .into_iter()
+            .map(String::from)
+            .collect::<Vec<_>>(),
+        "the click takes smb out of the folded groups"
+    );
+    assert!(
+        drawn(cx, "sidebar docs (nas)"),
+        "the share shows in the open group"
+    );
+
+    click(cx, bounds(cx, "net-group-smb").center());
+    let collapsed = current(cx).network_groups_collapsed;
+    assert_eq!(collapsed.len(), 5, "the group goes back into the settings");
+    assert!(collapsed.iter().any(|g| g == "smb"));
+    assert!(!drawn(cx, "sidebar docs (nas)"), "the share is hidden again");
 }
 
 /// Favorites collapses to its heading, which owns the tiles as well as the list (#648): both go

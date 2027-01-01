@@ -112,6 +112,8 @@ fn window(
     change(cx, |st| {
         st.favorites = Some(vec![PathBuf::from(r"C:\work")]);
         st.pin_hint_seen = true;
+        // The share is inside the SMB group, which starts collapsed.
+        st.network_groups_collapsed.clear();
     });
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     refresh(cx);

@@ -38,7 +38,7 @@ use crate::place_names::{remote_label, share_label, shown_name};
 use crate::settings::{SettingsStore, SidebarSection};
 use crate::shell::{KnownFolder, Place, PlaceKind};
 use crate::theme;
-use crate::workspace::sidebar_keys::{Expand, NavRow};
+use crate::workspace::sidebar_keys::{Expand, NavRow, Open};
 use crate::workspace::{Tooltip, TooltipBelowExt as _, Workspace};
 
 /// One tree indent level.
@@ -72,6 +72,7 @@ fn drive_row_extra() -> gpui::Pixels {
 }
 
 /// What a tree row shows before its name.
+#[derive(Clone)]
 pub(super) enum TreeIcon {
     /// A folder, in its colors.
     Folder,
@@ -551,6 +552,52 @@ impl Sidebar {
     /// PC. Returns whether it opened without its subfolders listed yet.
     pub(super) fn toggle_folder(&mut self, path: &Path, favorite: bool) -> bool {
         self.tree.toggle(path, favorite)
+    }
+
+    /// Opens or closes one of the Network protocol groups. Remembered in the settings; while the
+    /// change is fresh the group's chevron turns and the rows opening under it drop in.
+    fn set_network_group_open(&mut self, group: &str, open: bool, cx: &mut Context<Self>) {
+        let collapsed = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .network_groups_collapsed
+            .iter()
+            .any(|g| g == group);
+        if collapsed == !open {
+            return;
+        }
+        if !open {
+            // A cursor among the rows about to disappear goes to the group's own row.
+            let key = SharedString::from(format!("net-group-{group}"));
+            self.keys.cursor_folds_to(&key);
+        }
+        let group_key = group.to_owned();
+        SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(
+                |st| {
+                    if open {
+                        st.network_groups_collapsed.retain(|g| g != &group_key);
+                    } else if !st.network_groups_collapsed.iter().any(|g| g == &group_key) {
+                        st.network_groups_collapsed.push(group_key.clone());
+                    }
+                },
+                cx,
+            );
+        });
+        self.network_group_cue.0 = Some(group.to_owned());
+        self.network_group_cue.1.fire();
+        cx.notify();
+    }
+
+    /// Flips a Network protocol group between open and closed.
+    fn toggle_network_group(&mut self, group: &str, cx: &mut Context<Self>) {
+        let collapsed = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .network_groups_collapsed
+            .iter()
+            .any(|g| g == group);
+        self.set_network_group_open(group, collapsed, cx);
     }
 
     /// These folders are gone and these have appeared (`new`, each with its parent's path
@@ -1332,8 +1379,9 @@ impl Sidebar {
         }
     }
 
-    /// Network section: header (with map drive button), network drives, and recently opened shares.
-    /// Shares are not contacted until clicked. `rule`: it is right under the tabs.
+    /// Network section: header (with map drive button), mapped drives and the five protocol
+    /// groups as top-level rows of the tree. Shares are not contacted until clicked. `rule`: it is
+    /// right under the tabs.
     pub(super) fn render_network(
         &self,
         places: &[Place],
@@ -1361,18 +1409,10 @@ impl Sidebar {
         if collapsed {
             return;
         }
-        log::info!("network groups: begin");
         let start = out.len();
         // Use the settings and session passed in by `place_rows`: that caller still holds the
         // store's read lock, so reading it again here would deadlock on the same thread.
-        let (drive_space, has_mapped, lan_devices, names, shares, remote_places, group_collapsed, icons) = {
-            use crate::layout::marks;
-            let editing = marks::on();
-            let has_mapped = crate::layout::places::arranged(places, settings).iter().any(|p| {
-                matches!(p.kind, PlaceKind::Drive { remote: true, .. })
-                    && (editing || !settings.is_excluded_path(&p.path))
-                    && (editing || !settings.is_place_hidden(&p.path))
-            });
+        let (drive_space, lan_devices, names, shares, remote_places, group_collapsed, icons) = {
             let devices = if settings.lan_discovery {
                 let hidden = &settings.lan_hidden_devices;
                 let session_hidden = &session.lan_session_hidden;
@@ -1394,7 +1434,6 @@ impl Sidebar {
             shares.sort_by_cached_key(|s| arke_core::sort::NameKey::new(&s.to_string_lossy()));
             (
                 settings.sidebar_drive_space,
-                has_mapped,
                 devices,
                 settings.place_names.clone(),
                 shares,
@@ -1403,10 +1442,6 @@ impl Sidebar {
                 settings.network_group_icons.clone(),
             )
         };
-        log::info!("network groups: settings read");
-        if has_mapped {
-            out.push(lan_group_label(t!("net.map_title").into_owned()).into_any_element());
-        }
         self.render_places(
             places,
             in_network_section,
@@ -1415,7 +1450,6 @@ impl Sidebar {
             out,
             cx,
         );
-        log::info!("network groups: places drawn");
         let mut smb: Vec<(PathBuf, String)> = Vec::new();
         for device in lan_devices {
             if device.kind != crate::lan_discovery::LanKind::Computer {
@@ -1460,15 +1494,13 @@ impl Sidebar {
                 }
             }
         }
-        log::info!("network groups: groups built");
         self.render_network_groups(&groups, &group_collapsed, &icons, current, out, cx);
-        log::info!("network groups: groups drawn");
         self.drop_in(SidebarSection::Network, out, start);
-        log::info!("network groups: end");
     }
 
-    /// Five collapsible protocol sub-groups under Network. Each group has its own heading; rows
-    /// show only their display names and use the group's configured icon when one is set.
+    /// The five Network protocol groups as rows of the tree, at the top level with the mapped
+    /// drives. Each opens to the shares, devices and saved locations of its protocol at depth 1;
+    /// their subfolders are the tree's own rows from there on.
     fn render_network_groups(
         &self,
         groups: &[(&str, Vec<(PathBuf, String)>); 5],
@@ -1478,34 +1510,168 @@ impl Sidebar {
         out: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
+        let sidebar = cx.entity().downgrade();
+        let level = self.keys.nest.get();
         for (group, items) in groups {
             let is_collapsed = collapsed.iter().any(|g| g == group);
-            out.push(self.lan_group_header(group, is_collapsed, cx));
-            if is_collapsed {
+            let expanded = !is_collapsed;
+            let label = network_group_name(group);
+            let default_icon = network_group_default_icon(group);
+            let custom_icon = network_group_icon(group, icons);
+            let cue = {
+                let (cued, cue) = &self.network_group_cue;
+                (cued.as_deref() == Some(*group) && cue.live_at(std::time::Instant::now()))
+                    .then_some(*cue)
+            };
+            let key = SharedString::from(format!("net-group-{group}"));
+            // Where this row is drawn, before the rows opening under it.
+            let row_ix = out.len();
+            let in_group = current.is_some_and(|current| {
+                items
+                    .iter()
+                    .any(|(path, _)| current == path || current.starts_with(path))
+            });
+            if in_group {
+                // The deepest row shown wins; when the group is open its own items note
+                // themselves, and when it is folded this row is the only one F6 can land on.
+                self.keys.note_ancestor(level, &key);
+                if !expanded {
+                    // The current folder's own row is not drawn: scroll to the group's row.
+                    self.here_row.set(Some((self.keys.part(), row_ix)));
+                }
+            }
+            let chevron =
+                Self::network_group_chevron(group, expanded, cue.map(|c| c.serial()), cx);
+            let click_group = (*group).to_owned();
+            let nav_sidebar = sidebar.clone();
+            let nav_group = (*group).to_owned();
+            let row = div()
+                .id(key.clone())
+                .a11y_lazy(gpui::Role::TreeItem, || label.clone())
+                .debug_selector(|| format!("net-group-{group}"))
+                // As AccessKit counts it, from 0: the top level, as the drives under This PC.
+                .aria_level(level)
+                // Its open rows name it as their parent, so a screen reader reads their levels.
+                .a11y_tree_row(expanded.then_some(&key), None)
+                .aria_expanded(expanded)
+                .relative()
+                .h(theme::h_row_side())
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(theme::s_4())
+                .pl(theme::s_4())
+                .pr(theme::s_8())
+                .rounded(theme::r_8())
+                .cursor_pointer()
+                .hover(|s| s.bg(theme::wash()))
+                .child(chevron)
+                .child(match &custom_icon {
+                    Some(TreeIcon::Custom(image)) => file_icon(image.clone(), theme::icon()),
+                    Some(TreeIcon::Place(icon)) => {
+                        crate::assets::tinted(*icon, theme::icon(), theme::text_muted())
+                    }
+                    Some(TreeIcon::Folder) | None => {
+                        crate::assets::tinted(default_icon, theme::icon(), theme::text_muted())
+                    }
+                })
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .debug_selector(|| format!("sidebar {label}"))
+                        .child(tree_label(label.clone(), None)),
+                )
+                .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                    if e.click_count() <= 1 {
+                        this.toggle_network_group(&click_group, cx);
+                    }
+                }));
+            let row = self.nav_row(
+                row,
+                key.clone(),
+                false,
+                move || network_group_nav(nav_sidebar.clone(), nav_group.clone(), expanded, level),
+                self.workspace.clone(),
+            );
+            out.push(row.into_any_element());
+            if !expanded {
                 continue;
             }
-            let default_icon = if *group == "smb" {
-                Icon::NetDrive
-            } else {
-                Icon::Globe
-            };
+            let start = out.len();
             for (path, label) in items {
-                let icon = network_group_icon(group, icons)
-                    .unwrap_or(TreeIcon::Place(default_icon));
+                let icon = custom_icon.clone().unwrap_or(TreeIcon::Place(default_icon));
                 self.render_tree(
                     path,
                     label.clone(),
                     None,
                     icon,
-                    0,
-                    None,
+                    1,
+                    Some(&key),
                     current,
                     false,
                     out,
                     cx,
                 );
             }
+            // Just expanded: the rows opening under the group drop in, as a folder's do.
+            if let Some(cue) = cue
+                && let Some(t) = self.cue_progress(&cue)
+            {
+                let rows: Vec<AnyElement> = out.drain(start..).collect();
+                out.extend(crate::motion::drop_in(rows, t));
+            }
         }
+    }
+
+    /// The expand chevron of a Network protocol group's row: right when collapsed, down when
+    /// expanded. `cue`: the group was just toggled, so it turns.
+    fn network_group_chevron(
+        group: &str,
+        expanded: bool,
+        cue: Option<u64>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let turn = move |t: f32| {
+            gpui::Transformation::rotate(gpui::percentage(if expanded {
+                0.25 * t
+            } else {
+                0.25 * (1. - t)
+            }))
+        };
+        let glyph = svg()
+            .path(Icon::ChevronRight.path())
+            .size(theme::icon_sm())
+            .text_color(theme::text_subtle());
+        let glyph = match cue {
+            Some(serial) => glyph
+                .with_animation(
+                    ("net-group-chev-turn", serial),
+                    // A control changing state in place.
+                    crate::motion::fast(),
+                    move |s, t| s.with_transformation(turn(t)),
+                )
+                .into_any_element(),
+            None => glyph.with_transformation(turn(1.)).into_any_element(),
+        };
+        let id = format!("net-group-{group}-chev");
+        let click_group = group.to_owned();
+        div()
+            .id(SharedString::from(id.clone()))
+            .debug_selector(move || id)
+            .size(theme::s_20())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .rounded(theme::r_4())
+            .hover(|s| s.bg(theme::wash_strong()))
+            .child(glyph)
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.toggle_network_group(&click_group, cx);
+            }))
     }
 
     fn render_device(
@@ -1559,75 +1725,65 @@ impl Sidebar {
             cx,
         );
     }
+}
 
-    /// A collapsible heading for one of the five Network protocol groups. Clicking it remembers
-    /// the collapsed state in the settings.
-    fn lan_group_header(
-        &self,
-        group: &str,
-        collapsed: bool,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let id = SharedString::from(format!("net-group-{group}"));
-        let key = group.to_owned();
-        div()
-            .id(id.clone())
-            .debug_selector(move || id.to_string())
-            .a11y_button(group.to_owned())
-            .h(theme::h_row_side())
-            .flex()
-            .flex_none()
-            .items_center()
-            .pl(theme::s_24())
-            .gap(theme::s_4())
-            .cursor_pointer()
-            .hover(|s| s.bg(theme::wash()))
-            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                SettingsStore::global(cx).update(cx, |s, cx| {
-                    s.update(
-                        |st| {
-                            if let Some(ix) =
-                                st.network_groups_collapsed.iter().position(|g| g == &key)
-                            {
-                                st.network_groups_collapsed.remove(ix);
-                            } else {
-                                st.network_groups_collapsed.push(key.clone());
-                            }
-                        },
-                        cx,
-                    );
-                });
-            }))
-            .child(
-                svg()
-                    .path(Icon::ChevronRight.path())
-                    .size(theme::icon_sm())
-                    .text_color(theme::text_subtle())
-                    .with_transformation(gpui::Transformation::rotate(gpui::percentage(
-                        if collapsed { 0. } else { 0.25 },
-                    ))),
-            )
-            .child(
-                div()
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
-                    .child(group.to_owned()),
-            )
-            .into_any_element()
+/// The name shown for a Network protocol group's row.
+fn network_group_name(group: &str) -> String {
+    match group {
+        "smb" => t!("net.group_smb").into_owned(),
+        "sftp" => t!("net.group_sftp").into_owned(),
+        "ftp" => t!("net.group_ftp").into_owned(),
+        "webdav" => t!("net.group_webdav").into_owned(),
+        "OpenList" => t!("net.group_openlist").into_owned(),
+        other => other.to_owned(),
     }
 }
 
-/// A small, muted heading that sets the mapped drives apart under the Network section.
-fn lan_group_label(label: String) -> impl IntoElement + use<> {
-    div()
-        .flex_none()
-        .h(theme::h_row_side())
-        .flex()
-        .items_center()
-        .pl(theme::s_32())
-        .text_size(theme::fs_12())
-        .text_color(theme::text_subtle())
-        .child(label)
+/// The glyph of a Network protocol group without a custom icon: a mapped drive for SMB, the globe
+/// for the others.
+fn network_group_default_icon(group: &str) -> Icon {
+    if group == "smb" {
+        Icon::NetDrive
+    } else {
+        Icon::Globe
+    }
+}
+
+/// What a Network protocol group's row does, for the keyboard and screen readers. `level`: how
+/// deep the row is drawn (0 at the top of the Network tree, plus the favorites' nesting).
+fn network_group_nav(
+    sidebar: gpui::WeakEntity<Sidebar>,
+    group: String,
+    expanded: bool,
+    level: usize,
+) -> NavRow {
+    let (open_sidebar, expand_sidebar) = (sidebar.clone(), sidebar);
+    let (open_group, expand_group) = (group.clone(), group);
+    let open: Open = Rc::new(
+        move |_: &mut Workspace, _: &mut gpui::Window, cx: &mut Context<Workspace>| {
+            if let Some(sidebar) = open_sidebar.upgrade() {
+                sidebar.update(cx, |s, cx| s.toggle_network_group(&open_group, cx));
+            }
+        },
+    );
+    let expand: Expand = Rc::new(
+        move |_: &mut Workspace, want: bool, cx: &mut Context<Workspace>| {
+            if let Some(sidebar) = expand_sidebar.upgrade() {
+                sidebar.update(cx, |s, cx| {
+                    s.set_network_group_open(&expand_group, want, cx);
+                });
+            }
+        },
+    );
+    NavRow {
+        depth: level + 1,
+        expanded: Some(expanded),
+        open,
+        expand: Some(expand),
+        menu: None,
+        pin: None,
+        section: None,
+    }
 }
 
 /// Custom icon image of one Network protocol group, decoded and cached by path.

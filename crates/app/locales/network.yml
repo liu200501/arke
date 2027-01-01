@@ -58,24 +58,96 @@ net.login_ok:
   uk: Увійти
   sk: Prihlásiť sa
   cs: Přihlásit se
-net.map_title:
-  en: "Map network drive"
-  zh-TW: "連線網路磁碟機"
-  zh-CN: 映射网络驱动器
-  de: Netzlaufwerk verbinden
-  es: Conectar unidad de red
-  pt-BR: Mapear unidade de rede
-  ja: ネットワーク ドライブの割り当て
-  ru: "Подключение сетевого диска"
-  fr: "Connecter un lecteur réseau"
-  ko: "네트워크 드라이브 연결"
-  th: "แมปไดรฟ์เครือข่าย"
-  vi: Ánh xạ ổ đĩa mạng
-  it: Connetti disco di rete
-  pl: Mapuj dysk sieciowy
-  uk: Під’єднати мережевий диск
-  sk: Pripojiť sieťovú jednotku
-  cs: Připojit síťovou jednotku
+net.group_smb:
+  en: SMB
+  zh-TW: SMB
+  zh-CN: SMB
+  de: SMB
+  es: SMB
+  pt-BR: SMB
+  ja: SMB
+  ru: SMB
+  fr: SMB
+  ko: SMB
+  th: SMB
+  vi: SMB
+  it: SMB
+  pl: SMB
+  uk: SMB
+  sk: SMB
+  cs: SMB
+net.group_sftp:
+  en: SFTP
+  zh-TW: SFTP
+  zh-CN: SFTP
+  de: SFTP
+  es: SFTP
+  pt-BR: SFTP
+  ja: SFTP
+  ru: SFTP
+  fr: SFTP
+  ko: SFTP
+  th: SFTP
+  vi: SFTP
+  it: SFTP
+  pl: SFTP
+  uk: SFTP
+  sk: SFTP
+  cs: SFTP
+net.group_ftp:
+  en: FTP
+  zh-TW: FTP
+  zh-CN: FTP
+  de: FTP
+  es: FTP
+  pt-BR: FTP
+  ja: FTP
+  ru: FTP
+  fr: FTP
+  ko: FTP
+  th: FTP
+  vi: FTP
+  it: FTP
+  pl: FTP
+  uk: FTP
+  sk: FTP
+  cs: FTP
+net.group_webdav:
+  en: WebDAV
+  zh-TW: WebDAV
+  zh-CN: WebDAV
+  de: WebDAV
+  es: WebDAV
+  pt-BR: WebDAV
+  ja: WebDAV
+  ru: WebDAV
+  fr: WebDAV
+  ko: WebDAV
+  th: WebDAV
+  vi: WebDAV
+  it: WebDAV
+  pl: WebDAV
+  uk: WebDAV
+  sk: WebDAV
+  cs: WebDAV
+net.group_openlist:
+  en: OpenList
+  zh-TW: OpenList
+  zh-CN: OpenList
+  de: OpenList
+  es: OpenList
+  pt-BR: OpenList
+  ja: OpenList
+  ru: OpenList
+  fr: OpenList
+  ko: OpenList
+  th: OpenList
+  vi: OpenList
+  it: OpenList
+  pl: OpenList
+  uk: OpenList
+  sk: OpenList
+  cs: OpenList
 net.map_intro:
   en: "Add a shared folder, with its own drive letter or without one"
   zh-TW: "新增共用資料夾，可指派磁碟機代號，也可以不指派"
