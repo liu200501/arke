@@ -95,15 +95,14 @@ pub(crate) fn row_wash(
         .bottom(inset)
         .rounded(theme::r_row())
         // A transparent 1 px border still reserves space and would leave a seam of the paper's
-        // background on each side of Everything's and Windows' flush stripes.
-        .when(is_selected || style == 2, |d| d.border_1())
+        // background on each side of flush row fills.
+        .when(style == 2 || (is_selected && style == 1), |d| d.border_1())
         .when(style == 2 && is_selected, |d| d.border_2())
         .border_color(if is_selected {
             theme::row_selected_border()
         } else {
             theme::clear()
         })
-        .when(is_selected && style == 0, |d| d.border_dashed())
         .bg(if alternate {
             theme::row_stripe()
         } else {

@@ -336,49 +336,6 @@ impl Explorer {
             .map_or_default(|path| self.path_label(path))
     }
 
-    /// Everything's measured current-sort-column row background, drawn over the base row stripe
-    /// and under the content; it clears on hover so the hover wash covers the whole row evenly.
-    fn sorted_column_stripe(
-        &self,
-        ix: usize,
-        alternate: bool,
-        group: &SharedString,
-    ) -> Option<AnyElement> {
-        if theme::list_style() != 0 || self.search.mode {
-            return None;
-        }
-        let cols = self.measured.cols?;
-        let sorted = self.sort.column;
-        let (left, width) = if Col::Name.sort_column() == Some(sorted) {
-            (layout::row_pad_l(), cols.name)
-        } else {
-            let mut x = layout::row_pad_l() + cols.name;
-            let mut found = None;
-            for col in self.detail_columns() {
-                let w = self.col_width(col);
-                if col.sort_column() == Some(sorted) {
-                    found = Some((x + layout::col_gap(), w));
-                    break;
-                }
-                x += layout::col_gap() + w;
-            }
-            found?
-        };
-        let group = group.clone();
-        Some(
-            div()
-                .debug_selector(move || format!("sorted-stripe-{ix}"))
-                .absolute()
-                .left(left)
-                .top(theme::row_wash_inset())
-                .bottom(theme::row_wash_inset())
-                .w(width)
-                .bg(theme::row_sorted_stripe(alternate))
-                .group_hover(group, |s| s.bg(theme::clear()))
-                .into_any_element(),
-        )
-    }
-
     fn row_shell(
         &self,
         ix: usize,
@@ -466,13 +423,7 @@ impl Explorer {
             .when(!is_selected, |d| {
                 d.hover(|s| s.text_color(theme::row_hover_text()))
             });
-        row_shell(row, ix, height, wash)
-            .children(
-                (!is_selected)
-                    .then(|| self.sorted_column_stripe(ix, alternate, &group))
-                    .flatten(),
-            )
-            .children(name_stripe)
+        row_shell(row, ix, height, wash).children(name_stripe)
     }
 
     /// Tile `ix`, `size` big: [`Self::item_events`], with the drop target drawn on the tile

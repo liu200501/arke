@@ -250,7 +250,14 @@ struct LineColor {
 /// the hit area's text color is [`HOVERED`] instead of transparent; GPUI works that out from the
 /// hit area's own hitbox, the one its press listener checks too.
 fn line_color(look: LineColor) -> impl IntoElement {
-    let rest = (theme::list_style() == 1).then(theme::windows_sidebar_divider);
+    let style = theme::list_style();
+    let rest = if style == 1 {
+        Some(theme::windows_sidebar_divider())
+    } else if style == 0 {
+        Some(theme::everything_divider())
+    } else {
+        None
+    };
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {

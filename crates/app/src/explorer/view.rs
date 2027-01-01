@@ -27,7 +27,6 @@ use super::layout;
 use super::{ColumnList as _, DropPlace, HoverList as _, TakesDrops as _};
 use super::{Explorer, ExplorerEvent, FocusOtherPane, GoBack, GoForward, ViewMode};
 use crate::a11y::A11yExt as _;
-use crate::prefs::Col;
 use crate::theme::{self, UiFont as _};
 
 pub(super) mod buttons;
@@ -215,10 +214,16 @@ impl Explorer {
             .offset()
             .x
             .min(px(0.));
-        let sorted = (style == 0)
-            .then(|| self.sorted_column_rect(scroll_x))
-            .flatten();
-        let separators = (style == 1).then(|| self.windows_header_separators(scroll_x));
+        let separators = matches!(style, 0 | 1).then(|| {
+            self.header_separators(
+                scroll_x,
+                if style == 0 {
+                    theme::everything_divider()
+                } else {
+                    theme::windows_header_separator()
+                },
+            )
+        });
         div()
             .debug_selector(|| "list-header-frame".to_owned())
             .relative()
@@ -228,17 +233,6 @@ impl Explorer {
             .when(style == 1, |d| {
                 d.bg(theme::windows_row_bg())
                     .hover(|s| s.bg(theme::windows_header_hover()))
-            })
-            .when_some(sorted, |d, (left, width)| {
-                d.child(
-                    div()
-                        .absolute()
-                        .left(left)
-                        .top_0()
-                        .bottom_0()
-                        .w(width)
-                        .bg(theme::everything_header_sorted_bg()),
-                )
             })
             .child(self.render_header(cx))
             .when(style == 1, |d| {
@@ -252,33 +246,12 @@ impl Explorer {
                         .bg(theme::windows_header_rule()),
                 )
             })
+            .when(style == 0, |d| d.children(separators.unwrap_or_default()))
             .into_any_element()
     }
 
-    /// Position and width of the current sort column inside the header row.
-    fn sorted_column_rect(&self, scroll_x: Pixels) -> Option<(Pixels, Pixels)> {
-        if self.search.mode {
-            return None;
-        }
-        let cols = self.measured.cols?;
-        let base = theme::list_inset() + scroll_x + layout::row_pad_l();
-        let sorted = self.sort.column;
-        if Col::Name.sort_column() == Some(sorted) {
-            return Some((base, cols.name));
-        }
-        let mut x = base + cols.name;
-        for col in self.detail_columns() {
-            let w = self.col_width(col);
-            if col.sort_column() == Some(sorted) {
-                return Some((x + layout::col_gap(), w));
-            }
-            x += layout::col_gap() + w;
-        }
-        None
-    }
-
-    /// The 1 px separators between Windows Explorer's column headers, one in each column gap.
-    fn windows_header_separators(&self, scroll_x: Pixels) -> Vec<AnyElement> {
+    /// The 1 px separators between the column headers, one in each column gap.
+    fn header_separators(&self, scroll_x: Pixels, color: gpui::Rgba) -> Vec<AnyElement> {
         if self.search.mode {
             return Vec::new();
         }
@@ -295,7 +268,7 @@ impl Explorer {
                     .top_0()
                     .bottom(theme::s_8())
                     .w(px(1.))
-                    .bg(theme::windows_header_separator())
+                    .bg(color)
                     .into_any_element(),
             );
             x += layout::col_gap() + self.col_width(col);
@@ -769,6 +742,8 @@ impl Explorer {
                 .rounded(theme::r_paper())
                 .bg(if theme::list_style() == 1 {
                     theme::windows_preview_bg()
+                } else if theme::list_style() == 0 {
+                    theme::everything_deep_bg()
                 } else {
                     theme::paper()
                 })

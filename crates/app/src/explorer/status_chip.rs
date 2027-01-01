@@ -189,6 +189,11 @@ impl Explorer {
                         .border_b_1()
                         .border_color(theme::windows_status_rule())
                 })
+                .when(theme::list_style() == 0, |d| {
+                    d.bg(theme::everything_header_bg())
+                        .border_t_1()
+                        .border_color(theme::everything_divider())
+                })
                 .on_mouse_down(
                     MouseButton::Right,
                     cx.listener(|this, event: &MouseDownEvent, window, cx| {

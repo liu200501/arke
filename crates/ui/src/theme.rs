@@ -605,27 +605,46 @@ pub fn list_style() -> u8 {
     LIST_STYLE.load(Ordering::Relaxed)
 }
 
-/// Everything 1.5's measured row height: 27.2 DIP at 100%, at the current interface scale
-/// (34 px at 125% scaling), for the Details list.
+/// Compact Details row height used by the Everything-style list: 23 DIP at 100%, at the current
+/// interface scale.
 pub fn everything_row_height() -> Pixels {
-    scaled_px(27.2)
+    scaled_px(23.)
 }
 
-/// Everything's measured column header background: dark `#202020` (normal) / `#393939` (sorted),
-/// light `#FFFFFF` for both.
+/// Column header background for the Everything-style list. Instead of copying Everything's fixed
+/// greys, the whole Everything palette is derived from the current paper: this is the paper lifted
+/// toward the ink by the header step of the ladder.
 pub fn everything_header_bg() -> Rgba {
     if is_dark() {
-        hex(0x202020)
+        on_surface(0.07)
     } else {
         hex(0xffffff)
     }
 }
 
+/// The sorted column has no separate fill: it shares the header background so the header stays one
+/// flat surface.
 pub fn everything_header_sorted_bg() -> Rgba {
+    everything_header_bg()
+}
+
+/// Deepest paper tone in the Everything ladder: the search box and the preview pane, the paper
+/// pressed toward black in the dark theme (white in the light one).
+pub fn everything_deep_bg() -> Rgba {
     if is_dark() {
-        hex(0x393939)
+        surface_shade(0.35)
     } else {
         hex(0xffffff)
+    }
+}
+
+/// Divider between panels and columns in the Everything-style layout: paper lifted toward ink by
+/// the divider step, so it separates flat surfaces without a hard, unrelated line color.
+pub fn everything_divider() -> Rgba {
+    if is_dark() {
+        on_surface(0.11)
+    } else {
+        hex(0xe5e5e5)
     }
 }
 
@@ -1827,6 +1846,18 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
     }
 }
 
+/// One step of the Everything-style grayscale ladder, derived from the current paper: `t` blends
+/// the paper toward the ink. Keeping every surface on this single axis avoids pasting fixed
+/// Everything greys next to Arke's tinted surfaces.
+fn on_surface(t: f32) -> Rgba {
+    mix(surface(), p().ink, t)
+}
+
+/// One step below the paper: blends the paper toward black for the darkest slots.
+fn surface_shade(t: f32) -> Rgba {
+    mix(surface(), hex(0x000000), t)
+}
+
 // --- Semantic: surfaces ---
 
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
@@ -1834,6 +1865,9 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 pub fn frame() -> Rgba {
     if list_style() == 1 {
         return windows_row_bg();
+    }
+    if list_style() == 0 && is_dark() {
+        return surface();
     }
     if frame_is_paper() {
         return paper();
@@ -1864,6 +1898,9 @@ pub fn frame_solid() -> Rgba {
     if list_style() == 1 {
         return windows_row_bg();
     }
+    if list_style() == 0 && is_dark() {
+        return surface();
+    }
     if frame_is_paper() {
         return surface();
     }
@@ -1877,6 +1914,9 @@ pub fn frame_solid() -> Rgba {
 pub fn here_fill() -> Rgba {
     if list_style() == 1 {
         return windows_here_fill();
+    }
+    if list_style() == 0 && is_dark() {
+        return selection();
     }
     if frame_is_paper() {
         return selection();
@@ -1929,6 +1969,9 @@ pub fn paper() -> Rgba {
 /// Selected items in navigation-style lists (sidebar, recycle bin rows, settings pages): a
 /// neutral wash strong enough to read at a glance on its own.
 pub fn selection() -> Rgba {
+    if list_style() == 0 && is_dark() {
+        return on_surface(0.24);
+    }
     alpha(
         p().ink,
         if is_dark() {
@@ -1974,7 +2017,7 @@ pub fn row_selected_bg() -> Rgba {
         3 => clear(),
         _ => {
             if is_dark() {
-                hex(0x727272)
+                on_surface(0.28)
             } else {
                 hex(0xc8c8c8)
             }
@@ -1999,8 +2042,7 @@ pub fn row_selected_border() -> Rgba {
                 alpha(p().ink, 0.85)
             }
         }
-        3 => clear(),
-        _ => hex(0xffffff),
+        _ => clear(),
     }
 }
 
@@ -2038,7 +2080,7 @@ pub fn row_hover_bg() -> Rgba {
         3 => clear(),
         _ => {
             if is_dark() {
-                hex(0x303030)
+                on_surface(0.18)
             } else {
                 hex(0xdfdfdf)
             }
@@ -2358,7 +2400,7 @@ pub fn row_stripe() -> Rgba {
         3 => surface(),
         _ => {
             if is_dark() {
-                hex(0x202020)
+                on_surface(0.035)
             } else {
                 hex(0xefefef)
             }
@@ -2374,7 +2416,7 @@ pub fn row_stripe_even() -> Rgba {
         3 => surface(),
         _ => {
             if is_dark() {
-                hex(0x000000)
+                surface()
             } else {
                 hex(0xffffff)
             }
@@ -2382,13 +2424,13 @@ pub fn row_stripe_even() -> Rgba {
     }
 }
 
-/// Everything's sorted-column row background: `upper` is the alternate row.
+/// The current-sort-column row background; the unified Everything-style ladder has no separate
+/// stripe, so it stays on the same row tone as the rest of the row.
 pub fn row_sorted_stripe(upper: bool) -> Rgba {
-    match (is_dark(), upper) {
-        (true, true) => hex(0x2f2f2f),
-        (true, false) => hex(0x181818),
-        (false, true) => hex(0xe7e7e7),
-        (false, false) => hex(0xf7f7f7),
+    if upper {
+        row_stripe()
+    } else {
+        row_stripe_even()
     }
 }
 
