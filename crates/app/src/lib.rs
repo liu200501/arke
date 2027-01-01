@@ -144,6 +144,7 @@ mod op_center;
 mod op_news;
 mod op_queue;
 mod open_request;
+mod openlist_video;
 mod page_filter;
 mod palette;
 #[cfg(windows)]

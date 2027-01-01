@@ -2662,6 +2662,22 @@ impl Shell for WinShell {
         Ok(())
     }
 
+    fn spawn_keep(
+        &self,
+        program: &Path,
+        args: &std::ffi::OsStr,
+    ) -> Result<std::process::Child, ShellError> {
+        use std::os::windows::process::CommandExt as _;
+        debug_assert!(
+            !arke_core::fs::is_ui_thread(),
+            "spawn_keep must not run on the UI thread"
+        );
+        // Raw, the same as `run_program`; the caller keeps the Child to watch the player exit,
+        // and dropping it leaves the player running.
+        let child = std::process::Command::new(program).raw_arg(args).spawn()?;
+        Ok(child)
+    }
+
     fn run_command(
         &self,
         program: &Path,

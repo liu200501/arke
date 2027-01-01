@@ -21,6 +21,7 @@ use std::time::{Duration, SystemTime};
 
 use arke_core::remote::{RemoteUrl, Scheme};
 use arke_core::{Entry, EntryKind, RemoteFolder, RemoteMeta, RemoteSpace};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::{Value, json};
 use sha2::Digest as _;
 
@@ -76,6 +77,38 @@ fn same_origin(url: &RemoteUrl, address: &str) -> bool {
         && parsed.user.is_none()
         && parsed.host == url.host
         && parsed.port == url.port
+}
+
+/// Characters left as they are in a URL path segment: RFC 3986 unreserved, as
+/// [`crate::dav`]'s segment set. Everything else is percent-encoded, mirroring OpenList's
+/// `utils.EncodePath` with the `all` flag: split on `/`, escape each segment (`url.PathEscape`),
+/// keep the `/` separators.
+const SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
+
+/// The VFS path encoded for an OpenList `/d` URL: `/` kept, each segment percent-encoded.
+fn encode_d_path(path: &str) -> String {
+    let mut out = String::new();
+    for segment in path.split('/') {
+        if segment.is_empty() {
+            continue;
+        }
+        out.push('/');
+        out.extend(utf8_percent_encode(segment, SEGMENT));
+    }
+    if out.is_empty() {
+        out.push('/');
+    }
+    out
+}
+
+/// The `sign` query value encoded for an OpenList `/d` URL, as the server's
+/// `url.QueryEscape` does: unreserved characters left bare, the rest percent-encoded.
+fn encode_sign(sign: &str) -> String {
+    utf8_percent_encode(sign, SEGMENT).to_string()
 }
 
 fn text_of(value: &Value, key: &str) -> String {
@@ -961,6 +994,38 @@ impl Remotes {
         Ok(resolve(url, &raw))
     }
 
+    /// The OpenList `/d` media entry for a video: what a player is handed so an expired signed link
+    /// can be renewed again without closing the player (#17, #19).
+    ///
+    /// A `raw_url` already on the OpenList origin (a `/p/...` or `/d/...` address after the web
+    /// proxy was enabled) is resolved as-is, unchanged. A third-party direct link is wrapped in
+    /// OpenList's own `/d/<encoded VFS path>`; the `sign` the server returned is appended only when
+    /// non-empty. OpenList leaves `sign` empty when no sign is required (`SignAll` off, the storage
+    /// has `enable_sign` off and the object has no password cover), so omitting it here matches
+    /// that real check (`server/middlewares/down.go` `needSign`).
+    pub(crate) fn openlist_play_entry(&self, url: &RemoteUrl) -> RemoteResult<String> {
+        let payload = json!({"path": url.path.clone(), "password": String::new()});
+        let bytes = body_bytes(&payload)?;
+        let root = self.openlist_api(url, "POST", "/api/fs/get", Some(bytes))?;
+        let data = Self::openlist_data(&root)?;
+        let raw = text_of(data, "raw_url");
+        let sign = text_of(data, "sign");
+        if !raw.is_empty() {
+            let resolved = resolve(url, &raw);
+            if same_origin(url, &resolved) {
+                return Ok(resolved);
+            }
+        }
+        // Third-party direct link (or the server gave no raw_url): hand the player the OpenList
+        // `/d` redirect entry instead, so a later renewal goes back through OpenList.
+        let mut out = format!("{}/d{}", http_origin(url), encode_d_path(&url.path));
+        if !sign.is_empty() {
+            out.push_str("?sign=");
+            out.push_str(&encode_sign(&sign));
+        }
+        Ok(out)
+    }
+
     /// Sends a GET to a media/download address. Only the OpenList origin gets the bearer token;
     /// a storage server the address leads to is never sent it.
     fn openlist_get(
@@ -1469,5 +1534,28 @@ mod tests {
         assert_eq!(batch["src_dir"], "/drive");
         assert_eq!(batch["rename_objects"][0]["src_name"], "trip.mp4");
         assert_eq!(batch["rename_objects"][0]["new_name"], "clip.mp4");
+    }
+
+    /// `/d` path encoding mirrors OpenList's `utils.EncodePath`: the `/` separators stay, each
+    /// segment is escaped; spaces, `?`, `#`, `%` and non-ASCII UTF-8 are percent-encoded,
+    /// unreserved letters and `- _ . ~` are left bare.
+    #[test]
+    fn d_path_encoding_keeps_slash_and_escapes_segments() {
+        assert_eq!(encode_d_path("/a/b c.mp4"), "/a/b%20c.mp4");
+        assert_eq!(encode_d_path("/a?b/c#d%20"), "/a%3Fb/c%23d%2520");
+        assert_eq!(
+            encode_d_path("/中文/报告.mp4"),
+            "/%E4%B8%AD%E6%96%87/%E6%8A%A5%E5%91%8A.mp4"
+        );
+        assert_eq!(encode_d_path("/a_b.c~z.mp4"), "/a_b.c~z.mp4");
+        assert_eq!(encode_d_path("/"), "/");
+    }
+
+    /// The `sign` query keeps unreserved characters and escapes the rest (`:`, `=`, `+` ...).
+    #[test]
+    fn sign_query_is_percent_encoded() {
+        assert_eq!(encode_sign("abc-_.~"), "abc-_.~");
+        assert_eq!(encode_sign("a:123"), "a%3A123");
+        assert_eq!(encode_sign("x=y"), "x%3Dy");
     }
 }

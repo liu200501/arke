@@ -2205,6 +2205,17 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = (program, args);
         Err(ShellError::Unsupported)
     }
+    /// Like [`Self::run_program`], but keeps the spawned [`std::process::Child`] so the caller can
+    /// watch when the player exits. Windows only; other platforms report
+    /// [`ShellError::Unsupported`]. Background thread.
+    fn spawn_keep(
+        &self,
+        program: &Path,
+        args: &std::ffi::OsStr,
+    ) -> Result<std::process::Child, ShellError> {
+        let _ = (program, args);
+        Err(ShellError::Unsupported)
+    }
     /// Starts one of the user's own commands (`custom_commands.rs`) in `dir`: `program`, a
     /// program, a script or a name on `PATH`, with `args` as its command line. Returns once it
     /// has started. Background thread.

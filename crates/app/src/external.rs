@@ -625,6 +625,13 @@ impl Preview {
         self.launch.as_ref().map(|launch| launch.program.as_path())
     }
 
+    /// The parsed command-line launch for a plain command-line setting (`None` for the pipe
+    /// form, which keeps its pipe-first flow). Only callers that start their own session use
+    /// this; the pipe form, including its fallback command, still goes through [`Self::open`].
+    pub(crate) fn command_launch(&self) -> Option<&Command> {
+        self.launch.as_ref().filter(|_| self.pipe.is_none())
+    }
+
     /// Previews `item`: writes to the pipe if there is one, and starts the program if there is no
     /// pipe to write to (and a fallback command). Returns once the line is written or the program
     /// has started; an error means neither happened, and the caller shows its own Quick Look.

@@ -419,6 +419,24 @@ net.failed:
   uk: Не вдалося підключитися
   sk: Nepodarilo sa pripojiť
   cs: Připojení se nezdařilo
+net.openlist_renew_failed:
+  en: "OpenList video could not keep playing: automatic link renewal failed. mpv stays as is."
+  zh-TW: "OpenList 影片無法持續播放：自動換鏈失敗，mpv 維持目前狀態。"
+  zh-CN: "OpenList 视频无法继续播放：自动换链失败，mpv 保持当前状态。"
+  de: "Das OpenList-Video konnte nicht fortgesetzt werden: automatische Link-Erneuerung fehlgeschlagen. mpv bleibt wie er ist."
+  es: "No se pudo continuar el vídeo de OpenList: la renovación automática del enlace falló. mpv permanece como está."
+  pt-BR: "Não foi possível continuar o vídeo do OpenList: a renovação automática do link falhou. O mpv continua como está."
+  ja: "OpenList の動画を再生できません: リンクの自動更新に失敗しました。mpv は現在の状態のままです。"
+  ru: "Не удалось продолжить воспроизведение видео OpenList: автоматическое обновление ссылки не удалось. mpv остаётся в текущем состоянии."
+  fr: "Impossible de continuer la vidéo OpenList : le renouvellement automatique du lien a échoué. mpv reste dans l'état actuel."
+  ko: "OpenList 비 영상을 계속 재생할 수 없습니다: 자동 링크 갱신에 실패했습니다. mpv는 현재 상태를 유지합니다."
+  th: "ไม่สามารถเลื่อนต่อวิดีโอ OpenList ได้: การต่ออัตลิงก์อัตโนมัติล้มเหลว mpv ยังคงอยู่ตามสถานะเดิม"
+  vi: "Không thể tiếp tục video OpenList: việc tự mới liên Link thất bại. mpv vẫn như cũ."
+  it: "Impossibile continuare il video OpenList: la rinnovo automatico del link non è riuscita. mpv resta com'è."
+  pl: "Nie można kontynuować odtwarzania filmu OpenList: automatyczne odnawianie linku nie powiodło się. mpv pozostaje w obecnym stanie."
+  uk: "Не вдалося продовжити відтворення відео OpenList: автоматичне оновлення посилання не вдалося. mpv залишається у поточному стані."
+  sk: "Nepodarilo sa pokračovať vo videu OpenList: automatická obnova odkazu zlyhala. mpv zostáva v aktuálnom stave."
+  cs: "Nepodařilo se pokračovat ve videu OpenList: automatická obnova odkazu selhala. mpv zůstává v aktuálním stavu."
 net.connecting:
   en: Connecting…
   zh-TW: 連線中…

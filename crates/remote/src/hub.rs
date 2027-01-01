@@ -892,6 +892,16 @@ impl Remotes {
         self.openlist_raw_url(url)
     }
 
+    /// The OpenList `/d` media entry for a video: an OpenList redirect address rather than the
+    /// third party's signed link, so it can be renewed again after the signed link expires
+    /// (#17, #19). Only OpenList locations are supported.
+    pub fn media_play_entry(&self, url: &RemoteUrl) -> RemoteResult<String> {
+        if !url.scheme.is_openlist() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.openlist_play_entry(url)
+    }
+
     /// A local copy of a remote file in the download cache, fetched only if the server's copy
     /// changed (size or time). For previews and for opening in other apps.
     pub fn fetch(&self, url: &RemoteUrl, max: u64) -> RemoteResult<PathBuf> {

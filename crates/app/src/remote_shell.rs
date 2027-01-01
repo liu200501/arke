@@ -46,6 +46,7 @@ use arke_core::{Entry, EntryKind};
 use arke_remote::{RemoteError, Remotes, TransferSink};
 use parking_lot::Mutex;
 
+use crate::openlist_video;
 use crate::shell::WindowRef;
 use crate::shell::{
     ClipboardFiles, CloudPin, CloudScan, DragImage, DragImageRequest, DragOutEnd, FileOp, Found,
@@ -1829,10 +1830,27 @@ impl Shell for RemoteShell {
                 });
             if url.scheme.is_openlist() && is_video {
                 let player = OPENLIST_VIDEO_PLAYER.lock().clone();
-                if let Some(preview) = openlist_player(&player)
-                    && let Ok(raw) = self.remotes.media_url(&url)
-                {
-                    return preview.open(self.inner.as_ref(), Path::new(&raw));
+                if let Some(preview) = openlist_player(&player) {
+                    // Only mpv gets the managed IPC session: it watches the stream and renews the
+                    // expired signed link without closing the player (#17, #19). The pipe form
+                    // and every other player keep the old direct-link flow.
+                    if let Some(command) = preview.command_launch()
+                        && openlist_video::is_mpv(&command.program)
+                        && let Ok(entry) = self.remotes.media_play_entry(&url)
+                        && openlist_video::start(
+                            self.inner.as_ref(),
+                            command,
+                            &url,
+                            self.remotes.clone(),
+                            &entry,
+                        )
+                        .is_ok()
+                    {
+                        return Ok(());
+                    }
+                    if let Ok(raw) = self.remotes.media_url(&url) {
+                        return preview.open(self.inner.as_ref(), Path::new(&raw));
+                    }
                 }
             }
             let local = self.remotes.fetch(&url, OPEN_MAX).map_err(|e| match e {
@@ -2676,6 +2694,13 @@ impl Shell for RemoteShell {
     }
     fn run_program(&self, program: &Path, args: &std::ffi::OsStr) -> Result<(), ShellError> {
         self.inner.run_program(program, args)
+    }
+    fn spawn_keep(
+        &self,
+        program: &Path,
+        args: &std::ffi::OsStr,
+    ) -> Result<std::process::Child, ShellError> {
+        self.inner.spawn_keep(program, args)
     }
     fn run_command(
         &self,

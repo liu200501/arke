@@ -2825,6 +2825,11 @@ const HANDED_ON_UNASKED: &[(&str, &str)] = &[
         "a program from the settings; the files for it are written on its command line by \
          external.rs, which is only given ones on the disk",
     ),
+    (
+        "spawn_keep",
+        "the same program as run_program, kept as a child to watch the mpv session exit; the \
+         URL is on its command line, not handed to the shell",
+    ),
 ];
 
 /// `RemoteShell` is the last thing between a path and the system, so each of its functions that
