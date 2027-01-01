@@ -224,7 +224,7 @@ impl Explorer {
                 },
             )
         });
-        div()
+        let frame = div()
             .debug_selector(|| "list-header-frame".to_owned())
             .relative()
             .flex_none()
@@ -234,9 +234,11 @@ impl Explorer {
                 d.bg(theme::windows_row_bg())
                     .hover(|s| s.bg(theme::windows_header_hover()))
             })
-            .child(self.render_header(cx))
-            .when(style == 1, |d| {
-                d.children(separators.unwrap_or_default()).child(
+            .child(self.render_header(cx));
+        if style == 1 {
+            return frame
+                .children(separators.unwrap_or_default())
+                .child(
                     div()
                         .absolute()
                         .left_0()
@@ -245,9 +247,14 @@ impl Explorer {
                         .h(px(1.))
                         .bg(theme::windows_header_rule()),
                 )
-            })
-            .when(style == 0, |d| d.children(separators.unwrap_or_default()))
-            .into_any_element()
+                .into_any_element();
+        }
+        if style == 0 {
+            return frame
+                .children(separators.unwrap_or_default())
+                .into_any_element();
+        }
+        frame.into_any_element()
     }
 
     /// The 1 px separators between the column headers, one in each column gap.
