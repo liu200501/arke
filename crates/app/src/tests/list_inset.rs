@@ -4,7 +4,7 @@
 
 //! The file list's insets (#448): the rows (and the column header over
 //! them) start a little in from the sidebar, so a marquee started beside it starts in empty
-//! space. In the default Everything style row highlights are flush with the 27.2 DIP rows (no
+//! space. In the default Everything style row highlights are flush with the 23 DIP rows (no
 //! top/bottom inset); Custom keeps Arke's inset.
 
 use super::kit::bounds as drawn;
@@ -53,7 +53,7 @@ fn row_highlights_are_inset_and_rows_start_in_from_the_sidebar(cx: &mut TestAppC
     assert_eq!(theme::row_wash_inset(), px(0.));
     assert_eq!(
         theme::everything_row_height(),
-        theme::scaled_px(27.2),
+        theme::scaled_px(23.),
         "Everything's measured row height"
     );
     let (view, cx) = open_list(cx);

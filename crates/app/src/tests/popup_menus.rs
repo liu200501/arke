@@ -1942,11 +1942,18 @@ fn a_press_on_a_menus_shadow_acts_on_what_is_below(cx: &mut TestAppContext) {
     assert_menu_at(&view, cx, below, true, "the shadow over empty space");
     assert!(selected(&view, cx).is_empty());
 
-    // A left press on the shadow closes it and selects the row below, as a press outside does
-    // (nothing was selected on empty space).
+    // A left press on the shadow closes it and acts on what is below: under the folder menu,
+    // opened below the last row, that is empty space, so nothing becomes selected.
     press_on_shadow(&view, cx, MouseButton::Left, rows.row);
     assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
-    assert_eq!(selected(&view, cx).len(), 1, "the row below is selected");
+    assert!(selected(&view, cx).is_empty(), "nothing below the last row");
+
+    // Over a row, the same press closes the menu and selects the row below.
+    right_press(cx, rows.at(x, 0.5));
+    assert_menu_at(&view, cx, rows.at(x, 0.5), false, "the first row again");
+    press_on_shadow(&view, cx, MouseButton::Left, rows.row);
+    assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
+    assert_eq!(selected(&view, cx), [names[1].clone()], "the row below is selected");
 }
 
 /// #600: the tab menu and the file list's menu take each other's place on a right click, as the

@@ -1075,7 +1075,7 @@ fn rename_box_shows_the_name_in_every_view(cx: &mut TestAppContext) {
         if mode.0 == ViewMode::Details {
             assert_eq!(
                 shown.size.height,
-                crate::theme::s_24(),
+                crate::theme::everything_row_height(),
                 "{mode:?}: one line"
             );
             assert_eq!(rows, Some(1), "{mode:?}: one line");
@@ -1150,7 +1150,7 @@ fn the_rename_box_under_an_icon_wraps_and_grows(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("home f2");
     cx.run_until_parked();
     assert_eq!(rows(cx), 1, "Details keeps one line");
-    assert_eq!(box_h(cx), crate::theme::s_24());
+    assert_eq!(box_h(cx), crate::theme::everything_row_height());
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
 

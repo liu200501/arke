@@ -113,7 +113,7 @@ pub(crate) fn start(
 fn pipe_name() -> String {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    format!("{}{}-{}-{}", PIPE_PREFIX, std::process::id(), n)
+    format!("{}{}-{}", PIPE_PREFIX, std::process::id(), n)
 }
 
 /// One managed session: the kept child, the IPC channel, and the playback state.

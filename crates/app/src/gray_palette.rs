@@ -65,7 +65,7 @@ impl Palette {
 }
 
 #[derive(Serialize)]
-struct Stored {
+pub(crate) struct Stored {
     version: u64,
     colors: BTreeMap<String, String>,
 }

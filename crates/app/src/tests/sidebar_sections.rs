@@ -88,7 +88,8 @@ fn network_groups_start_collapsed_and_keep_their_closed_rows(cx: &mut TestAppCon
         "its share starts folded away"
     );
 
-    click(cx, bounds(cx, "net-group-smb").center());
+    let smb_group = bounds(cx, "net-group-smb");
+    click(cx, smb_group.center());
     assert_eq!(
         current(cx).network_groups_collapsed,
         ["sftp", "ftp", "webdav", "OpenList"]
@@ -102,7 +103,8 @@ fn network_groups_start_collapsed_and_keep_their_closed_rows(cx: &mut TestAppCon
         "the share shows in the open group"
     );
 
-    click(cx, bounds(cx, "net-group-smb").center());
+    let smb_group = bounds(cx, "net-group-smb");
+    click(cx, smb_group.center());
     let collapsed = current(cx).network_groups_collapsed;
     assert_eq!(collapsed.len(), 5, "the group goes back into the settings");
     assert!(collapsed.iter().any(|g| g == "smb"));

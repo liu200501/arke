@@ -811,7 +811,14 @@ fn the_pile_stays_without_the_status_row(cx: &mut TestAppContext) {
     change_settings(cx, |s| s.status_chip = false);
     settle(cx);
     let pile = cx.debug_bounds("tag-pile").expect("the pile");
-    assert_eq!(pile, with_row, "where it was");
+    // The 1 px top divider inside the 24 px status row leaves its content box one pixel shorter,
+    // so centering the pile there differs from the alone row by half a pixel.
+    assert_eq!(pile.size, with_row.size, "same size");
+    assert!(
+        (pile.origin.x - with_row.origin.x).abs() <= px(0.5)
+            && (pile.origin.y - with_row.origin.y).abs() <= px(0.5),
+        "where it was: {pile:?} vs {with_row:?}"
+    );
     let tall = view.update(cx, |v, _| v.list_bounds_for_test());
     assert!(
         tall.bottom() > short.bottom() + px(20.),

@@ -1776,6 +1776,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     ("workspace/tabdrag.rs NEXT", "id counter; never drawn"),
     (
+        "openlist_video.rs NEXT",
+        "pipe counter; only names the mpv IPC pipe, never drawn",
+    ),
+    (
         "workspace/tabghost.rs SHOWN",
         "a tab drag; GPUI refreshes the window on every move of a drag",
     ),
