@@ -45,6 +45,15 @@ use crate::workspace::{Tooltip, TooltipBelowExt as _, Workspace};
 fn tree_indent() -> gpui::Pixels {
     crate::theme::scaled_px(16.)
 }
+
+/// X of the guide line under the ancestor row at `column` (1-based) of a tree row: the centre
+/// of that ancestor's chevron, which starts after its indent and the row's start padding.
+fn structure_line_x(column: usize) -> Pixels {
+    tree_indent() * column as f32
+        + theme::s_4()
+        + theme::s_20() * 0.5
+        - theme::scaled_px(0.5)
+}
 /// Drive usage bar: a hairline under the label, inside the row (a drive's row is a little taller,
 /// so the bar doesn't sit against the next row's label).
 fn usage_bar_h() -> gpui::Pixels {
@@ -737,6 +746,23 @@ impl Sidebar {
                         .child(glide.mark(row_look()))
                 })
                 .when(!here, |d| d.hover(|s| s.bg(theme::wash())))
+                // Structure guide lines: one per ancestor level, under the ancestor chevrons.
+                // Plain absolute divs, no event listeners, so they don't block clicks, drops,
+                // the rename box or the context menu.
+                .when(depth >= 2, |d| {
+                    let color = theme::sidebar_structure_line();
+                    d.children((1..depth).map(move |column| {
+                        div()
+                            .absolute()
+                            .top_0()
+                            // Reach into the gap under the row so the lines of rows one above the
+                            // other meet; the row doesn't clip what it draws outside itself.
+                            .bottom(-theme::s_2())
+                            .left(structure_line_x(column))
+                            .w(theme::scaled_px(1.))
+                            .bg(color)
+                    }))
+                })
                 .child(Self::tree_chevron(
                     Rc::clone(&shared),
                     depth,

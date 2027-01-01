@@ -101,6 +101,86 @@ fn set_stripe_strength(value: u8, cx: &mut App) {
     }
 }
 
+/// "结构性颜色程度": 0 to 100 %, the sidebar tree's guide-line opacity.
+pub(super) fn structure_strength(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let value = p.s.sidebar_structure_strength.min(100);
+    let title = t!("settings.unique_structure_strength").into_owned();
+    let dragging = Rc::clone(&p.panel.slider_drag);
+    let track = crate::slider::slider(
+        f32::from(value) / 100.,
+        dragging,
+        Rc::new(|fraction: f32, _: &mut Window, cx: &mut App| {
+            let to = (fraction * 100.).round().clamp(0., 100.) as u8;
+            set_structure_strength(to, cx);
+        }),
+    )
+    .w(theme::scaled_px(160.));
+    // A tab stop of its own: Left and Right move it by 1, Page Up and Page Down by 10, Home and
+    // End to either end, as a Windows slider.
+    let slider = div()
+        .id("sidebar-structure-strength")
+        .debug_selector(|| "sidebar-structure-strength".to_owned())
+        .a11y(gpui::Role::Slider, title)
+        .when(crate::a11y::active(), |d| {
+            d.aria_value(format!("{value}%"))
+        })
+        .key_stop()
+        .rounded(theme::r_8())
+        .on_key_down(move |event: &gpui::KeyDownEvent, _, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            let to = match event.keystroke.key.as_str() {
+                "left" | "down" => value.saturating_sub(1),
+                "right" | "up" => (value + 1).min(100),
+                "pagedown" => value.saturating_sub(10),
+                "pageup" => (value + 10).min(100),
+                "home" => 0,
+                "end" => 100,
+                _ => return,
+            };
+            cx.stop_propagation();
+            set_structure_strength(to, cx);
+        })
+        .child(track);
+    sub_row_with(
+        t!("settings.unique_structure_strength"),
+        Some(t!("settings.unique_structure_strength_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .child(slider)
+            .child(
+                div()
+                    .w(theme::width_for_text(36.))
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(format!("{value}%")),
+            )
+            .into_any_element(),
+    )
+}
+
+/// Sets the sidebar tree's guide-line opacity, only when it changes: the slider reports every
+/// move.
+fn set_structure_strength(value: u8, cx: &mut App) {
+    let value = value.min(100);
+    if SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .sidebar_structure_strength
+        != value
+    {
+        set(cx, move |st| st.sidebar_structure_strength = value);
+    }
+}
+
+/// Wording of the structure strength for reset rows.
+pub(super) fn structure_words(s: &Settings) -> Cow<'static, str> {
+    Cow::Owned(format!("{}%", s.sidebar_structure_strength.min(100)))
+}
+
 /// Hovering an item shows it in the side preview pane.
 pub(super) fn hover_preview(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

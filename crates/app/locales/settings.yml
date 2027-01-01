@@ -9986,6 +9986,42 @@ settings.unique_sidebar_click_expand_desc:
   uk: "Увімкнено: клік на згорнутій папці відкриває й розкриває її, клік на розкритій — згортає. Вимкнено: клік відкриває, подвійний клік розкриває або згортає."
   sk: "Po zapnutí kliknutie na zložený priečinok ho otvorí a rozbalí, kliknutie na rozbalený ho zloží. Vypnuté: kliknutie otvorí, dvojklik rozbalí alebo zloží."
   cs: "Po zapnutí kliknutí na sbalenou složku ji otevře a rozbalí, kliknutí na rozbalenou ji sbalí. Vypnuto: kliknutí otevře, dvojklik rozbalí nebo sbalí."
+settings.unique_structure_strength:
+  en: Structure line strength
+  zh-TW: 結構性顏色程度
+  zh-CN: 结构性颜色程度
+  de: Stärke der Strukturlinien
+  es: Fuerza de las líneas estructurales
+  pt-BR: Força das linhas estruturais
+  ja: 構造ガイドラインの強さ
+  ru: Толщина структурных линий
+  fr: Force des lignes structurelles
+  ko: 구조 가이드선 강도
+  th: ความเข้มของเส้นโครงสร้าง
+  vi: Độ đậm đường dẫn cấu trúc
+  it: Forza delle linee guida
+  pl: Siła linii strukturalnych
+  uk: Сила структурних ліній
+  sk: Sila konštrukčných čiar
+  cs: Síla konstrukčních čar
+settings.unique_structure_strength_desc:
+  en: "How dark the sidebar tree's guide lines are: 0% hides them, 100% is the strongest. White lines in the dark theme, black in the light."
+  zh-TW: "側邊欄目錄樹結構輔助線的顏色深淺：0% 不顯示，100% 最明顯。深色主題為白線，淺色主題為黑線。"
+  zh-CN: "侧边栏目录树结构辅助线的颜色深浅：0% 不显示，100% 最明显。深色主题为白线，浅色主题为黑线。"
+  de: "Wie dunkel die Hilfslinien des Seitenleisten-Baums sind: 0 % blendet sie aus, 100 % ist am deutlichsten. Weiße Linien im Dunklen, schwarze im Hellen."
+  es: "Qué oscuras son las líneas guía del árbol de la barra lateral: 0 % las oculta, 100 % es la más marcada. Líneas blancas en el tema oscuro, negras en el claro."
+  pt-BR: "Quão escuras são as linhas guia da árvore da barra lateral: 0 % as oculta, 100 % é a mais forte. Linhas brancas no tema escuro, pretas no claro."
+  ja: "サイドバーのツリーのガイドラインの濃さ：0% で非表示、100% で最も強く表示されます。ダークテーマでは白線、ライトテーマでは黒線です。"
+  ru: "Насколько тёмные направляющие линии дерева боковой панели: 0 % скрывает, 100 % — самые заметные. Белые линии в тёмной теме, чёрные в светлой."
+  fr: "Quelle intensité ont les lignes guides de l'arbre de la barre latérale : 0 % les masque, 100 % est le plus marqué. Lignes blanches en thème sombre, noires en thème clair."
+  ko: "사이드바 트리 가이드선의 색상 진하기: 0%는 숨기고 100%가 가장 진합니다. 어두운 테마에서는 흰선, 밝은 테마에서는 검은선입니다."
+  th: "ความเข้มของเส้นนำโครงสร้างในแถบข้าง: 0% ซ่อนไว้ 100% ชัดที่สุด ธีมมืดเป็นเส้นสีขาว ธีมสว่างเป็นเส้นสีดำ"
+  vi: "Độ đậm đường dẫn cấu trúc cây thanh bên: 0% ẩn, 100% đậm nhất. Đường trắng ở nền tối, đen ở nền sáng."
+  it: "Quanto sono scure le linee guida dell'albero della barra laterale: 0 % le nasconde, 100 % è la più evidente. Linee chiare nel tema scuro, scure in quello chiaro."
+  pl: "Jak ciemne są linie pomocniczne drzewa paska bocznego: 0 % ukrywa, 100 % jest najsilniejsze. Białe linie w ciemnym motywie, czarne w jasnym."
+  uk: "Наскільки темні напрямні лінії дерева бічної панелі: 0 % приховує, 100 % — найпомітніші. Білі лінії в темній темі, чорні у світлій."
+  sk: "Ako tmavé sú pomocné čiary stromu bočného panela: 0 % ich skryje, 100 % je najvýraznejšia. Biele čiary v tmavom motíve, čierne vo svetlom."
+  cs: "Jak tmavé jsou pomocné linky stromu bočního panelu: 0 % je skryje, 100 % je nejsilnější. Bílé linky v tmavém motivu, černé ve světlém."
 settings.unique_column_order_open:
   en: Open column order popup
   zh-TW: 開啟欄順序彈出視窗

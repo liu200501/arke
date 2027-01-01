@@ -2408,6 +2408,26 @@ pub fn row_stripe() -> Rgba {
     }
 }
 
+/// Opacity of the sidebar tree's structure guide lines, in percent (0 hides them).
+static STRUCTURE_LINE_STRENGTH: AtomicU8 = AtomicU8::new(12);
+
+/// Sets the sidebar tree's guide-line opacity in percent (0-100). Returns whether it changed.
+pub fn set_sidebar_structure_strength(strength: u8) -> bool {
+    let strength = strength.min(100);
+    if STRUCTURE_LINE_STRENGTH.swap(strength, Ordering::Relaxed) == strength {
+        return false;
+    }
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+/// The sidebar tree's structure guide line: white in the dark theme, black in the light, faded
+/// to the set strength.
+pub fn sidebar_structure_line() -> Rgba {
+    let strength = STRUCTURE_LINE_STRENGTH.load(Ordering::Relaxed).min(100) as f32 / 100.;
+    alpha(if is_dark() { hex(0xffffff) } else { hex(0x000000) }, strength)
+}
+
 /// Even (base) row background.
 pub fn row_stripe_even() -> Rgba {
     match list_style() {

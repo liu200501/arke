@@ -199,6 +199,8 @@ macro_rules! settings {
                 !HANDLED_KEYS.contains(&key.as_str()) && !OLD_KEYS.contains(&key.as_str())
             });
             *other = keys;
+            // A hand-edited strength above the slider's range means full strength.
+            settings.sidebar_structure_strength = settings.sidebar_structure_strength.min(100);
             (settings, unread)
         }
     };
@@ -212,7 +214,7 @@ settings! {
         search_history remember_folders remember_commands home_recent_files
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
-        sidebar_peek sidebar_peek_edge sidebar_follow sidebar_drive_space sidebar_click_expand alternating_rows alternating_rows_strength
+        sidebar_peek sidebar_peek_edge sidebar_follow sidebar_drive_space sidebar_click_expand sidebar_structure_strength alternating_rows alternating_rows_strength
         lan_discovery lan_openlist lan_map_drive properties_use_windows list_style network_group_icons
         starred_favorite_names starred_favorites_on
         hover_preview video_player video_pane_player video_autoplay

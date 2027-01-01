@@ -1289,6 +1289,8 @@ pub(crate) struct Settings {
     /// expanded one collapses it. Off keeps the current behavior: a click opens, a double-click
     /// expands or collapses.
     pub(crate) sidebar_click_expand: bool,
+    /// Opacity of the sidebar tree's structure guide lines, in percent (0 hides them).
+    pub(crate) sidebar_structure_strength: u8,
     /// Discover local-network computers and services in the sidebar's Network section while it is
     /// shown and the window is active. Only this computer's local /24 subnets are asked.
     pub(crate) lan_discovery: bool,
@@ -1728,6 +1730,7 @@ impl Default for Settings {
             sidebar_follow: false,
             sidebar_drive_space: true,
             sidebar_click_expand: false,
+            sidebar_structure_strength: 12,
             lan_discovery: true,
             lan_openlist: false,
             lan_forget_mode: LanForgetMode::default(),

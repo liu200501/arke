@@ -1722,6 +1722,15 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["sidebar", "tree", "folder", "click", "expand", "collapse"])
     .holds(on_off!(sidebar_click_expand)),
     Row::new(
+        (P::Integration, G::UniqueSidebar, 20),
+        "unique-sidebar-structure-strength",
+        "settings.unique_structure_strength",
+        unique::structure_strength,
+    )
+    .sub()
+    .words(&["sidebar", "tree", "structure", "guide", "line", "opacity", "strength"])
+    .holds(plain!(sidebar_structure_strength, unique::structure_words)),
+    Row::new(
         (P::Integration, G::UniquePreview, 10),
         "unique-open-folder-key",
         "settings.unique_open_folder_key",
