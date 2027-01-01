@@ -1,0 +1,107 @@
+name: Web 前端骨架编译
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARKE_VERSION: 0.15.2
+  ARKE_CHANNEL: stable
+  ARKE_COMMIT: web
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  web:
+    name: WebAssembly 前端骨架编译（Linux）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 安装系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends brotli fonts-inter
+
+      - name: 下载 binaryen（version_133）
+        run: |
+          curl -fsSLo /tmp/binaryen.tar.gz \
+            https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          echo '2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/binaryen.tar.gz' | sha256sum -c
+          sudo tar -xzf /tmp/binaryen.tar.gz -C /opt
+
+      - name: 安装 wasm-bindgen-cli（预编译包）
+        run: |
+          curl -fsSLo /tmp/wasm-bindgen.tar.gz \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp
+          bin="$(find "/tmp/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl" -maxdepth 1 -type f -name wasm-bindgen -print -quit)"
+          install -m 755 "$bin" "$HOME/.cargo/bin/wasm-bindgen"
+          wasm-bindgen --version
+
+      - name: 恢复缓存
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            target-wasm
+          key: ${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock') }}-
+            ${{ runner.os }}-wasm-
+
+      - name: 准备 wasm 工具链与补丁依赖
+        run: bash web/prepare.sh /crates
+
+      - name: 编译 web 前端骨架
+        run: bash web/cargo.sh /crates rustc -p arke-app --lib --crate-type cdylib --release --target-dir target-wasm
+
+      - name: 导出 JS 与资源
+        run: |
+          mkdir -p out/fonts
+          wasm-bindgen --target web --no-typescript --out-dir out --out-name arke_web \
+            target-wasm/wasm32-unknown-unknown/release/arke_app.wasm
+          for w in Regular Medium SemiBold Bold; do
+            src="$(find /usr/share/fonts -type f -name "Inter-${w}.otf" -print -quit)"
+            test -n "$src" || { echo "缺少 Inter-${w}.otf"; exit 1; }
+            cp "$src" out/fonts/
+          done
+          cp web/worker.js out/
+          cat THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.md > out/licenses.txt
+
+      - name: 压缩 wasm（wasm-opt）
+        run: |
+          /opt/binaryen-version_133/bin/wasm-opt -Os --enable-threads --enable-bulk-memory --enable-bulk-memory-opt \
+            --enable-mutable-globals --enable-reference-types --enable-sign-ext --enable-nontrapping-float-to-int \
+            --enable-multivalue --enable-simd out/arke_web_bg.wasm -o /tmp/small.wasm
+          mv /tmp/small.wasm out/arke_web_bg.wasm
+
+      - name: 生成 brotli 压缩副本
+        run: find out -type f -exec brotli -q 11 -w 24 -k {} +
+
+      - name: 保存缓存（失败也保存）
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            target-wasm
+          key: ${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+
+      - name: 上传产物
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arke-web-${{ github.run_number }}
+          path: out/**
