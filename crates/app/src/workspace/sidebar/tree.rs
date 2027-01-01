@@ -773,18 +773,47 @@ impl Sidebar {
                     // Like File Explorer's navigation pane: the first click opens the folder,
                     // a double-click also expands or collapses it (#242). The clicks after the
                     // first don't open it again (that would reload it).
-                    match e.click_count() {
-                        0 | 1 => cx.emit(SidebarEvent::Open {
-                            path: open.to_path_buf(),
-                            modifiers: e.modifiers(),
-                        }),
-                        2 if !leaf && !e.modifiers().control => {
-                            cx.emit(SidebarEvent::ToggleFolder {
-                                path: open.to_path_buf(),
-                                favorite,
-                            });
+                    if SettingsStore::global(cx).read(cx).settings.sidebar_click_expand {
+                        match e.click_count() {
+                            0 | 1 => {
+                                if leaf {
+                                    cx.emit(SidebarEvent::Open {
+                                        path: open.to_path_buf(),
+                                        modifiers: e.modifiers(),
+                                    });
+                                } else if expanded {
+                                    cx.emit(SidebarEvent::ToggleFolder {
+                                        path: open.to_path_buf(),
+                                        favorite,
+                                    });
+                                } else {
+                                    cx.emit(SidebarEvent::Open {
+                                        path: open.to_path_buf(),
+                                        modifiers: e.modifiers(),
+                                    });
+                                    cx.emit(SidebarEvent::ToggleFolder {
+                                        path: open.to_path_buf(),
+                                        favorite,
+                                    });
+                                }
+                            }
+                            // A double-click no longer expands or collapses a second time.
+                            _ => {}
                         }
-                        _ => {}
+                    } else {
+                        match e.click_count() {
+                            0 | 1 => cx.emit(SidebarEvent::Open {
+                                path: open.to_path_buf(),
+                                modifiers: e.modifiers(),
+                            }),
+                            2 if !leaf && !e.modifiers().control => {
+                                cx.emit(SidebarEvent::ToggleFolder {
+                                    path: open.to_path_buf(),
+                                    favorite,
+                                });
+                            }
+                            _ => {}
+                        }
                     }
                 }))
                 .on_mouse_down(

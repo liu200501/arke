@@ -601,10 +601,13 @@ impl ZoomList for Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        // The action goes through the window's action dispatch: Workspace's capture_action
+        // handles it (AcrossTabs steps the timeline, WithinTab walks the current tab's
+        // history), so this no longer calls Explorer's own history directly.
         if forward {
-            self.go_forward(&GoForward, window, cx);
+            window.dispatch_action(Box::new(GoForward), cx);
         } else {
-            self.go_back(&GoBack, window, cx);
+            window.dispatch_action(Box::new(GoBack), cx);
         }
         true
     }

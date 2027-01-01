@@ -148,6 +148,7 @@ pub(super) enum GroupId {
     WindowsShell,
     Programs,
     UniqueNav,
+    UniqueSidebar,
     UniquePreview,
     UniqueVideo,
     UniqueNetworkIcons,
@@ -338,6 +339,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::UniqueNav,
         PageId::Integration,
         Some("settings.unique_group_nav"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueSidebar,
+        PageId::Integration,
+        Some("settings.unique_group_sidebar"),
     ),
     GroupDef::boxed(
         GroupId::UniquePreview,
@@ -1707,6 +1713,14 @@ pub(super) static ROWS: &[Row] = &[
         &unique::wheel_nav_modifier_options(),
         &s.wheel_nav_modifier.min(3)
     ))),
+    Row::new(
+        (P::Integration, G::UniqueSidebar, 10),
+        "unique-sidebar-click-expand",
+        "settings.unique_sidebar_click_expand",
+        unique::sidebar_click_expand,
+    )
+    .words(&["sidebar", "tree", "folder", "click", "expand", "collapse"])
+    .holds(on_off!(sidebar_click_expand)),
     Row::new(
         (P::Integration, G::UniquePreview, 10),
         "unique-open-folder-key",

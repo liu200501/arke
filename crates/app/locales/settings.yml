@@ -9950,6 +9950,42 @@ settings.unique_wheel_nav_desc:
   uk: "У списку файлів: модифікатор + колесо вгору — вперед, вниз — назад."
   sk: "V zozname súborov: modifikátor + koliesko hore dopredu, dole späť."
   cs: "V seznamu souborů: modifikátor + kolečko nahoru vpřed, dolů zpět."
+settings.unique_sidebar_click_expand:
+  en: Expand sidebar folders with a single click
+  zh-TW: 單擊側邊欄資料夾即可展開
+  zh-CN: 单击侧边栏文件夹即可展开
+  de: Seitenleisten-Ordner mit einem Klick aufklappen
+  es: Expandir carpetas de la barra lateral con un solo clic
+  pt-BR: Expandir pastas da barra lateral com um único clique
+  ja: サイドバーのフォルダをクリックで展開
+  ru: Раскрывать папки боковой панели одним кликом
+  fr: Déplier les dossiers de la barre latérale en un clic
+  ko: 사이드바 폴더를 클릭 한 번으로 펼치기
+  th: คลิกโฟลเดอร์ในแถบข้างเพื่อขยาย
+  vi: Mở rộng thư mục thanh bên bằng một cú nhấp
+  it: Espandi le cartelle della barra laterale con un clic
+  pl: Rozwiń foldery paska bocznego jednym kliknięciem
+  uk: Розкривати папки бічної панелі одним кліком
+  sk: Rozbaliť priečinky bočného panela jedným kliknutím
+  cs: Rozbalit složky bočního panelu jedním kliknutím
+settings.unique_sidebar_click_expand_desc:
+  en: "When on, clicking a collapsed folder opens and expands it; clicking an expanded folder collapses it. Off keeps click to open, double-click to expand or collapse."
+  zh-TW: "開啟後，單擊未展開的資料夾會開啟並展開，單擊已展開的資料夾會折疊；關閉時保持單擊開啟、雙擊展開或折疊。"
+  zh-CN: "开启后，单击未展开的文件夹会打开并展开，单击已展开的文件夹会折叠；关闭时保持单击打开、双击展开或折叠。"
+  de: "Wenn aktiviert, klappt ein Klick auf einen eingeklappten Ordner ihn auf, ein Klick auf einen geöffneten Ordner klappt ihn zu. Aus: Klick öffnet, Doppelklick klappt auf oder zu."
+  es: "Al activarlo, un clic en una carpeta cerrada la abre y la expande; un clic en una carpeta expandida la colapsa. Desactivado: clic para abrir, doble clic para expandir o contraer."
+  pt-BR: "Ativado, um clique em uma pasta fechada a abre e expande; um clique em uma pasta expandida a recolhe. Desativado: clique abre, duplo clique expande ou recolhe."
+  ja: "オンにすると、閉じたフォルダをクリックで開いて展開し、展開中のフォルダをクリックで折りたたみます。オフではクリックで開き、ダブルクリックで展開・折りたたみます。"
+  ru: "При включении клик по свёрнутой папке открывает и раскрывает её, клик по раскрытой — сворачивает. Выключено: клик открывает, двойной клик раскрывает или сворачивает."
+  fr: "Activé : un clic sur un dossier replié l'ouvre et le déplie, un clic sur un dossier déplié le replie. Désactivé : clic pour ouvrir, double-clic pour déplier ou replier."
+  ko: "켜면 펼쳐지지 않은 폴더를 클릭하면 열고 펼치고, 펼쳐진 폴더를 클릭하면 접습니다. 끄면 클릭으로 열고 더블클릭으로 펼치거나 접습니다."
+  th: "เมื่อเปิดไว้ คลิกโฟลเดอร์ที่ยังไม่ขยายจะเปิดและขยาย คลิกโฟลเดอร์ที่ขยายแล้วจะยุบลง เมื่อปิดไว้ คลิกเพื่อเปิด ดับเบิลคลิกเพื่อขยายหรือยุบ"
+  vi: "Bật: nhấp thư mục chưa mở sẽ mở và mở rộng, nhấp thư mục đã mở rộng sẽ thu gọn. Tắt: nhấp để mở, nhấp đúp để mở rộng hoặc thu gọn."
+  it: "Attivo: un clic su una cartella chiusa la apre e la espande; un clic su una cartella espansa la comprime. Disattivo: clic apre, doppio clic espande o comprime."
+  pl: "Po włączeniu kliknięcie zwiniętego folderu otwiera i rozwija go, a kliknięcie rozwiniętego zwija. Wyłączone: kliknięcie otwiera, dwuklik rozwija lub zwija."
+  uk: "Увімкнено: клік на згорнутій папці відкриває й розкриває її, клік на розкритій — згортає. Вимкнено: клік відкриває, подвійний клік розкриває або згортає."
+  sk: "Po zapnutí kliknutie na zložený priečinok ho otvorí a rozbalí, kliknutie na rozbalený ho zloží. Vypnuté: kliknutie otvorí, dvojklik rozbalí alebo zloží."
+  cs: "Po zapnutí kliknutí na sbalenou složku ji otevře a rozbalí, kliknutí na rozbalenou ji sbalí. Vypnuto: kliknutí otevře, dvojklik rozbalí nebo sbalí."
 settings.unique_column_order_open:
   en: Open column order popup
   zh-TW: 開啟欄順序彈出視窗
@@ -10040,6 +10076,24 @@ settings.unique_group_nav:
   uk: Навігація та історія
   sk: Navigácia a história
   cs: Navigace a historie
+settings.unique_group_sidebar:
+  en: Sidebar
+  zh-TW: 側邊欄
+  zh-CN: 侧边栏
+  de: Seitenleiste
+  es: Barra lateral
+  pt-BR: Barra lateral
+  ja: サイドバー
+  ru: Боковая панель
+  fr: Barre latérale
+  ko: 사이드바
+  th: แถบข้าง
+  vi: Thanh bên
+  it: Barra laterale
+  pl: Pasek boczny
+  uk: Бічна панель
+  sk: Bočný panel
+  cs: Boční panel
 settings.unique_group_preview:
   en: Preview interaction
   zh-TW: 預覽互動

@@ -126,6 +126,21 @@ pub(super) fn folder_look_click_select(p: &Page<'_>, _: &mut Context<SettingsPan
     )
 }
 
+/// Sidebar folder rows: one click opens and expands a collapsed folder, and collapses an
+/// expanded one, instead of click-to-open with double-click to expand or collapse.
+pub(super) fn sidebar_click_expand(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Sidebar,
+        t!("settings.unique_sidebar_click_expand"),
+        Some(t!("settings.unique_sidebar_click_expand_desc")),
+        switch(
+            "unique-sidebar-click-expand",
+            p.s.sidebar_click_expand,
+            |st| st.sidebar_click_expand = !st.sidebar_click_expand,
+        ),
+    )
+}
+
 /// The key button of one of the two opposite video triggers, recorded with the same key capture
 /// as the other shortcut rows of this page.
 fn video_trigger_key(

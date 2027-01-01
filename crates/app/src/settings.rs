@@ -1285,6 +1285,10 @@ pub(crate) struct Settings {
     /// Drives in the sidebar show their free space and usage bar (#000). On by default; off,
     /// only their names are drawn.
     pub(crate) sidebar_drive_space: bool,
+    /// A single click on a collapsed sidebar folder opens it and expands it; a single click on an
+    /// expanded one collapses it. Off keeps the current behavior: a click opens, a double-click
+    /// expands or collapses.
+    pub(crate) sidebar_click_expand: bool,
     /// Discover local-network computers and services in the sidebar's Network section while it is
     /// shown and the window is active. Only this computer's local /24 subnets are asked.
     pub(crate) lan_discovery: bool,
@@ -1723,6 +1727,7 @@ impl Default for Settings {
             sidebar_peek_edge: false,
             sidebar_follow: false,
             sidebar_drive_space: true,
+            sidebar_click_expand: false,
             lan_discovery: true,
             lan_openlist: false,
             lan_forget_mode: LanForgetMode::default(),
