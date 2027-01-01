@@ -59,10 +59,10 @@ jobs:
             ${{ runner.os }}-wasm-
 
       - name: 准备 wasm 工具链与补丁依赖
-        run: bash web/prepare.sh /crates
+        run: bash web/prepare.sh "$RUNNER_TEMP/crates"
 
       - name: 编译 web 前端骨架
-        run: bash web/cargo.sh /crates rustc -p arke-app --lib --crate-type cdylib --release --target-dir target-wasm
+        run: bash web/cargo.sh "$RUNNER_TEMP/crates" rustc -p arke-app --lib --crate-type cdylib --release --target-dir target-wasm
 
       - name: 导出 JS 与资源
         run: |
