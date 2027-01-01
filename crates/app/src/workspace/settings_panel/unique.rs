@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Bounds, Context, DispatchPhase, Focusable as _, MouseButton, Pixels,
     Point, SharedString, Window, canvas, div, fill, linear_color_stop, linear_gradient, point,
-    prelude::*, px, rgb, rgba, size,
+    prelude::*, px, rgb, size,
 };
 
 use super::rows::{
@@ -1124,14 +1124,14 @@ fn gray_sv_picker(
             // they give the standard HSV saturation/value square.
             let hue_axis = linear_gradient(
                 90.,
-                linear_color_stop(rgb(0xffffff), 0.),
+                linear_color_stop(gpui::white(), 0.),
                 linear_color_stop(rgb(pure_hue), 1.),
             );
             window.paint_quad(fill(bounds, hue_axis).corner_radii(px(4.)));
             let value_axis = linear_gradient(
                 180.,
-                linear_color_stop(rgba(0x00000000), 0.),
-                linear_color_stop(rgba(0x000000ff), 1.),
+                linear_color_stop(gpui::transparent_black(), 0.),
+                linear_color_stop(gpui::black(), 1.),
             );
             window.paint_quad(fill(bounds, value_axis).corner_radii(px(4.)));
 
@@ -1144,8 +1144,10 @@ fn gray_sv_picker(
                     size(px(diameter), px(diameter)),
                 )
             };
-            window.paint_quad(fill(disc(14.), rgba(0x000000b3)).corner_radii(px(7.)));
-            window.paint_quad(fill(disc(10.), rgb(0xffffff)).corner_radii(px(5.)));
+            window.paint_quad(
+                fill(disc(14.), gpui::black().opacity(0.7)).corner_radii(px(7.)),
+            );
+            window.paint_quad(fill(disc(10.), gpui::white()).corner_radii(px(5.)));
             window.paint_quad(
                 fill(disc(6.), rgb(crate::gray_palette::hsv_to_rgb(hue, saturation, value)))
                     .corner_radii(px(3.)),
