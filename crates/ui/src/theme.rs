@@ -605,6 +605,97 @@ pub fn list_style() -> u8 {
     LIST_STYLE.load(Ordering::Relaxed)
 }
 
+/// The slots of the Everything dark gray palette (Settings › Integration › "独有改动"), in the
+/// order the JSON file lists them. Only the slots with a real theme call site are here.
+pub const GRAY_PALETTE_SLOT_COUNT: usize = 12;
+pub const GRAY_PALETTE_SLOTS: [&str; GRAY_PALETTE_SLOT_COUNT] = [
+    "surface",
+    "deep",
+    "header_bg",
+    "divider",
+    "row_odd",
+    "row_even",
+    "row_hover",
+    "row_selected",
+    "sidebar_selected",
+    "text_primary",
+    "text_secondary",
+    "text_selected",
+];
+const GRAY_SURFACE: usize = 0;
+const GRAY_DEEP: usize = 1;
+const GRAY_HEADER: usize = 2;
+const GRAY_DIVIDER: usize = 3;
+const GRAY_ROW_ODD: usize = 4;
+const GRAY_ROW_EVEN: usize = 5;
+const GRAY_ROW_HOVER: usize = 6;
+const GRAY_ROW_SELECTED: usize = 7;
+const GRAY_SIDEBAR_SELECTED: usize = 8;
+const GRAY_TEXT_PRIMARY: usize = 9;
+const GRAY_TEXT_SECONDARY: usize = 10;
+const GRAY_TEXT_SELECTED: usize = 11;
+
+/// Explicit colors (`0xRRGGBB`) for the Everything dark list; `None` falls back to the theme's
+/// own derivation. Applied by `gray_palette.rs`, which owns the JSON file.
+static GRAY_PALETTE: parking_lot::RwLock<[Option<u32>; GRAY_PALETTE_SLOT_COUNT]> =
+    parking_lot::RwLock::new([None; GRAY_PALETTE_SLOT_COUNT]);
+
+/// Sets the Everything dark gray palette overrides. Returns whether it changed; windows must
+/// repaint if so.
+pub fn set_gray_palette(colors: [Option<u32>; GRAY_PALETTE_SLOT_COUNT]) -> bool {
+    let mut slot = GRAY_PALETTE.write();
+    if *slot == colors {
+        return false;
+    }
+    *slot = colors;
+    drop(slot);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+/// The slot of a JSON color name, if it is one of [`GRAY_PALETTE_SLOTS`].
+pub fn gray_palette_slot(key: &str) -> Option<usize> {
+    GRAY_PALETTE_SLOTS.iter().position(|name| *name == key)
+}
+
+/// A gray palette override, only for the Everything list style in the dark theme.
+fn gray_override(slot: usize) -> Option<Rgba> {
+    if list_style() != 0 || !is_dark() {
+        return None;
+    }
+    GRAY_PALETTE
+        .read()
+        .get(slot)
+        .copied()
+        .flatten()
+        .map(|rgb| hex(rgb & 0x00ff_ffff))
+}
+
+/// What a gray palette slot falls back to in the Everything dark list, as `0xRRGGBB`: the same
+/// derivation the list colors use, opaque (the muted text is laid over the surface).
+pub fn gray_palette_default_hex(slot: usize) -> u32 {
+    let palette = dark_palette();
+    let surface = palette.surface;
+    let ink = palette.ink;
+    let on_surface = |t: f32| pack(mix(surface, ink, t));
+    let shade = |t: f32| pack(mix(surface, hex(0), t));
+    match slot {
+        GRAY_SURFACE => pack(surface),
+        GRAY_DEEP => shade(0.35),
+        GRAY_HEADER => on_surface(0.07),
+        GRAY_DIVIDER => on_surface(0.11),
+        GRAY_ROW_ODD => on_surface(0.035),
+        GRAY_ROW_EVEN => pack(surface),
+        GRAY_ROW_HOVER => on_surface(0.18),
+        GRAY_ROW_SELECTED => on_surface(0.28),
+        GRAY_SIDEBAR_SELECTED => on_surface(0.24),
+        GRAY_TEXT_PRIMARY => pack(ink),
+        GRAY_TEXT_SECONDARY => pack(mix(surface, ink, palette.a_muted)),
+        GRAY_TEXT_SELECTED => 0x00ff_ffff,
+        _ => pack(surface),
+    }
+}
+
 /// Compact Details row height used by the Everything-style list: 23 DIP at 100%, at the current
 /// interface scale.
 pub fn everything_row_height() -> Pixels {
@@ -616,7 +707,7 @@ pub fn everything_row_height() -> Pixels {
 /// toward the ink by the header step of the ladder.
 pub fn everything_header_bg() -> Rgba {
     if is_dark() {
-        on_surface(0.07)
+        gray_override(GRAY_HEADER).unwrap_or_else(|| on_surface(0.07))
     } else {
         hex(0xffffff)
     }
@@ -632,7 +723,7 @@ pub fn everything_header_sorted_bg() -> Rgba {
 /// pressed toward black in the dark theme (white in the light one).
 pub fn everything_deep_bg() -> Rgba {
     if is_dark() {
-        surface_shade(0.35)
+        gray_override(GRAY_DEEP).unwrap_or_else(|| surface_shade(0.35))
     } else {
         hex(0xffffff)
     }
@@ -642,7 +733,7 @@ pub fn everything_deep_bg() -> Rgba {
 /// the divider step, so it separates flat surfaces without a hard, unrelated line color.
 pub fn everything_divider() -> Rgba {
     if is_dark() {
-        on_surface(0.11)
+        gray_override(GRAY_DIVIDER).unwrap_or_else(|| on_surface(0.11))
     } else {
         hex(0xe5e5e5)
     }
@@ -1947,6 +2038,9 @@ pub fn here_line() -> Rgba {
 
 /// Paper (list, preview): a translucent layer over the material under Mica (like WinUI's Layer), solid surface otherwise.
 pub fn paper() -> Rgba {
+    if let Some(color) = gray_override(GRAY_SURFACE) {
+        return color;
+    }
     if white_paper() {
         return hex(WHITE);
     }
@@ -1970,7 +2064,7 @@ pub fn paper() -> Rgba {
 /// neutral wash strong enough to read at a glance on its own.
 pub fn selection() -> Rgba {
     if list_style() == 0 && is_dark() {
-        return on_surface(0.24);
+        return gray_override(GRAY_SIDEBAR_SELECTED).unwrap_or_else(|| on_surface(0.24));
     }
     alpha(
         p().ink,
@@ -2017,7 +2111,7 @@ pub fn row_selected_bg() -> Rgba {
         3 => clear(),
         _ => {
             if is_dark() {
-                on_surface(0.28)
+                gray_override(GRAY_ROW_SELECTED).unwrap_or_else(|| on_surface(0.28))
             } else {
                 hex(0xc8c8c8)
             }
@@ -2080,7 +2174,7 @@ pub fn row_hover_bg() -> Rgba {
         3 => clear(),
         _ => {
             if is_dark() {
-                on_surface(0.18)
+                gray_override(GRAY_ROW_HOVER).unwrap_or_else(|| on_surface(0.18))
             } else {
                 hex(0xdfdfdf)
             }
@@ -2097,7 +2191,7 @@ pub fn row_hover_text() -> Rgba {
 /// Text on a selected row: white in the dark theme (as in the reference), ink in the light one
 /// where white would be unreadable on the bright fill.
 pub fn row_selected_text() -> Rgba {
-    row_hover_text()
+    gray_override(GRAY_TEXT_SELECTED).unwrap_or_else(row_hover_text)
 }
 
 /// Secondary text on a selected row (dates, sizes, locations): the same white in the dark theme
@@ -2225,7 +2319,7 @@ pub fn tray() -> Rgba {
 }
 /// Paper: file list, preview.
 pub fn surface() -> Rgba {
-    paper_tint(0).unwrap_or_else(|| p().surface)
+    gray_override(GRAY_SURFACE).unwrap_or_else(|| paper_tint(0).unwrap_or_else(|| p().surface))
 }
 /// Overlays: menus, tooltips, dialogs. In the dark theme they take the background tint, when one
 /// is set, like the sidebar (#798); the light theme's stay white.
@@ -2319,7 +2413,7 @@ pub fn clear() -> Rgba {
 
 /// Body text.
 pub fn text() -> Rgba {
-    p().ink
+    gray_override(GRAY_TEXT_PRIMARY).unwrap_or_else(|| p().ink)
 }
 /// The dark theme's text color, whatever theme is showing (for icons made once, drawn only on dark).
 pub fn dark_text() -> Rgba {
@@ -2327,7 +2421,7 @@ pub fn dark_text() -> Rgba {
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub fn text_muted() -> Rgba {
-    alpha(p().ink, p().a_muted)
+    gray_override(GRAY_TEXT_SECONDARY).unwrap_or_else(|| alpha(p().ink, p().a_muted))
 }
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
@@ -2400,7 +2494,7 @@ pub fn row_stripe() -> Rgba {
         3 => surface(),
         _ => {
             if is_dark() {
-                on_surface(0.035)
+                gray_override(GRAY_ROW_ODD).unwrap_or_else(|| on_surface(0.035))
             } else {
                 hex(0xefefef)
             }
@@ -2436,7 +2530,7 @@ pub fn row_stripe_even() -> Rgba {
         3 => surface(),
         _ => {
             if is_dark() {
-                surface()
+                gray_override(GRAY_ROW_EVEN).unwrap_or_else(surface)
             } else {
                 hex(0xffffff)
             }

@@ -10670,3 +10670,363 @@ settings.unique_net_icon_openlist:
   uk: "OpenList icon"
   sk: "OpenList icon"
   cs: "OpenList icon"
+settings.unique_group_gray_palette:
+  en: File list gray palette
+  zh-TW: 檔案清單灰階色板
+  zh-CN: 文件列表灰阶色板
+  de: Graustufenpalette der Dateiliste
+  es: Paleta de grises de la lista de archivos
+  pt-BR: Paleta de cinza da lista de arquivos
+  ja: ファイル一覧のグレースケールパレット
+  ru: Палитра оттенков серого для списка файлов
+  fr: Palette de gris de la liste des fichiers
+  ko: 파일 목록 회색조 팔레트
+  th: จานสีระดับสีเทาของรายการไฟล์
+  vi: Bảng màu thang xám danh sách tệp
+  it: Palette in scala di grigi dell'elenco file
+  pl: Paleta odcieni szarości listy plików
+  uk: Палітра відтінків сірого для списку файлів
+  sk: Paleta odtieňov sivej zoznamu súborov
+  cs: Paleta odstínů šedé seznamu souborů
+settings.unique_gray_palette:
+  en: Gray palette colors
+  zh-TW: 灰階配色
+  zh-CN: 灰阶配色
+  de: Graustufenpalette
+  es: Colores de la paleta de grises
+  pt-BR: Cores da paleta de cinza
+  ja: グレースケールの色
+  ru: Цвета палитры оттенков серого
+  fr: Couleurs de la palette de gris
+  ko: 회색조 팔레트 색상
+  th: สีของจานสีระดับสีเทา
+  vi: Màu bảng màu thang xám
+  it: Colori della palette in scala di grigi
+  pl: Kolory palety odcieni szarości
+  uk: Кольори палітри відтінків сірого
+  sk: Farby palety odtieňov sivej
+  cs: Barvy palety odstínů šedé
+settings.unique_gray_surface:
+  en: Window background
+  zh-TW: 視窗背景
+  zh-CN: 窗口背景
+  de: Fensterhintergrund
+  es: Fondo de ventana
+  pt-BR: Fundo da janela
+  ja: ウィンドウの背景
+  ru: Фон окна
+  fr: Fond de la fenêtre
+  ko: 창 배경
+  th: พื้นหลังหน้าต่าง
+  vi: Nền cửa sổ
+  it: Sfondo della finestra
+  pl: Tło okna
+  uk: Фон вікна
+  sk: Pozadie okna
+  cs: Pozadí okna
+settings.unique_gray_deep:
+  en: Deep background
+  zh-TW: 深層背景
+  zh-CN: 深层背景
+  de: Tiefer Hintergrund
+  es: Fondo profundo
+  pt-BR: Fundo profundo
+  ja: 奥の背景
+  ru: Глубокий фон
+  fr: Fond profond
+  ko: 안쪽 배경
+  th: พื้นหลังชั้นลึก
+  vi: Nền sâu
+  it: Sfondo profondo
+  pl: Głębokie tło
+  uk: Глибокий фон
+  sk: Hlboké pozadie
+  cs: Hluboké pozadí
+settings.unique_gray_header_bg:
+  en: Column header background
+  zh-TW: 欄標題背景
+  zh-CN: 列标题背景
+  de: Hintergrund der Spaltenüberschrift
+  es: Fondo del encabezado de columna
+  pt-BR: Fundo do cabeçalho da coluna
+  ja: 列ヘッダーの背景
+  ru: Фон заголовка столбца
+  fr: Fond de l'en-tête de colonne
+  ko: 열 머리글 배경
+  th: พื้นหลังหัวคอลัมน์
+  vi: Nền tiêu đề cột
+  it: Sfondo dell'intestazione di colonna
+  pl: Tło nagłówka kolumny
+  uk: Фон заголовка стовпця
+  sk: Pozadie záhlavia stĺpca
+  cs: Pozadí záhlaví sloupce
+settings.unique_gray_divider:
+  en: Column divider
+  zh-TW: 欄分隔線
+  zh-CN: 列分隔线
+  de: Spaltentrennlinie
+  es: Separador de columna
+  pt-BR: Divisor da coluna
+  ja: 列の区切り線
+  ru: Разделитель столбцов
+  fr: Séparateur de colonne
+  ko: 열 구분선
+  th: เส้นแบ่งคอลัมน์
+  vi: Đường phân cách cột
+  it: Separatore di colonna
+  pl: Separator kolumny
+  uk: Роздільник стовпців
+  sk: Oddeľovač stĺpca
+  cs: Oddělovač sloupce
+settings.unique_gray_row_odd:
+  en: Odd row background
+  zh-TW: 奇數列背景
+  zh-CN: 奇数行背景
+  de: Hintergrund ungerader Zeilen
+  es: Fondo de filas impares
+  pt-BR: Fundo de linhas ímpares
+  ja: 奇数行の背景
+  ru: Фон нечётных строк
+  fr: Fond des lignes impaires
+  ko: 홀수 행 배경
+  th: พื้นหลังแถวคี่
+  vi: Nền hàng lẻ
+  it: Sfondo delle righe dispari
+  pl: Tło nieparzystych wierszy
+  uk: Фон непарних рядків
+  sk: Pozadie nepárnych riadkov
+  cs: Pozadí lichých řádků
+settings.unique_gray_row_even:
+  en: Even row background
+  zh-TW: 偶數列背景
+  zh-CN: 偶数行背景
+  de: Hintergrund gerader Zeilen
+  es: Fondo de filas pares
+  pt-BR: Fundo de linhas pares
+  ja: 偶数行の背景
+  ru: Фон чётных строк
+  fr: Fond des lignes paires
+  ko: 짝수 행 배경
+  th: พื้นหลังแถวคู่
+  vi: Nền hàng chẵn
+  it: Sfondo delle righe pari
+  pl: Tło parzystych wierszy
+  uk: Фон парних рядків
+  sk: Pozadie párnych riadkov
+  cs: Pozadí sudých řádků
+settings.unique_gray_row_hover:
+  en: Hovered row
+  zh-TW: 滑鼠停留列
+  zh-CN: 悬停行
+  de: Zeile unter der Maus
+  es: Fila bajo el cursor
+  pt-BR: Linha sob o cursor
+  ja: ホバー中の行
+  ru: Строка под курсором
+  fr: Ligne survolée
+  ko: 마우스 오버된 행
+  th: แถวที่ชี้เมาส์
+  vi: Hàng khi rê chuột
+  it: Riga sotto il cursore
+  pl: Wiersz pod kursorem
+  uk: Рядок під курсором
+  sk: Riadok pod kurzorom
+  cs: Řádek pod kurzorem
+settings.unique_gray_row_selected:
+  en: Selected row
+  zh-TW: 選取列
+  zh-CN: 选中行
+  de: Ausgewählte Zeile
+  es: Fila seleccionada
+  pt-BR: Linha selecionada
+  ja: 選択中の行
+  ru: Выбранная строка
+  fr: Ligne sélectionnée
+  ko: 선택된 행
+  th: แถวที่เลือก
+  vi: Hàng được chọn
+  it: Riga selezionata
+  pl: Zaznaczony wiersz
+  uk: Вибраний рядок
+  sk: Vybraný riadok
+  cs: Vybraný řádek
+settings.unique_gray_sidebar_selected:
+  en: Selected sidebar item
+  zh-TW: 選取的側邊欄項目
+  zh-CN: 选中的侧边栏项目
+  de: Ausgewähltes Seitenelement
+  es: Elemento seleccionado de la barra lateral
+  pt-BR: Item selecionado da barra lateral
+  ja: 選択中のサイドバー項目
+  ru: Выбранный элемент боковой панели
+  fr: Élément sélectionné de la barre latérale
+  ko: 선택된 사이드바 항목
+  th: รายการแถบด้านข้างที่เลือก
+  vi: Mục thanh bên được chọn
+  it: Voce selezionata della barra laterale
+  pl: Zaznaczony element paska bocznego
+  uk: Вибраний елемент бічної панелі
+  sk: Vybraná položka bočného panelu
+  cs: Vybraná položka postranního panelu
+settings.unique_gray_text_primary:
+  en: Primary text
+  zh-TW: 主要文字
+  zh-CN: 主要文字
+  de: Primärer Text
+  es: Texto principal
+  pt-BR: Texto principal
+  ja: 主要な文字
+  ru: Основной текст
+  fr: Texte principal
+  ko: 기본 텍스트
+  th: ข้อความหลัก
+  vi: Văn bản chính
+  it: Testo principale
+  pl: Tekst główny
+  uk: Основний текст
+  sk: Základný text
+  cs: Primární text
+settings.unique_gray_text_secondary:
+  en: Secondary text
+  zh-TW: 次要文字
+  zh-CN: 次要文字
+  de: Sekundärer Text
+  es: Texto secundario
+  pt-BR: Texto secundário
+  ja: 補助的な文字
+  ru: Второстепенный текст
+  fr: Texte secondaire
+  ko: 보조 텍스트
+  th: ข้อความรอง
+  vi: Văn bản phụ
+  it: Testo secondario
+  pl: Tekst drugorzędny
+  uk: Другорядний текст
+  sk: Sekundárny text
+  cs: Sekundární text
+settings.unique_gray_text_selected:
+  en: Selected row text
+  zh-TW: 選取列文字
+  zh-CN: 选中行文字
+  de: Text ausgewählter Zeilen
+  es: Texto de la fila seleccionada
+  pt-BR: Texto da linha selecionada
+  ja: 選択行の文字
+  ru: Текст выбранной строки
+  fr: Texte de la ligne sélectionnée
+  ko: 선택된 행 텍스트
+  th: ข้อความแถวที่เลือก
+  vi: Văn bản hàng được chọn
+  it: Testo della riga selezionata
+  pl: Tekst zaznaczonego wiersza
+  uk: Текст вибраного рядка
+  sk: Text vybraného riadku
+  cs: Text vybraného řádku
+settings.unique_gray_reset:
+  en: Reset
+  zh-TW: 恢復預設
+  zh-CN: 恢复默认
+  de: Zurücksetzen
+  es: Restablecer
+  pt-BR: Redefinir
+  ja: リセット
+  ru: Сбросить
+  fr: Réinitialiser
+  ko: 초기화
+  th: รีเซ็ต
+  vi: Khôi phục
+  it: Reimposta
+  pl: Domyślny
+  uk: Скинути
+  sk: Obnoviť
+  cs: Obnovit
+settings.unique_gray_open_json:
+  en: Open JSON file
+  zh-TW: 開啟 JSON 檔案
+  zh-CN: 打开 JSON 文件
+  de: JSON-Datei öffnen
+  es: Abrir archivo JSON
+  pt-BR: Abrir arquivo JSON
+  ja: JSON ファイルを開く
+  ru: Открыть JSON-файл
+  fr: Ouvrir le fichier JSON
+  ko: JSON 파일 열기
+  th: เปิดไฟล์ JSON
+  vi: Mở tệp JSON
+  it: Apri file JSON
+  pl: Otwórz plik JSON
+  uk: Відкрити файл JSON
+  sk: Otvoriť súbor JSON
+  cs: Otevřít soubor JSON
+settings.unique_gray_reload_json:
+  en: Reload JSON
+  zh-TW: 重新載入 JSON
+  zh-CN: 重新加载 JSON
+  de: JSON neu laden
+  es: Recargar JSON
+  pt-BR: Recarregar JSON
+  ja: JSON を再読み込み
+  ru: Перезагрузить JSON
+  fr: Recharger le JSON
+  ko: JSON 다시 불러오기
+  th: โหลด JSON ใหม่
+  vi: Tải lại JSON
+  it: Ricarica JSON
+  pl: Wczytaj ponownie JSON
+  uk: Перезавантажити JSON
+  sk: Znovu načítať JSON
+  cs: Znovu načíst JSON
+settings.unique_gray_reset_all:
+  en: Reset all to defaults
+  zh-TW: 全部恢復預設
+  zh-CN: 全部恢复默认
+  de: Alle auf Standard zurücksetzen
+  es: Restablecer todo a los valores predeterminados
+  pt-BR: Restaurar todos os padrões
+  ja: すべて既定値に戻す
+  ru: Сбросить все к значениям по умолчанию
+  fr: Tout réinitialiser par défaut
+  ko: 모두 기본값으로 초기화
+  th: รีเซ็ตทั้งหมดเป็นค่าเริ่มต้น
+  vi: Khôi phục tất cả về mặc định
+  it: Ripristina tutti i valori predefiniti
+  pl: Przywróć wszystkie ustawienia domyślne
+  uk: Скинути всі значення до типових
+  sk: Obnoviť všetky predvolené hodnoty
+  cs: Obnovit všechny výchozí hodnoty
+settings.unique_gray_import_json:
+  en: Import JSON
+  zh-TW: 匯入 JSON
+  zh-CN: 导入 JSON
+  de: JSON importieren
+  es: Importar JSON
+  pt-BR: Importar JSON
+  ja: JSON をインポート
+  ru: Импортировать JSON
+  fr: Importer le JSON
+  ko: JSON 가져오기
+  th: นำเข้า JSON
+  vi: Nhập JSON
+  it: Importa JSON
+  pl: Importuj JSON
+  uk: Імпортувати JSON
+  sk: Importovať JSON
+  cs: Importovat JSON
+settings.unique_gray_export_json:
+  en: Export JSON
+  zh-TW: 匯出 JSON
+  zh-CN: 导出 JSON
+  de: JSON exportieren
+  es: Exportar JSON
+  pt-BR: Exportar JSON
+  ja: JSON をエクスポート
+  ru: Экспортировать JSON
+  fr: Exporter le JSON
+  ko: JSON 내보내기
+  th: ส่งออก JSON
+  vi: Xuất JSON
+  it: Esporta JSON
+  pl: Eksportuj JSON
+  uk: Експортувати JSON
+  sk: Exportovať JSON
+  cs: Exportovat JSON

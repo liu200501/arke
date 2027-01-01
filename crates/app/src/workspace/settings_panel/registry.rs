@@ -154,6 +154,7 @@ pub(super) enum GroupId {
     UniqueNetworkIcons,
     UniqueArchive,
     UniqueAppearance,
+    UniqueGrayPalette,
     UniqueFavorites,
     UniqueFonts,
     AboutHead,
@@ -369,6 +370,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::UniqueAppearance,
         PageId::Integration,
         Some("settings.unique_group_appearance"),
+    ),
+    GroupDef::boxed(
+        GroupId::UniqueGrayPalette,
+        PageId::Integration,
+        Some("settings.unique_group_gray_palette"),
     ),
     GroupDef::boxed(
         GroupId::UniqueFavorites,
@@ -2058,6 +2064,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["zebra", "stripes", "contrast", "strength"])
     .holds(plain!(alternating_rows_strength, unique::stripe_words)),
+    Row::new(
+        (P::Integration, G::UniqueGrayPalette, 10),
+        "unique-gray-palette",
+        "settings.unique_gray_palette",
+        unique::gray_palette,
+    )
+    .words(&[
+        "gray",
+        "palette",
+        "colors",
+        "hex",
+        "json",
+        "everything",
+        "file list",
+    ])
+    .holds(Holds::Nothing),
     Row::new(
         (P::Integration, G::UniqueFavorites, 10),
         "unique-starred-favorites",

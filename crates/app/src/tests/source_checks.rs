@@ -2002,6 +2002,10 @@ const NOT_DRAWN: &[(&str, &str)] = &[
         "holds the FolderViewStore entity, which views follow",
     ),
     (
+        "gray_palette.rs GlobalGrayPalette",
+        "holds the GrayPaletteStore entity, which views follow",
+    ),
+    (
         "global_search.rs GlobalSearchHandle",
         "holds the GlobalSearch entity, which views follow",
     ),

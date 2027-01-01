@@ -110,6 +110,7 @@ mod file_icons;
 mod finish_first;
 mod folder_icon;
 mod folder_views;
+mod gray_palette;
 mod follow_settings;
 mod frame_probe;
 mod fresh_redraw;
@@ -645,6 +646,15 @@ fn app_main(mut args: Args) {
                 None
             } else {
                 folder_views::default_path()
+            },
+            cx,
+        );
+        // The Everything dark gray palette, next to the settings file (localStorage on the web)
+        gray_palette::GrayPaletteStore::init(
+            if bench.is_some() {
+                None
+            } else {
+                gray_palette::default_path()
             },
             cx,
         );

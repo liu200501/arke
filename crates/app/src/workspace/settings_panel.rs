@@ -233,6 +233,13 @@ pub(crate) struct SettingsPanel {
     archive_ratio_input: Entity<TextInput>,
     /// Folder preview ratio ("独有改动").
     folder_ratio_input: Entity<TextInput>,
+    /// Everything dark gray palette HEX boxes ("独有改动"), one per slot.
+    gray_inputs: Vec<Entity<TextInput>>,
+    /// Which gray palette slot has its hue/value picker open.
+    gray_picker: Option<usize>,
+    /// Web build: the JSON text box for importing/exporting the gray palette.
+    #[cfg(target_family = "wasm")]
+    gray_json_input: Entity<TextInput>,
     /// The language the boxes' placeholders are in ([`Self::translate_boxes`]).
     boxes_language: crate::settings::Language,
     /// Keyboard shortcuts: search and the key being recorded.
@@ -1028,6 +1035,33 @@ impl SettingsPanel {
                 this.on_folder_ratio_input(input, event, window, cx);
             },
         ));
+        let gray_store = crate::gray_palette::GrayPaletteStore::global(cx);
+        let mut gray_inputs = Vec::with_capacity(theme::GRAY_PALETTE_SLOT_COUNT);
+        for slot in 0..theme::GRAY_PALETTE_SLOT_COUNT {
+            let text = gray_store.read(cx).effective_hex(slot);
+            let input = cx.new(move |cx| {
+                let mut input = TextInput::new("#RRGGBB".to_owned(), cx).key_stop();
+                input.set_text(text, cx);
+                input
+            });
+            subscriptions.push(cx.subscribe_in(
+                &input,
+                window,
+                move |this, input, event, window, cx| {
+                    this.on_gray_input(slot, input, event, window, cx);
+                },
+            ));
+            gray_inputs.push(input);
+        }
+        #[cfg(target_family = "wasm")]
+        let gray_json_input = {
+            let json = gray_store.read(cx).json_text();
+            cx.new(move |cx| {
+                let mut input = TextInput::new("{}".to_owned(), cx).key_stop();
+                input.set_text(json, cx);
+                input
+            })
+        };
         // The settings change from anywhere (the swatches, an image's context menu, another
         // window): the boxes follow and the page redraws.
         let store = SettingsStore::global(cx);
@@ -1037,6 +1071,12 @@ impl SettingsPanel {
             this.translate_boxes(cx);
             this.sync_text_boxes(window, cx);
             this.sync_exclude_box(window, cx);
+            cx.notify();
+        }));
+        let gray_palette = crate::gray_palette::GrayPaletteStore::global(cx);
+        subscriptions.push(cx.observe_in(&gray_palette, window, |this, _, window, cx| {
+            this.sync_gray_inputs(window, cx);
+            window.refresh();
             cx.notify();
         }));
         // What the pages show of the rest of the app: the update and the problem report (About),
@@ -1119,6 +1159,10 @@ impl SettingsPanel {
             net_icon_openlist,
             archive_ratio_input,
             folder_ratio_input,
+            gray_inputs,
+            gray_picker: None,
+            #[cfg(target_family = "wasm")]
+            gray_json_input,
             boxes_language: settings.language,
             shortcuts,
             backup: None,

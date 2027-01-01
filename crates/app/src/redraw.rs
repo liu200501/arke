@@ -69,6 +69,8 @@ impl Stores {
 
     /// What has which tags, and the tag being put on items (`TagStore`, #312).
     pub(crate) const TAGS: Self = Self(1 << 17);
+    /// The Everything dark gray palette (`GrayPaletteStore`).
+    pub(crate) const GRAY_PALETTE: Self = Self(1 << 18);
 
     const fn has(self, part: Self) -> bool {
         self.0 & part.0 == part.0
@@ -112,6 +114,10 @@ pub(crate) fn follow<V: 'static>(stores: Stores, cx: &mut Context<V>) -> Vec<Sub
     if stores.has(Stores::FOLDER_VIEWS) {
         let views = crate::folder_views::FolderViewStore::global(cx);
         watch.push(cx.observe(&views, |_, _, cx| cx.notify()));
+    }
+    if stores.has(Stores::GRAY_PALETTE) {
+        let palette = crate::gray_palette::GrayPaletteStore::global(cx);
+        watch.push(cx.observe(&palette, |_, _, cx| cx.notify()));
     }
     if stores.has(Stores::SEARCH_HISTORY) {
         let history = crate::search_history::SearchHistory::global(cx);

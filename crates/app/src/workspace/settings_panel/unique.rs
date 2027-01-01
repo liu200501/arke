@@ -12,14 +12,16 @@ use gpui::{
 };
 
 use super::rows::{
-    OptionFont, card, choice, choice_with, command_field, readable, set, sub_row, sub_row_with,
-    switch, text_button, under_title,
+    OptionFont, card, choice, choice_with, command_field, read_row, readable, row_over, set,
+    sub_row, sub_row_with, switch, text_button, text_column, under_title,
 };
 use super::{Page, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
+use crate::gray_palette::GrayPaletteStore;
 use crate::keynav::KeyStop as _;
 use crate::settings::{Settings, SettingsStore};
+use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
 /// Placeholder of the video player path box.
@@ -1069,4 +1071,357 @@ pub(super) fn column_order(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> An
         Some(t!("settings.unique_column_order_desc")),
         open,
     )
+}
+
+/// The purpose name of one gray palette slot ("标准背景", "行文字", ...).
+fn gray_slot_name(slot: usize) -> SharedString {
+    let name = match slot {
+        0 => t!("settings.unique_gray_surface"),
+        1 => t!("settings.unique_gray_deep"),
+        2 => t!("settings.unique_gray_header_bg"),
+        3 => t!("settings.unique_gray_divider"),
+        4 => t!("settings.unique_gray_row_odd"),
+        5 => t!("settings.unique_gray_row_even"),
+        6 => t!("settings.unique_gray_row_hover"),
+        7 => t!("settings.unique_gray_row_selected"),
+        8 => t!("settings.unique_gray_sidebar_selected"),
+        9 => t!("settings.unique_gray_text_primary"),
+        10 => t!("settings.unique_gray_text_secondary"),
+        11 => t!("settings.unique_gray_text_selected"),
+        _ => t!("settings.unique_gray_surface"),
+    };
+    SharedString::from(name.into_owned())
+}
+
+/// The Everything dark gray palette ("文件列表灰阶配色"): one row per color, a swatch that opens a
+/// hue strip and brightness slider under it, a HEX box, and a reset button; the JSON file's buttons
+/// are under them all. On the web build the file's JSON is imported/exported as text instead.
+pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let store = GrayPaletteStore::global(cx);
+    let (slots, warnings) = {
+        let guard = store.read(cx);
+        let slots: Vec<(Option<u32>, u32)> = (0..theme::GRAY_PALETTE_SLOT_COUNT)
+            .map(|slot| (guard.color(slot), guard.palette().effective(slot)))
+            .collect();
+        (slots, guard.warnings().to_vec())
+    };
+    let mut body = div().flex().flex_col().gap(theme::s_4());
+    for slot in 0..theme::GRAY_PALETTE_SLOT_COUNT {
+        let key = theme::GRAY_PALETTE_SLOTS[slot];
+        let title = gray_slot_name(slot);
+        let (_, effective) = slots[slot];
+        let hex = crate::gray_palette::hex_of(effective);
+        let open = p.panel.gray_picker == Some(slot);
+        let input = p.panel.gray_inputs[slot].clone();
+
+        // The swatch opens/closes the hue and brightness picker under the row.
+        let swatch_label = SharedString::from(format!("{} {hex}", title));
+        let swatch = div()
+            .id(SharedString::from(format!("gray-swatch-{key}")))
+            .debug_selector(move || format!("gray-swatch-{key}"))
+            .flex_none()
+            .flex()
+            .items_center()
+            .key_stop()
+            .a11y(gpui::Role::Button, swatch_label)
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+                this.gray_picker = if this.gray_picker == Some(slot) {
+                    None
+                } else {
+                    Some(slot)
+                };
+                cx.notify();
+            }))
+            .child(
+                crate::components::swatch_ring(
+                    open,
+                    crate::components::swatch_dot(
+                        theme::scaled_px(18.),
+                        gpui::rgb(effective),
+                    )
+                    .into_any_element(),
+                ),
+            );
+
+        let code = crate::components::field(&input, p.window, cx)
+            .debug_selector(move || format!("gray-hex-{key}"))
+            .w(theme::width_for_text(96.))
+            .h(theme::h_ctl_sm())
+            .text_size(theme::fs_12());
+
+        let reset_store = store.clone();
+        let reset = crate::components::Button::new(
+            SharedString::from(format!("gray-reset-{key}")),
+            t!("settings.unique_gray_reset").into_owned(),
+        )
+        .in_row()
+        .key_stop()
+        .on_click(move |_, window, cx| {
+            reset_store.update(cx, |store, cx| store.reset_slot(slot, cx));
+            window.refresh();
+        })
+        .into_any_element();
+
+        let controls = div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .flex_none()
+            .child(swatch)
+            .child(code)
+            .child(reset);
+        let row_title = title.clone();
+        let row = read_row(
+            div()
+                .debug_selector(move || format!("gray-row-{key}"))
+                .py(theme::s_6())
+                .flex()
+                .items_center()
+                .gap(theme::s_12()),
+            &title,
+            None,
+            |row| {
+                row.child(text_column(row_title, None))
+                    .child(super::rows::row_control(controls))
+            },
+        );
+        body = body.child(row);
+
+        if open {
+            let (h, sat, val) = crate::gray_palette::rgb_to_hsv(effective);
+            let hue_store = store.clone();
+            let hue = crate::components::hue_strip(
+                SharedString::from(format!("gray-hue-cell-{key}")),
+                |rgb| gpui::rgb(rgb),
+                move |color, window, cx| {
+                    let hue = crate::gray_palette::rgb_to_hsv(color).0;
+                    // A pure gray has no hue to keep: give the picked hue enough saturation and
+                    // brightness to show in the dark list.
+                    let sat = if sat < 0.05 { 0.35 } else { sat };
+                    let val = val.max(0.18);
+                    let rgb = crate::gray_palette::hsv_to_rgb(hue, sat, val);
+                    hue_store.update(cx, |store, cx| store.set_color(slot, rgb, cx));
+                    window.refresh();
+                },
+            )
+            .w(theme::scaled_px(160.));
+            let hue_group = div()
+                .id(SharedString::from(format!("gray-hue-{key}")))
+                .debug_selector(move || format!("gray-hue-{key}"))
+                .key_stop()
+                .a11y(gpui::Role::Group, title.clone())
+                .child(hue);
+            let value_store = store.clone();
+            let dragging = Rc::clone(&p.panel.slider_drag);
+            let track = crate::slider::slider(
+                val,
+                dragging,
+                Rc::new(move |fraction: f32, window, cx| {
+                    let rgb = crate::gray_palette::hsv_to_rgb(h, sat, fraction);
+                    value_store.update(cx, |store, cx| store.set_color(slot, rgb, cx));
+                    window.refresh();
+                }),
+            )
+            .w(theme::scaled_px(140.));
+            let picker = div()
+                .debug_selector(move || format!("gray-picker-{key}"))
+                .flex()
+                .items_center()
+                .gap(theme::s_12())
+                .pl(theme::s_12())
+                .pb(theme::s_6())
+                .child(hue_group)
+                .child(
+                    div()
+                        .id(SharedString::from(format!("gray-value-{key}")))
+                        .debug_selector(move || format!("gray-value-{key}"))
+                        .key_stop()
+                        .a11y(
+                            gpui::Role::Slider,
+                            SharedString::from(format!(
+                                "{} {}",
+                                title,
+                                (val * 100.).round() as u32
+                            )),
+                        )
+                        .child(track),
+                )
+                .child(
+                    div()
+                        .w(theme::width_for_text(36.))
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(format!("{}%", (val * 100.).round() as u32)),
+                );
+            body = body.child(picker);
+        }
+    }
+
+    let reload_store = store.clone();
+    let reload = text_button(
+        "gray-reload-json",
+        t!("settings.unique_gray_reload_json"),
+        move |_, window, cx| {
+            reload_store.update(cx, |store, cx| store.reload(cx));
+            window.refresh();
+        },
+    );
+    let reset_all_store = store.clone();
+    let reset_all = text_button(
+        "gray-reset-all",
+        t!("settings.unique_gray_reset_all"),
+        move |_, window, cx| {
+            reset_all_store.update(cx, |store, cx| store.reset_all(cx));
+            window.refresh();
+        },
+    );
+    let mut footer = div().flex().flex_wrap().items_center().gap(theme::s_8());
+
+    #[cfg(not(target_family = "wasm"))]
+    {
+        let open_store = store.clone();
+        footer = footer.child(text_button(
+            "gray-open-json",
+            t!("settings.unique_gray_open_json"),
+            move |_, window, cx| {
+                open_store.update(cx, |store, cx| store.open_file(cx));
+                window.refresh();
+            },
+        ));
+    }
+    footer = footer.child(reload).child(reset_all);
+
+    #[cfg(target_family = "wasm")]
+    {
+        let input = p.panel.gray_json_input.clone();
+        let import_store = store.clone();
+        footer = footer.child(text_button(
+            "gray-import-json",
+            t!("settings.unique_gray_import_json"),
+            move |_, window, cx| {
+                let text = input.read(cx).committed_text();
+                import_store.update(cx, |store, cx| store.import_text(&text, cx));
+                window.refresh();
+            },
+        ));
+        let input = p.panel.gray_json_input.clone();
+        let export_store = store.clone();
+        footer = footer.child(text_button(
+            "gray-export-json",
+            t!("settings.unique_gray_export_json"),
+            move |_, window, cx| {
+                let text = export_store.read(cx).json_text();
+                let export = text.clone();
+                input.update(cx, |input, cx| input.set_text(text, cx));
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(export));
+                window.refresh();
+            },
+        ));
+    }
+
+    body = body.child(div().pt(theme::s_8()).child(footer));
+    #[cfg(target_family = "wasm")]
+    {
+        let placeholder = div()
+            .pt(theme::s_8())
+            .text_size(theme::fs_12())
+            .text_color(theme::text_muted())
+            .child(readable(t!("settings.unique_gray_export_json").into_owned()));
+        body = body.child(placeholder).child(
+            crate::components::field(&p.panel.gray_json_input, p.window, cx)
+                .debug_selector(|| "gray-json-text".to_owned())
+                .w_full()
+                .min_w_0(),
+        );
+    }
+    if !warnings.is_empty() {
+        body = body.child(
+            div()
+                .pt(theme::s_8())
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(warnings.join("\n")),
+        );
+    }
+
+    row_over(
+        Icon::Info,
+        t!("settings.unique_gray_palette"),
+        None,
+        None,
+        body.into_any_element(),
+    )
+}
+
+impl SettingsPanel {
+    /// Hex box of one gray palette slot: a complete six-digit value applies as soon as it is typed
+    /// or pasted; Enter and Esc return to the page and show the color actually in use.
+    pub(super) fn on_gray_input(
+        &mut self,
+        slot: usize,
+        input: &gpui::Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let text = input.read(cx).committed_text();
+        let trimmed = text.trim();
+        let digits = trimmed.strip_prefix('#').unwrap_or(trimmed);
+        let complete = digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit());
+        let candidate = if trimmed.starts_with('#') {
+            trimmed.to_owned()
+        } else {
+            format!("#{digits}")
+        };
+        if (complete || *event == InputEvent::Confirm)
+            && let Some(rgb) = crate::gray_palette::parse_hex(&candidate)
+        {
+            let store = GrayPaletteStore::global(cx);
+            store.update(cx, |store, cx| store.set_color(slot, rgb, cx));
+            window.refresh();
+        }
+        if matches!(*event, InputEvent::Confirm | InputEvent::Cancel) {
+            window.focus(&self.focus, cx);
+            self.sync_gray_inputs(window, cx);
+        }
+    }
+
+    /// Keeps the gray palette HEX boxes (and the web build's JSON box) in step with the palette
+    /// when it changes elsewhere: a swatch, the picker, reload, or reset. A focused box is left
+    /// alone while the user is typing in it.
+    pub(super) fn sync_gray_inputs(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let store = GrayPaletteStore::global(cx);
+        let texts: Vec<String> = {
+            let guard = store.read(cx);
+            (0..theme::GRAY_PALETTE_SLOT_COUNT)
+                .map(|slot| guard.effective_hex(slot))
+                .collect()
+        };
+        for (slot, input) in self.gray_inputs.iter().enumerate() {
+            if input.focus_handle(cx).is_focused(window) {
+                continue;
+            }
+            let text = texts[slot].clone();
+            if input.read(cx).text() != text {
+                input.update(cx, |input, cx| {
+                    if input.text() != text {
+                        input.set_text(text, cx);
+                    }
+                });
+            }
+        }
+        #[cfg(target_family = "wasm")]
+        {
+            let json = store.read(cx).json_text();
+            let input = self.gray_json_input.clone();
+            if !input.focus_handle(cx).is_focused(window) && input.read(cx).text() != json {
+                input.update(cx, |input, cx| {
+                    if input.text() != json {
+                        input.set_text(json, cx);
+                    }
+                });
+            }
+        }
+    }
 }

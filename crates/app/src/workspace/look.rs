@@ -81,6 +81,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_row_stripe(look.alternating_rows_strength);
     theme::set_sidebar_structure_strength(look.sidebar_structure_strength);
     theme::set_list_style(look.list_style.code());
+    if crate::gray_palette::apply(cx) {
+        window.refresh();
+    }
     crate::remote_shell::set_openlist_video_player(&look.video_player);
     theme::set_area_font(theme::FontArea::List, &look.font_list);
     theme::set_area_font(theme::FontArea::Sidebar, &look.font_sidebar);

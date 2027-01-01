@@ -700,7 +700,8 @@ impl Workspace {
                 | Stores::PREFS
                 | Stores::UPDATE
                 | Stores::ADMIN_PROGRAMS
-                | Stores::DRIVES,
+                | Stores::DRIVES
+                | Stores::GRAY_PALETTE,
             cx,
         );
         // Remember window position and size as they change (in memory, `session_state.rs`).
