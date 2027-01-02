@@ -46,7 +46,7 @@ jobs:
           powershell -NoProfile -Command "Compress-Archive -Path 'dist/${NAME}.exe' -DestinationPath (\"dist/${NAME}.zip\") -Force"
 
       - name: 上传自动命名产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: arke-${{ inputs.name }}-${{ github.run_number }}
           path: dist/*
