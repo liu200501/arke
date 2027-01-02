@@ -9950,6 +9950,42 @@ settings.unique_wheel_nav_desc:
   uk: "У списку файлів: модифікатор + колесо вгору — вперед, вниз — назад."
   sk: "V zozname súborov: modifikátor + koliesko hore dopredu, dole späť."
   cs: "V seznamu souborů: modifikátor + kolečko nahoru vpřed, dolů zpět."
+settings.unique_wheel_nav_sensitivity:
+  en: Wheel navigation sensitivity
+  zh-TW: 滾輪導覽靈敏度
+  zh-CN: 滚轮导航灵敏度
+  de: Empfindlichkeit der Mausrad-Navigation
+  es: Sensibilidad de navegación con rueda
+  pt-BR: Sensibilidade da navegação pela roda
+  ja: ホイール移動の感度
+  ru: Чувствительность навигации колесом
+  fr: Sensibilité de la navigation à la molette
+  ko: 휠 탐색 민감도
+  th: ความไวของการนำทางด้วยล้อเมาส์
+  vi: Độ nhạy điều hướng bằng con lăn
+  it: Sensibilità della navigazione con rotella
+  pl: Czułość nawigacji kółkiem
+  uk: Чутливість навігації колесом
+  sk: Citlivosť navigácie kolieskom
+  cs: Citlivost navigace kolečkem
+settings.unique_wheel_nav_sensitivity_desc:
+  en: "Lower values need more wheel notches per step; higher values react to a lighter scroll. 5 keeps one notch per step."
+  zh-TW: "數值越低，需要滾動越多格才切換一步；越高則輕輕滾動即可。5 保持每格一步。"
+  zh-CN: "数值越低，需要滚更多格才切换一步；越高越灵敏。5 保持滚一格切一步。"
+  de: "Niedrigere Werte brauchen mehr Raster pro Schritt; höhere reagieren auf leichteres Scrollen. 5 behält ein Raster pro Schritt."
+  es: "Los valores bajos necesitan más muescas por paso; los altos reaccionan a un desplazamiento más leve. 5 mantiene una muesca por paso."
+  pt-BR: "Valores menores exigem mais cliques da roda por passo; maiores reagem a uma rolagem mais leve. 5 mantém um clique por passo."
+  ja: "低い値ほど1ステップに必要なホイールの刻みが増え、高い値ほど軽いスクロールで反応します。5 は1刻みで1ステップです。"
+  ru: "Меньшие значения требуют больше щелчков колеса на шаг; большие реагируют на лёгкое прокручивание. 5 — один щелчок на шаг."
+  fr: "Les valeurs basses demandent plus de crans par pas ; les valeurs hautes réagissent à un défilement plus léger. 5 conserve un cran par pas."
+  ko: "값이 낮을수록 한 단계에 더 많은 휠 눈금이 필요하고, 높을수록 가벼운 스크롤에 반응합니다. 5는 한 눈금에 한 단계입니다."
+  th: "ค่าน้อยต้องหมุนล้อมากขึ้นต่อหนึ่งขั้น ค่ามากจะตอบสนองต่อการเลื่อนเบา ๆ 5 ใช้หนึ่งขีดต่อหนึ่งขั้น"
+  vi: "Giá trị thấp cần nhiều nấc cuộn hơn mỗi bước; giá trị cao phản hồi với lần cuộn nhẹ hơn. 5 giữ một nấc mỗi bước."
+  it: "Valori bassi richiedono più scatti per passo; valori alti reagiscono a uno scorrimento più leggero. 5 mantiene uno scatto per passo."
+  pl: "Niższe wartości wymagają więcej kliknięć kółka na krok; wyższe reagują na lżejsze przewijanie. 5 oznacza jedno kliknięcie na krok."
+  uk: "Менші значення потребують більше клацань колеса на крок; більші реагують на легше прокручування. 5 — одне клацання на крок."
+  sk: "Nižšie hodnoty potrebujú viac dielikov kolieska na krok; vyššie reagujú na ľahšie posúvanie. 5 znamená jeden dielik na krok."
+  cs: "Nižší hodnoty potřebují více dílků kolečka na krok; vyšší reagují na lehčí posouvání. 5 znamená jeden dílek na krok."
 settings.unique_sidebar_click_expand:
   en: Expand sidebar folders with a single click
   zh-TW: 單擊側邊欄資料夾即可展開
@@ -10886,6 +10922,96 @@ settings.unique_gray_selected_border:
   uk: Рамка вибраного рядка
   sk: Orámovanie vybraného riadku
   cs: Rámeček vybraného řádku
+settings.unique_gray_hover_border:
+  en: Hovered row border
+  zh-TW: 懸停列邊框
+  zh-CN: 悬停行边框
+  de: Rahmen der Zeile unter der Maus
+  es: Borde de fila bajo el cursor
+  pt-BR: Borda da linha sob o cursor
+  ja: ホバー行の枠線
+  ru: Рамка строки под курсором
+  fr: Bordure de la ligne survolée
+  ko: 마우스 오버된 행 테두리
+  th: ขอบแถวที่ชี้เมาส์
+  vi: Viền hàng khi rê chuột
+  it: Bordo della riga sotto il cursore
+  pl: Obramowanie wiersza pod kursorem
+  uk: Рамка рядка під курсором
+  sk: Orámovanie riadku pod kurzorom
+  cs: Rámeček řádku pod kurzorem
+settings.unique_gray_column_odd:
+  en: Selected column odd row
+  zh-TW: 選取欄奇數列
+  zh-CN: 选中列奇数行
+  de: Ausgewählte Spalte ungerade Zeile
+  es: Columna seleccionada fila impar
+  pt-BR: Coluna selecionada linha ímpar
+  ja: 選択列の奇数行
+  ru: Нечётная строка выбранного столбца
+  fr: Colonne sélectionnée ligne impaire
+  ko: 선택 열 홀수 행
+  th: คอลัมน์ที่เลือกแถวคี่
+  vi: Cột được chọn hàng lẻ
+  it: Colonna selezionata riga dispari
+  pl: Zaznaczona kolumna nieparzysty wiersz
+  uk: Непарний рядок вибраного стовпця
+  sk: Nepárny riadok vybraného stĺpca
+  cs: Lichý řádek vybraného sloupce
+settings.unique_gray_column_even:
+  en: Selected column even row
+  zh-TW: 選取欄偶數列
+  zh-CN: 选中列偶数行
+  de: Ausgewählte Spalte gerade Zeile
+  es: Columna seleccionada fila par
+  pt-BR: Coluna selecionada linha par
+  ja: 選択列の偶数行
+  ru: Чётная строка выбранного столбца
+  fr: Colonne sélectionnée ligne paire
+  ko: 선택 열 짝수 행
+  th: คอลัมน์ที่เลือกแถวคู่
+  vi: Cột được chọn hàng chẵn
+  it: Colonna selezionata riga pari
+  pl: Zaznaczona kolumna parzysty wiersz
+  uk: Парний рядок вибраного стовпця
+  sk: Párny riadok vybraného stĺpca
+  cs: Sudý řádek vybraného sloupce
+settings.unique_gray_border_dashed:
+  en: Dashed
+  zh-TW: 虛線
+  zh-CN: 虚线
+  de: Gestrichelt
+  es: Discontinua
+  pt-BR: Tracejada
+  ja: 破線
+  ru: Пунктир
+  fr: Pointillés
+  ko: 점선
+  th: เส้นประ
+  vi: Nét đứt
+  it: Tratteggiata
+  pl: Przerywane
+  uk: Пунктир
+  sk: Prerušované
+  cs: Čárkované
+settings.unique_gray_border_solid:
+  en: Solid
+  zh-TW: 實線
+  zh-CN: 实线
+  de: Durchgezogen
+  es: Continua
+  pt-BR: Sólida
+  ja: 実線
+  ru: Сплошная
+  fr: Continu
+  ko: 실선
+  th: เส้นทึบ
+  vi: Nét liền
+  it: Continua
+  pl: Ciągłe
+  uk: Суцільна
+  sk: Plné
+  cs: Plná
 settings.unique_gray_reset:
   en: Reset
   zh-TW: 恢復預設

@@ -675,6 +675,186 @@ sidebar.delete_group:
   uk: Видалити групу
   sk: Odstrániť skupinu
   cs: Odstranit skupinu
+sidebar.add_to_group:
+  en: Add…
+  zh-TW: 新增…
+  zh-CN: 添加…
+  de: Hinzufügen…
+  es: Agregar…
+  pt-BR: Adicionar…
+  ja: 追加…
+  ru: "Добавить…"
+  fr: "Ajouter…"
+  ko: "추가…"
+  th: "เพิ่ม…"
+  vi: Thêm…
+  it: Aggiungi…
+  pl: Dodaj…
+  uk: Додати…
+  sk: Pridať…
+  cs: Přidat…
+sidebar.release_from_groups:
+  en: Release from groups…
+  zh-TW: 從分組釋放資料夾…
+  zh-CN: 从分组释放文件夹…
+  de: Aus Gruppen lösen…
+  es: Liberar de los grupos…
+  pt-BR: Liberar dos grupos…
+  ja: グループから解除…
+  ru: "Освободить из групп…"
+  fr: "Retirer des groupes…"
+  ko: "그룹에서 해제…"
+  th: "ปล่อยออกจากกลุ่ม…"
+  vi: Giải phóng khỏi nhóm…
+  it: Rilascia dai gruppi…
+  pl: Zwolnij z grup…
+  uk: Звільнити з груп…
+  sk: Uvoľniť zo skupín…
+  cs: Uvolnit ze skupin…
+sidebar.picker_add_title:
+  en: "Add to group “%{group}”"
+  zh-TW: "加入分組「%{group}」"
+  zh-CN: "添加到分组“%{group}”"
+  de: "Zur Gruppe „%{group}“ hinzufügen"
+  es: "Agregar al grupo “%{group}”"
+  pt-BR: "Adicionar ao grupo “%{group}”"
+  ja: "グループ「%{group}」に追加"
+  ru: "Добавить в группу «%{group}»"
+  fr: "Ajouter au groupe « %{group} »"
+  ko: "‘%{group}’ 그룹에 추가"
+  th: "เพิ่มไปยังกลุ่ม “%{group}”"
+  vi: "Thêm vào nhóm “%{group}”"
+  it: "Aggiungi al gruppo “%{group}”"
+  pl: "Dodaj do grupy „%{group}”"
+  uk: "Додати до групи «%{group}»"
+  sk: "Pridať do skupiny „%{group}“"
+  cs: "Přidat do skupiny „%{group}“"
+sidebar.picker_release_title:
+  en: Release from groups
+  zh-TW: 從分組釋放資料夾
+  zh-CN: 从分组释放文件夹
+  de: Aus Gruppen lösen
+  es: Liberar de los grupos
+  pt-BR: Liberar dos grupos
+  ja: グループから解除
+  ru: "Освободить из групп"
+  fr: "Retirer des groupes"
+  ko: "그룹에서 해제"
+  th: "ปล่อยออกจากกลุ่ม"
+  vi: Giải phóng khỏi nhóm
+  it: Rilascia dai gruppi
+  pl: Zwolnij z grup
+  uk: Звільнити з груп
+  sk: Uvoľniť zo skupín
+  cs: Uvolnit ze skupin
+sidebar.picker_name:
+  en: Name
+  zh-TW: 名稱
+  zh-CN: 名称
+  de: Name
+  es: Nombre
+  pt-BR: Nome
+  ja: 名前
+  ru: "Имя"
+  fr: "Nom"
+  ko: "이름"
+  th: "ชื่อ"
+  vi: Tên
+  it: Nome
+  pl: Nazwa
+  uk: Назва
+  sk: Názov
+  cs: Název
+sidebar.picker_type:
+  en: Type
+  zh-TW: 類型
+  zh-CN: 类型
+  de: Typ
+  es: Tipo
+  pt-BR: Tipo
+  ja: 種類
+  ru: "Тип"
+  fr: "Type"
+  ko: "유형"
+  th: "ประเภท"
+  vi: Loại
+  it: Tipo
+  pl: Typ
+  uk: Тип
+  sk: Typ
+  cs: Typ
+sidebar.picker_folder:
+  en: Folder
+  zh-TW: 資料夾
+  zh-CN: 文件夹
+  de: Ordner
+  es: Carpeta
+  pt-BR: Pasta
+  ja: フォルダー
+  ru: "Папка"
+  fr: "Dossier"
+  ko: "폴더"
+  th: "โฟลเดอร์"
+  vi: Thư mục
+  it: Cartella
+  pl: Folder
+  uk: Папка
+  sk: Priečinok
+  cs: Složka
+sidebar.picker_file:
+  en: File
+  zh-TW: 檔案
+  zh-CN: 文件
+  de: Datei
+  es: Archivo
+  pt-BR: Arquivo
+  ja: ファイル
+  ru: "Файл"
+  fr: "Fichier"
+  ko: "파일"
+  th: "ไฟล์"
+  vi: Tệp
+  it: File
+  pl: Plik
+  uk: Файл
+  sk: Súbor
+  cs: Soubor
+sidebar.picker_search:
+  en: Search names
+  zh-TW: 搜尋名稱
+  zh-CN: 搜索名称
+  de: Namen suchen
+  es: Buscar nombres
+  pt-BR: Pesquisar nomes
+  ja: 名前を検索
+  ru: "Поиск по имени"
+  fr: "Rechercher un nom"
+  ko: "이름 검색"
+  th: "ค้นหาชื่อ"
+  vi: Tìm tên
+  it: Cerca nomi
+  pl: Szukaj nazw
+  uk: Пошук назв
+  sk: Hľadať názvy
+  cs: Hledat názvy
+sidebar.picker_empty:
+  en: No matching items
+  zh-TW: 沒有符合的項目
+  zh-CN: 没有匹配的项目
+  de: Keine passenden Elemente
+  es: No hay elementos coincidentes
+  pt-BR: Nenhum item correspondente
+  ja: 一致する項目はありません
+  ru: "Подходящих элементов нет"
+  fr: "Aucun élément correspondant"
+  ko: "일치하는 항목 없음"
+  th: "ไม่มีรายการที่ตรงกัน"
+  vi: Không có mục phù hợp
+  it: Nessun elemento corrispondente
+  pl: Brak pasujących elementów
+  uk: Немає відповідних елементів
+  sk: Žiadne zodpovedajúce položky
+  cs: Žádné odpovídající položky
 sidebar.group_removed:
   en: "Group “%{name}” deleted; its favorites are still in the list"
   zh-TW: "已刪除分組「%{name}」，裡面的最愛還在清單裡"
@@ -1631,23 +1811,23 @@ sidebar.tab_pinned:
   sk: Pripnuté
   cs: Připnuto
 sidebar.add_favorite:
-  en: Add to favorites
-  zh-TW: 加入最愛
-  zh-CN: 添加到收藏夹
-  de: Zu Favoriten hinzufügen
-  es: Agregar a favoritos
-  pt-BR: Adicionar aos favoritos
-  ja: お気に入りに追加
-  ru: "Добавить в избранное"
-  fr: "Ajouter aux favoris"
-  ko: "즐겨찾기에 추가"
-  th: "เพิ่มในรายการโปรด"
-  vi: Thêm vào Mục yêu thích
-  it: Aggiungi ai preferiti
-  pl: Dodaj do ulubionych
-  uk: Додати до вибраного
-  sk: Pridať do obľúbených
-  cs: Přidat do oblíbených
+  en: Add to Quick Access
+  zh-TW: 加入快速存取
+  zh-CN: 添加到快速访问
+  de: Zu Quick Access hinzufügen
+  es: Agregar a Quick Access
+  pt-BR: Adicionar ao Quick Access
+  ja: Quick Access に追加
+  ru: "Добавить в Quick Access"
+  fr: "Ajouter à Quick Access"
+  ko: "Quick Access에 추가"
+  th: "เพิ่มใน Quick Access"
+  vi: Thêm vào Quick Access
+  it: Aggiungi a Quick Access
+  pl: Dodaj do Quick Access
+  uk: Додати до Quick Access
+  sk: Pridať do Quick Access
+  cs: Přidat do Quick Access
 sidebar.follow_folder:
   en: Expand to open folder
   zh-TW: 展開到目前資料夾
