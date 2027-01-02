@@ -77,12 +77,16 @@ pub(crate) fn row_wash(
     is_cursor: bool,
     focused: bool,
     alternate: bool,
+    column_current: bool,
     drop_ok: Option<Rc<Cell<bool>>>,
 ) -> gpui::Div {
     let inset = theme::row_wash_inset();
     let style = theme::list_style();
     let hover_border = (style == 2 && !(is_cursor && focused))
         .then(|| theme::row_hover_border());
+    let has_hover_border = hover_border.is_some();
+    let hover_dashed = theme::row_hover_border_dashed();
+    let selected_dashed = is_selected && theme::row_selected_border_dashed();
     div()
         .debug_selector(move || format!("row-wash-{ix}"))
         .absolute()
@@ -98,12 +102,19 @@ pub(crate) fn row_wash(
         // background on each side of flush row fills.
         .when(style == 2 || (is_selected && style == 1), |d| d.border_1())
         .when(style == 2 && is_selected, |d| d.border_2())
+        .when(selected_dashed, |d| d.border_dashed())
         .border_color(if is_selected {
             theme::row_selected_border()
         } else {
             theme::clear()
         })
-        .bg(if alternate {
+        .bg(if column_current {
+            if alternate {
+                theme::column_row_stripe()
+            } else {
+                theme::column_row_stripe_even()
+            }
+        } else if alternate {
             theme::row_stripe()
         } else {
             theme::row_stripe_even()
@@ -115,9 +126,14 @@ pub(crate) fn row_wash(
         .when(!is_selected, |d| {
             d.group_hover(group.clone(), move |s| {
                 let s = s.bg(theme::row_hover_bg());
-                match hover_border {
+                let s = match hover_border {
                     Some(color) => s.border_color(color),
                     None => s,
+                };
+                if has_hover_border && hover_dashed {
+                    s.border_dashed()
+                } else {
+                    s
                 }
             })
         })

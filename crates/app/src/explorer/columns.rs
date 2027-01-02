@@ -724,6 +724,7 @@ impl Explorer {
             false,
             focused,
             self.display.alternating_rows && ix % 2 == 1,
+            false,
             told,
         );
         div()

@@ -209,6 +209,7 @@ impl RecycleBin {
             drawn.ring,
             drawn.focused,
             alternate,
+            false,
             None,
         );
         let el = self.item_shell(drawn, cx).w_full().px(theme::s_12());

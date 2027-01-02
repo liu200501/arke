@@ -201,6 +201,7 @@ macro_rules! settings {
             *other = keys;
             // A hand-edited strength above the slider's range means full strength.
             settings.sidebar_structure_strength = settings.sidebar_structure_strength.min(100);
+            settings.wheel_nav_sensitivity = settings.wheel_nav_sensitivity.clamp(1, 10);
             (settings, unread)
         }
     };
@@ -232,7 +233,7 @@ settings! {
         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
         status_chip group_rows group_folders_own details_tree full_dates show_modified show_created column_widths
         preview_width preview_room preview_split preview_info_hidden look_width look_height video_volume
-        video_muted column_view_widths wheel_nav_modifier
+        video_muted column_view_widths wheel_nav_modifier wheel_nav_sensitivity
         show_type show_size show_extension show_attributes show_link_target show_dimensions
         show_length show_bitrate decimal_sizes kb_sizes tray_icon
         menu_pin_owners menu_pin_verbs

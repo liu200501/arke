@@ -406,6 +406,80 @@ pub(super) fn wheel_nav_modifier(p: &Page<'_>, _: &mut Context<SettingsPanel>) -
     )
 }
 
+/// "滚轮导航灵敏度": 1 to 10 levels; default 5 keeps the original one-notch-per-step feel.
+pub(super) fn wheel_nav_sensitivity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let value = p.s.wheel_nav_sensitivity.clamp(1, 10);
+    let title = t!("settings.unique_wheel_nav_sensitivity").into_owned();
+    let dragging = Rc::clone(&p.panel.slider_drag);
+    let track = crate::slider::slider(
+        f32::from(value - 1) / 9.,
+        dragging,
+        Rc::new(|fraction: f32, _: &mut Window, cx: &mut App| {
+            let to = ((fraction * 9.).round() as i32 + 1).clamp(1, 10) as u8;
+            set_wheel_nav_sensitivity(to, cx);
+        }),
+    )
+    .w(theme::scaled_px(160.));
+    let slider = div()
+        .id("wheel-nav-sensitivity")
+        .debug_selector(|| "wheel-nav-sensitivity".to_owned())
+        .a11y(gpui::Role::Slider, title)
+        .when(crate::a11y::active(), |d| {
+            d.aria_value(format!("{value}/10"))
+        })
+        .key_stop()
+        .rounded(theme::r_8())
+        .on_key_down(move |event: &gpui::KeyDownEvent, _, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            let to = match event.keystroke.key.as_str() {
+                "left" | "down" => value.saturating_sub(1).max(1),
+                "right" | "up" => (value + 1).min(10),
+                "home" => 1,
+                "end" => 10,
+                _ => return,
+            };
+            cx.stop_propagation();
+            set_wheel_nav_sensitivity(to, cx);
+        })
+        .child(track);
+    sub_row_with(
+        t!("settings.unique_wheel_nav_sensitivity"),
+        Some(t!("settings.unique_wheel_nav_sensitivity_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .child(slider)
+            .child(
+                div()
+                    .w(theme::width_for_text(44.))
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(format!("{value}/10")),
+            )
+            .into_any_element(),
+    )
+}
+
+fn set_wheel_nav_sensitivity(value: u8, cx: &mut App) {
+    let value = value.clamp(1, 10);
+    if SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .wheel_nav_sensitivity
+        != value
+    {
+        set(cx, move |st| st.wheel_nav_sensitivity = value);
+    }
+}
+
+/// Wording of the wheel navigation sensitivity for reset rows.
+pub(super) fn wheel_sensitivity_words(s: &Settings) -> Cow<'static, str> {
+    Cow::Owned(format!("{}/10", s.wheel_nav_sensitivity.clamp(1, 10)))
+}
+
 pub(super) fn folder_original_modifier(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     sub_row(
         t!("settings.unique_folder_original"),
@@ -1044,6 +1118,59 @@ pub(super) fn column_order(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> An
     )
 }
 
+/// The "虚线 | 实线" segmented control shown beside a border color row.
+fn border_style_segments(
+    id: &'static str,
+    dashed: bool,
+    hover: bool,
+    store: gpui::Entity<GrayPaletteStore>,
+) -> AnyElement {
+    let option = |value: bool, suffix: &'static str, label: Cow<'static, str>| {
+        let active = dashed == value;
+        let store = store.clone();
+        let label = label.into_owned();
+        let a11y_label = label.clone();
+        div()
+            .id(SharedString::from(format!("{id}-{suffix}")))
+            .debug_selector(move || format!("{id}-{suffix}"))
+            .a11y(gpui::Role::RadioButton, a11y_label)
+            .aria_toggled(crate::a11y::toggled(active))
+            .h(theme::h_ctl_sm())
+            .px(theme::s_12())
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(theme::fs_12())
+            .cursor_pointer()
+            .map(|d| crate::components::segment(d, active, theme::text_muted()))
+            .on_click(move |_, window, cx| {
+                store.update(cx, |store, cx| {
+                    if hover {
+                        store.set_hover_border_dashed(value, cx);
+                    } else {
+                        store.set_selected_border_dashed(value, cx);
+                    }
+                });
+                window.refresh();
+            })
+            .child(label)
+    };
+    crate::components::Segmented::new()
+        .into_div()
+        .debug_selector(move || format!("{id}-segments"))
+        .child(option(
+            true,
+            "dashed",
+            t!("settings.unique_gray_border_dashed"),
+        ))
+        .child(option(
+            false,
+            "solid",
+            t!("settings.unique_gray_border_solid"),
+        ))
+        .into_any_element()
+}
+
 /// The purpose name of one gray palette slot ("标准背景", "行文字", ...).
 fn gray_slot_name(slot: usize) -> SharedString {
     let name = match slot {
@@ -1060,6 +1187,9 @@ fn gray_slot_name(slot: usize) -> SharedString {
         10 => t!("settings.unique_gray_text_secondary"),
         11 => t!("settings.unique_gray_text_selected"),
         12 => t!("settings.unique_gray_selected_border"),
+        13 => t!("settings.unique_gray_hover_border"),
+        14 => t!("settings.unique_gray_column_odd"),
+        15 => t!("settings.unique_gray_column_even"),
         _ => t!("settings.unique_gray_surface"),
     };
     SharedString::from(name.into_owned())
@@ -1185,7 +1315,14 @@ fn gray_sv_picker(
 /// file's buttons are under them all. On the web build the file's JSON is imported/exported as text instead.
 pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = GrayPaletteStore::global(cx);
-    let (slots, warnings, style_names, active_style) = {
+    let (
+        slots,
+        warnings,
+        style_names,
+        active_style,
+        hover_border_dashed,
+        selected_border_dashed,
+    ) = {
         let guard = store.read(cx);
         let slots: Vec<(Option<u32>, u32)> = (0..theme::GRAY_PALETTE_SLOT_COUNT)
             .map(|slot| (guard.color(slot), guard.palette().effective(slot)))
@@ -1198,6 +1335,8 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
             guard.warnings().to_vec(),
             names,
             guard.active_style(),
+            guard.hover_border_dashed(),
+            guard.selected_border_dashed(),
         )
     };
     let mut body = div().flex().flex_col().gap(theme::s_4());
@@ -1321,14 +1460,29 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
         })
         .into_any_element();
 
-        let controls = div()
+        let mut controls = div()
             .flex()
             .items_center()
             .gap(theme::s_8())
             .flex_none()
             .child(swatch)
-            .child(code)
-            .child(reset);
+            .child(code);
+        if key == "hover_border" {
+            controls = controls.child(border_style_segments(
+                "gray-hover-border-style",
+                hover_border_dashed,
+                true,
+                store.clone(),
+            ));
+        } else if key == "selected_border" {
+            controls = controls.child(border_style_segments(
+                "gray-selected-border-style",
+                selected_border_dashed,
+                false,
+                store.clone(),
+            ));
+        }
+        let controls = controls.child(reset);
         let row_title = title.clone();
         let row = read_row(
             div()

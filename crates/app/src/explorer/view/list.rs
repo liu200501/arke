@@ -378,6 +378,7 @@ impl Explorer {
             is_cursor,
             focused,
             alternate,
+            self.columns_active(),
             drop_ok.as_ref().map(Rc::clone),
         )
         .group_drag_over::<TagDrag>(group.clone(), tag_over);

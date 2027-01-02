@@ -36,6 +36,8 @@ const SAVE_DELAY: Duration = Duration::from_millis(400);
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Palette {
     colors: [Option<u32>; GRAY_PALETTE_SLOT_COUNT],
+    pub(crate) hover_border_dashed: bool,
+    pub(crate) selected_border_dashed: bool,
 }
 
 impl Palette {
@@ -43,10 +45,14 @@ impl Palette {
         self.colors.get(slot).copied().flatten()
     }
 
-    /// The color drawn for `slot`: the explicit one, or today's derivation.
+    /// The color drawn for `slot`: the explicit one, or today's derivation. The selected-column
+    /// stripes follow the regular row stripes until they are given a color of their own.
     pub(crate) fn effective(&self, slot: usize) -> u32 {
-        self.color(slot)
-            .unwrap_or_else(|| theme::gray_palette_default_hex(slot))
+        self.color(slot).unwrap_or_else(|| match slot {
+            14 => self.effective(4),
+            15 => self.effective(5),
+            _ => theme::gray_palette_default_hex(slot),
+        })
     }
 
     fn stored(&self, name: &str) -> StoredStyle {
@@ -62,6 +68,8 @@ impl Palette {
         StoredStyle {
             name: name.to_owned(),
             colors,
+            hover_border_dashed: self.hover_border_dashed,
+            selected_border_dashed: self.selected_border_dashed,
         }
     }
 }
@@ -155,6 +163,8 @@ impl Styles {
 pub(crate) struct StoredStyle {
     name: String,
     colors: BTreeMap<String, String>,
+    hover_border_dashed: bool,
+    selected_border_dashed: bool,
 }
 
 #[derive(Serialize)]
@@ -321,6 +331,28 @@ fn parse_style(
             *whole = false;
         }
     }
+    for (key, field) in [
+        ("hover_border_dashed", 0usize),
+        ("selected_border_dashed", 1usize),
+    ] {
+        match style.remove(key) {
+            None | Some(Value::Null) => {}
+            Some(Value::Bool(on)) => {
+                if field == 0 {
+                    styles.styles[index].palette.hover_border_dashed = on;
+                } else {
+                    styles.styles[index].palette.selected_border_dashed = on;
+                }
+            }
+            Some(other) => {
+                warnings.push(format!(
+                    "gray palette: ignoring style {} {key} ({other}); expected true or false",
+                    index + 1
+                ));
+                *whole = false;
+            }
+        }
+    }
     for key in style.keys() {
         warnings.push(format!(
             "gray palette: ignoring unknown field {key} in style {}",
@@ -450,6 +482,17 @@ fn stored_of(styles: &Styles) -> Stored {
     styles.stored()
 }
 
+/// Applies the active style's colors and border line styles to the theme.
+fn apply_styles(styles: &Styles) -> bool {
+    let palette = styles.active_palette();
+    let colors_changed = theme::set_gray_palette(styles.active_colors());
+    let borders_changed = theme::set_gray_border_styles(
+        palette.hover_border_dashed,
+        palette.selected_border_dashed,
+    );
+    colors_changed || borders_changed
+}
+
 /// `%APPDATA%\Arke\gray_palette.json`, next to the settings. The web build keeps it in
 /// `localStorage` instead.
 pub(crate) fn default_path() -> Option<PathBuf> {
@@ -498,7 +541,7 @@ impl JsonStore for GrayPaletteStore {
         self.styles = read.styles;
         self.warnings = read.warnings;
         self.revision += 1;
-        let _ = theme::set_gray_palette(self.styles.active_colors());
+        let _ = apply_styles(&self.styles);
         json_store::loaded(self, cx);
     }
 }
@@ -528,8 +571,7 @@ impl GrayPaletteStore {
         cx.set_global(GlobalGrayPalette(store.clone()));
         #[cfg(target_family = "wasm")]
         {
-            let colors = store.read(cx).styles.active_colors();
-            let _ = theme::set_gray_palette(colors);
+            let _ = apply_styles(&store.read(cx).styles);
         }
         #[cfg(not(target_family = "wasm"))]
         json_store::open(&store, path, cx);
@@ -592,6 +634,38 @@ impl GrayPaletteStore {
         self.styles.active_palette().color(slot)
     }
 
+    pub(crate) fn hover_border_dashed(&self) -> bool {
+        self.styles.active_palette().hover_border_dashed
+    }
+
+    pub(crate) fn selected_border_dashed(&self) -> bool {
+        self.styles.active_palette().selected_border_dashed
+    }
+
+    /// Sets whether the active style draws the hovered-row outline dashed and saves.
+    pub(crate) fn set_hover_border_dashed(&mut self, dashed: bool, cx: &mut Context<Self>) {
+        let palette = self.styles.active_palette_mut();
+        if palette.hover_border_dashed == dashed {
+            return;
+        }
+        palette.hover_border_dashed = dashed;
+        self.warnings.clear();
+        self.save(cx);
+        cx.notify();
+    }
+
+    /// Sets whether the active style draws the selected-row outline dashed and saves.
+    pub(crate) fn set_selected_border_dashed(&mut self, dashed: bool, cx: &mut Context<Self>) {
+        let palette = self.styles.active_palette_mut();
+        if palette.selected_border_dashed == dashed {
+            return;
+        }
+        palette.selected_border_dashed = dashed;
+        self.warnings.clear();
+        self.save(cx);
+        cx.notify();
+    }
+
     /// The HEX shown for `slot`: the explicit color or the theme's fallback.
     pub(crate) fn effective_hex(&self, slot: usize) -> String {
         hex_of(self.styles.active_palette().effective(slot))
@@ -634,12 +708,10 @@ impl GrayPaletteStore {
 
     /// Removes every override on the active style ("Reset all"), and saves.
     pub(crate) fn reset_all(&mut self, cx: &mut Context<Self>) {
-        let had = self
-            .styles
-            .active_palette()
-            .colors
-            .iter()
-            .any(Option::is_some);
+        let palette = self.styles.active_palette();
+        let had = palette.colors.iter().any(Option::is_some)
+            || palette.hover_border_dashed
+            || palette.selected_border_dashed;
         let active = self.styles.active();
         self.styles.styles[active].palette = Palette::default();
         self.warnings.clear();
@@ -650,7 +722,7 @@ impl GrayPaletteStore {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
-        let _ = theme::set_gray_palette(self.styles.active_colors());
+        let _ = apply_styles(&self.styles);
         self.revision += 1;
         #[cfg(not(target_family = "wasm"))]
         json_store::changed(self, cx);
@@ -665,7 +737,7 @@ impl GrayPaletteStore {
         self.styles = load.styles;
         self.warnings = load.warnings;
         self.revision += 1;
-        let _ = theme::set_gray_palette(self.styles.active_colors());
+        let _ = apply_styles(&self.styles);
     }
 
     /// Reads the file again ("Reload JSON"): on a background thread on the desktop, from
@@ -761,11 +833,12 @@ impl GrayPaletteStore {
 /// The palette as the theme should use it, from the app-wide store; called whenever the look is
 /// applied. Returns whether the theme table changed.
 pub(crate) fn apply(cx: &mut App) -> bool {
-    let colors = cx
-        .try_global::<GlobalGrayPalette>()
-        .map(|global| global.0.read(cx).styles.active_colors())
-        .unwrap_or([None; GRAY_PALETTE_SLOT_COUNT]);
-    theme::set_gray_palette(colors)
+    cx.try_global::<GlobalGrayPalette>()
+        .map(|global| apply_styles(&global.0.read(cx).styles))
+        .unwrap_or_else(|| {
+            let _ = theme::set_gray_border_styles(false, false);
+            theme::set_gray_palette([None; GRAY_PALETTE_SLOT_COUNT])
+        })
 }
 
 #[cfg(not(target_family = "wasm"))]

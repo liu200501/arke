@@ -95,6 +95,8 @@ pub(crate) fn tile_shell(
     ring: bool,
     focused: bool,
 ) -> Stateful<Div> {
+    let selected_dashed = theme::row_selected_border_dashed();
+    let hover_dashed = theme::row_hover_border_dashed();
     tile.group(item_group(ix))
         .relative()
         .w(width)
@@ -116,10 +118,16 @@ pub(crate) fn tile_shell(
         // Selected and pointed-at tiles follow the list's own row colors, Everything style
         // included.
         .when(selected, |d| {
-            d.border_2()
+            let d = d
+                .border_2()
                 .border_color(theme::row_selected_border())
                 .bg(theme::row_selected_bg())
-                .shadow(theme::row_selected_glow())
+                .shadow(theme::row_selected_glow());
+            if selected_dashed {
+                d.border_dashed()
+            } else {
+                d
+            }
         })
         .when(!selected, |d| {
             let hover_border = !(ring && focused);
@@ -128,7 +136,12 @@ pub(crate) fn tile_shell(
                     .bg(theme::row_hover_bg())
                     .text_color(theme::row_hover_text());
                 if hover_border {
-                    s.border_color(theme::row_hover_border())
+                    let s = s.border_color(theme::row_hover_border());
+                    if hover_dashed {
+                        s.border_dashed()
+                    } else {
+                        s
+                    }
                 } else {
                     s
                 }

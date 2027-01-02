@@ -1544,6 +1544,9 @@ pub(crate) struct Settings {
     /// Modifier for wheel navigation over the file list: wheel up goes Forward, wheel down goes
     /// Back. 0 = Alt (default), 1 = Ctrl, 2 = Shift, 3 = Win/Meta.
     pub(crate) wheel_nav_modifier: u8,
+    /// How readily modifier+wheel navigation steps: 1 (needs several notches) to 10 (a light
+    /// touch); 5 is the original one-notch-per-step feel.
+    pub(crate) wheel_nav_sensitivity: u8,
     /// Sizes in base 1000 instead of 1024 (the Windows default).
     pub(crate) decimal_sizes: bool,
     /// The Size column shows every size in KB, like File Explorer (#1049).
@@ -1833,6 +1836,7 @@ impl Default for Settings {
             show_bitrate: Col::Bitrate.shown_by_default(),
             column_order: Vec::new(),
             wheel_nav_modifier: 0,
+            wheel_nav_sensitivity: 5,
             decimal_sizes: false,
             kb_sizes: false,
             tray_icon: true,

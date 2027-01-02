@@ -993,11 +993,17 @@ impl PreviewPane {
                     .rounded(theme::r_8())
                     .cursor_pointer()
                     .when(active, |d| {
-                        d.border_2()
+                        let d = d
+                            .border_2()
                             .border_color(theme::row_selected_border())
                             .bg(theme::row_selected_bg())
                             .text_color(theme::row_selected_text())
-                            .shadow(theme::row_selected_glow())
+                            .shadow(theme::row_selected_glow());
+                        if theme::row_selected_border_dashed() {
+                            d.border_dashed()
+                        } else {
+                            d
+                        }
                     })
                     .when(!active, |d| {
                         d.when(is_dir, |d| d.text_color(theme::text_subtle()))

@@ -34,6 +34,8 @@ pub(super) struct NavState {
     /// Back or forward is switching panes itself: not a new step.
     replaying: bool,
     swipe: Swipe,
+    /// Modifier + wheel navigation's accumulated notches and last event.
+    wheel: WheelNav,
     /// Sideways scrolling as it comes, for the log: what a touchpad sends for a swipe differs
     /// between drivers (#1635), so the first messages of each burst are written down.
     heard: Heard,
@@ -67,6 +69,23 @@ struct Swipe {
 /// A row of an open menu, held by a test (`Workspace::menu_row_for_test`).
 #[cfg(test)]
 pub(crate) struct MenuRow(pub(in crate::workspace) super::sidebar::SidebarAction);
+
+/// Modifier+wheel navigation's accumulator: wheel events come in fractions of a notch on
+/// precision touchpads, and the sensitivity setting decides how many notches one step needs.
+#[derive(Default)]
+struct WheelNav {
+    /// Accumulated signed notches: positive up (forward), negative down (back).
+    lines: f32,
+    last: Option<Instant>,
+}
+
+/// Notches needed for one navigation step at sensitivity 1..=10. Level 5 is one notch, the
+/// original feel; lower levels need several notches, higher ones a lighter touch.
+const WHEEL_NAV_THRESHOLDS: [f32; 10] = [3.0, 2.5, 2.0, 1.5, 1.0, 0.75, 0.55, 0.4, 0.3, 0.2];
+/// Pixels in one mouse-wheel notch, for pixel-based scroll deltas.
+const WHEEL_NOTCH_PX: f32 = 120.;
+/// A pause longer than this starts a new wheel burst, so stray old notches don't add up.
+const WHEEL_GAP: Duration = Duration::from_millis(300);
 
 /// A pause longer than this starts a new swipe.
 const SWIPE_GAP: Duration = Duration::from_millis(250);
@@ -330,10 +349,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let modifier = SettingsStore::global(cx)
-            .read(cx)
-            .settings
-            .wheel_nav_modifier;
+        let settings = SettingsStore::global(cx);
+        let guard = settings.read(cx);
+        let modifier = guard.settings.wheel_nav_modifier;
+        let sensitivity = guard.settings.wheel_nav_sensitivity.clamp(1, 10);
+        drop(guard);
         let m = &event.modifiers;
         if m.number_of_modifiers() != 1
             || !match modifier {
@@ -343,17 +363,37 @@ impl Workspace {
                 _ => m.alt,
             }
         {
+            self.nav.wheel = WheelNav::default();
             return false;
         }
         let dy = match event.delta {
             ScrollDelta::Lines(p) => p.y,
-            ScrollDelta::Pixels(p) => f32::from(p.y),
+            ScrollDelta::Pixels(p) => f32::from(p.y) / WHEEL_NOTCH_PX,
         };
-        // Wheel up is a positive delta in GPUI: Forward. Wheel down is Back.
         if dy == 0. {
+            self.nav.wheel = WheelNav::default();
             return false;
         }
-        self.go_in_history(dy < 0., window, cx);
+        let now = Instant::now();
+        let wheel = &mut self.nav.wheel;
+        let same_direction = wheel.lines == 0. || (wheel.lines > 0.) == (dy > 0.);
+        if !same_direction
+            || wheel
+                .last
+                .is_none_or(|last| now.duration_since(last) > WHEEL_GAP)
+        {
+            wheel.lines = 0.;
+        }
+        wheel.last = Some(now);
+        wheel.lines += dy;
+        let threshold = WHEEL_NAV_THRESHOLDS[usize::from(sensitivity) - 1];
+        if wheel.lines.abs() < threshold {
+            return true;
+        }
+        // Wheel up is a positive delta in GPUI: Forward. Wheel down is Back.
+        let back = wheel.lines < 0.;
+        wheel.lines = 0.;
+        self.go_in_history(back, window, cx);
         true
     }
 

@@ -601,6 +601,7 @@ impl Explorer {
             } else {
                 self.display.alternating_rows && row % 2 == 1
             },
+            false,
             None,
         );
         shell

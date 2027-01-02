@@ -1707,6 +1707,15 @@ pub(super) static ROWS: &[Row] = &[
         &s.wheel_nav_modifier.min(3)
     ))),
     Row::new(
+        (P::Integration, G::UniqueNav, 20),
+        "unique-wheel-nav-sensitivity",
+        "settings.unique_wheel_nav_sensitivity",
+        unique::wheel_nav_sensitivity,
+    )
+    .sub()
+    .words(&["wheel", "scroll", "sensitivity", "speed", "navigation"])
+    .holds(plain!(wheel_nav_sensitivity, unique::wheel_sensitivity_words)),
+    Row::new(
         (P::Integration, G::UniqueSidebar, 10),
         "unique-sidebar-click-expand",
         "settings.unique_sidebar_click_expand",

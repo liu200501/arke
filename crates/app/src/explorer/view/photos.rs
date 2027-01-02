@@ -767,12 +767,16 @@ fn selection_layer(state: TileState, radius: Pixels, group: &SharedString) -> An
         .border_1()
         .border_color(theme::clear());
     if state.selected {
-        return layer
+        let d = layer
             .border_2()
             .border_color(theme::row_selected_border())
             .bg(theme::row_selected_bg())
-            .shadow(theme::row_selected_glow())
-            .into_any_element();
+            .shadow(theme::row_selected_glow());
+        return if theme::row_selected_border_dashed() {
+            d.border_dashed().into_any_element()
+        } else {
+            d.into_any_element()
+        };
     }
     if state.cursor && state.focused {
         return layer
@@ -780,10 +784,17 @@ fn selection_layer(state: TileState, radius: Pixels, group: &SharedString) -> An
             .border_color(theme::signal_line())
             .into_any_element();
     }
+    let hover_dashed = theme::row_hover_border_dashed();
     layer
-        .group_hover(group.clone(), |s| {
-            s.bg(theme::row_hover_bg())
-                .border_color(theme::row_hover_border())
+        .group_hover(group.clone(), move |s| {
+            let s = s
+                .bg(theme::row_hover_bg())
+                .border_color(theme::row_hover_border());
+            if hover_dashed {
+                s.border_dashed()
+            } else {
+                s
+            }
         })
         .into_any_element()
 }

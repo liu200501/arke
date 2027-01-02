@@ -600,7 +600,7 @@ pub fn list_style() -> u8 {
 
 /// The slots of the dark file-list gray palette (Settings › Integration › "独有改动"), in the
 /// order the JSON file lists them.
-pub const GRAY_PALETTE_SLOT_COUNT: usize = 13;
+pub const GRAY_PALETTE_SLOT_COUNT: usize = 16;
 pub const GRAY_PALETTE_SLOTS: [&str; GRAY_PALETTE_SLOT_COUNT] = [
     "surface",
     "deep",
@@ -615,6 +615,9 @@ pub const GRAY_PALETTE_SLOTS: [&str; GRAY_PALETTE_SLOT_COUNT] = [
     "text_secondary",
     "text_selected",
     "selected_border",
+    "hover_border",
+    "column_odd",
+    "column_even",
 ];
 const GRAY_SURFACE: usize = 0;
 const GRAY_DEEP: usize = 1;
@@ -629,6 +632,9 @@ const GRAY_TEXT_PRIMARY: usize = 9;
 const GRAY_TEXT_SECONDARY: usize = 10;
 const GRAY_TEXT_SELECTED: usize = 11;
 const GRAY_SELECTED_BORDER: usize = 12;
+const GRAY_HOVER_BORDER: usize = 13;
+const GRAY_COLUMN_ODD: usize = 14;
+const GRAY_COLUMN_EVEN: usize = 15;
 
 /// Explicit colors (`0xRRGGBB`) for the Everything dark list; `None` falls back to the theme's
 /// own derivation. Applied by `gray_palette.rs`, which owns the JSON file.
@@ -646,6 +652,33 @@ pub fn set_gray_palette(colors: [Option<u32>; GRAY_PALETTE_SLOT_COUNT]) -> bool 
     drop(slot);
     LOOK.fetch_add(1, Ordering::Relaxed);
     true
+}
+
+/// Whether the selected/hovered row outlines of the gray palette are dashed.
+static GRAY_HOVER_BORDER_DASHED: AtomicBool = AtomicBool::new(false);
+static GRAY_SELECTED_BORDER_DASHED: AtomicBool = AtomicBool::new(false);
+
+/// Sets the gray palette's border line styles. Returns whether they changed.
+pub fn set_gray_border_styles(hover_dashed: bool, selected_dashed: bool) -> bool {
+    let hover_changed = GRAY_HOVER_BORDER_DASHED.swap(hover_dashed, Ordering::Relaxed) != hover_dashed;
+    let selected_changed =
+        GRAY_SELECTED_BORDER_DASHED.swap(selected_dashed, Ordering::Relaxed) != selected_dashed;
+    if hover_changed || selected_changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+        true
+    } else {
+        false
+    }
+}
+
+/// Whether the hovered-row outline is dashed in the dark gray-palette list.
+pub fn row_hover_border_dashed() -> bool {
+    is_dark() && GRAY_HOVER_BORDER_DASHED.load(Ordering::Relaxed)
+}
+
+/// Whether the selected-row outline is dashed in the dark gray-palette list.
+pub fn row_selected_border_dashed() -> bool {
+    is_dark() && GRAY_SELECTED_BORDER_DASHED.load(Ordering::Relaxed)
 }
 
 /// The slot of a JSON color name, if it is one of [`GRAY_PALETTE_SLOTS`].
@@ -687,6 +720,9 @@ pub fn gray_palette_default_hex(slot: usize) -> u32 {
         GRAY_TEXT_SECONDARY => pack(mix(surface, ink, palette.a_muted)),
         GRAY_TEXT_SELECTED => 0x00ff_ffff,
         GRAY_SELECTED_BORDER => 0xf5f5f5,
+        GRAY_HOVER_BORDER => pack(mix(surface, hex(0xffffff), 0.45)),
+        GRAY_COLUMN_ODD => on_surface(0.035),
+        GRAY_COLUMN_EVEN => pack(surface),
         _ => pack(surface),
     }
 }
@@ -2145,7 +2181,8 @@ pub fn row_hover_border() -> Rgba {
     match list_style() {
         2 => {
             if is_dark() {
-                alpha(hex(0xffffff), 0.45)
+                gray_override(GRAY_HOVER_BORDER)
+                    .unwrap_or_else(|| alpha(hex(0xffffff), 0.45))
             } else {
                 alpha(p().ink, 0.25)
             }
@@ -2547,6 +2584,23 @@ pub fn row_stripe_even() -> Rgba {
                 hex(0xffffff)
             }
         }
+    }
+}
+
+/// Odd-row background of the current column in Column View. Its own palette slots fall back to
+/// the regular row stripes.
+pub fn column_row_stripe() -> Rgba {
+    match list_style() {
+        2 => gray_override(GRAY_COLUMN_ODD).unwrap_or_else(row_stripe),
+        _ => row_stripe(),
+    }
+}
+
+/// Even-row background of the current column in Column View.
+pub fn column_row_stripe_even() -> Rgba {
+    match list_style() {
+        2 => gray_override(GRAY_COLUMN_EVEN).unwrap_or_else(row_stripe_even),
+        _ => row_stripe_even(),
     }
 }
 
