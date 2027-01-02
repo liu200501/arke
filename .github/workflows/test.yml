@@ -1,4 +1,4 @@
-﻿name: 测试
+name: 测试
 
 on:
   # 只由 AI 在 main 上手动触发：先验证 main 的代码，再把缓存写入默认分支。
@@ -17,7 +17,7 @@ jobs:
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
