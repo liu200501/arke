@@ -11048,6 +11048,24 @@ settings.unique_gray_open_json:
   uk: Відкрити файл JSON
   sk: Otvoriť súbor JSON
   cs: Otevřít soubor JSON
+settings.unique_gray_copy_all_json:
+  en: Copy all JSON
+  zh-TW: 複製全部 JSON
+  zh-CN: 复制全部 JSON
+  de: Gesamtes JSON kopieren
+  es: Copiar todo el JSON
+  pt-BR: Copiar todo o JSON
+  ja: すべての JSON をコピー
+  ru: Копировать весь JSON
+  fr: Copier tout le JSON
+  ko: 전체 JSON 복사
+  th: คัดลอก JSON ทั้งหมด
+  vi: Sao chép toàn bộ JSON
+  it: Copia tutto il JSON
+  pl: Kopiuj cały JSON
+  uk: Копіювати весь JSON
+  sk: Kopírovať celý JSON
+  cs: Zkopírovat celý JSON
 settings.unique_gray_reload_json:
   en: Reload JSON
   zh-TW: 重新載入 JSON

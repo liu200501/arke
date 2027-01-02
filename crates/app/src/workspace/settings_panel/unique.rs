@@ -1586,6 +1586,16 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
                 window.refresh();
             },
         ));
+        let copy_store = store.clone();
+        footer = footer.child(text_button(
+            "gray-copy-all-json",
+            t!("settings.unique_gray_copy_all_json"),
+            move |_, window, cx| {
+                let text = copy_store.read(cx).full_json_text();
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                window.refresh();
+            },
+        ));
     }
     footer = footer.child(reload).child(reset_all);
 

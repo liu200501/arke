@@ -72,6 +72,21 @@ impl Palette {
             selected_border_dashed: self.selected_border_dashed,
         }
     }
+
+    /// Like [`Self::stored`], but spells out every slot's effective color (including defaults).
+    fn stored_all(&self, name: &str) -> StoredStyle {
+        let colors = theme::GRAY_PALETTE_SLOTS
+            .iter()
+            .enumerate()
+            .map(|(slot, key)| ((*key).to_owned(), hex_of(self.effective(slot))))
+            .collect();
+        StoredStyle {
+            name: name.to_owned(),
+            colors,
+            hover_border_dashed: self.hover_border_dashed,
+            selected_border_dashed: self.selected_border_dashed,
+        }
+    }
 }
 
 /// One saved style preset: its optional custom name and its colors.
@@ -154,6 +169,18 @@ impl Styles {
                 .styles
                 .iter()
                 .map(|style| style.palette.stored(&style.name))
+                .collect(),
+        }
+    }
+
+    fn stored_all(&self) -> Stored {
+        Stored {
+            version: VERSION,
+            active: self.active,
+            styles: self
+                .styles
+                .iter()
+                .map(|style| style.palette.stored_all(&style.name))
                 .collect(),
         }
     }
@@ -674,6 +701,12 @@ impl GrayPaletteStore {
     /// The palette as the JSON file holds it, for the web build's text box and export.
     pub(crate) fn json_text(&self) -> String {
         serde_json::to_string_pretty(&stored_of(&self.styles)).unwrap_or_default()
+    }
+
+    /// Complete JSON for the active palette: every style and all 16 effective colors spelled out,
+    /// including values still using the theme defaults. Valid for both copying and importing back.
+    pub(crate) fn full_json_text(&self) -> String {
+        serde_json::to_string_pretty(&self.styles.stored_all()).unwrap_or_default()
     }
 
     /// Sets one color (`0xRRGGBB`) on the active style and saves; the theme updates at once.
