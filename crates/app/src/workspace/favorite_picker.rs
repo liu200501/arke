@@ -220,7 +220,7 @@ fn type_column_width() -> gpui::Pixels {
 }
 
 impl Workspace {
-    pub(super) fn open_favorite_picker(
+    pub(crate) fn open_favorite_picker(
         &mut self,
         scope: FavoritePickerScope,
         window: &mut Window,
@@ -231,10 +231,10 @@ impl Workspace {
             let store = store.read(cx);
             let settings = &store.settings;
             let places = self.active_view().read(cx).places.clone();
-            let tiles = settings.tiles(places.as_slice());
+            let tiles = settings.tiles(&places);
             let make = |path: &PathBuf, checked: bool| {
                 let file = settings.is_favorite_file(path);
-                let label = favorite_label(settings, places.as_slice(), path);
+                let label = favorite_label(settings, &places, path);
                 let type_text = if file {
                     path.extension()
                         .map(|ext| ext.to_string_lossy().to_ascii_uppercase())
@@ -276,12 +276,13 @@ impl Workspace {
         &mut self,
         _: &Entity<FavoritePickerDialog>,
         event: &FavoritePickerEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
             FavoritePickerEvent::Closed => {
                 self.favorite_picker = None;
+                window.focus(&self.focus_handle(cx), cx);
                 cx.notify();
             }
             FavoritePickerEvent::Save { scope, checked } => {
@@ -301,6 +302,7 @@ impl Workspace {
                     );
                 });
                 self.favorite_picker = None;
+                window.focus(&self.focus_handle(cx), cx);
                 cx.notify();
             }
         }
@@ -326,6 +328,7 @@ impl Render for FavoritePickerDialog {
             .map(|(ix, entry)| (ix, entry.clone()))
             .collect();
         rows.sort_by(|(_, a), (_, b)| self.compare(a, b));
+        let this = cx.entity().downgrade();
 
         let name_head = format!("{}{}", t!("sidebar.picker_name"), self.arrow(SortKey::Name));
         let type_head = format!("{}{}", t!("sidebar.picker_type"), self.arrow(SortKey::Type));
@@ -392,6 +395,7 @@ impl Render for FavoritePickerDialog {
             for (ix, entry) in rows {
                 let label = entry.label.clone();
                 let type_text = entry.type_text.clone();
+                let this = this.clone();
                 let row = div()
                     .flex()
                     .flex_none()
@@ -406,12 +410,14 @@ impl Render for FavoritePickerDialog {
                             .px(theme::s_8())
                             .text_size(theme::fs_13())
                             .text_color(theme::text())
-                            .on_toggle(cx.listener(move |this, want, _, cx| {
-                                if let Some(entry) = this.entries.get_mut(ix) {
-                                    entry.checked = want;
-                                }
-                                cx.notify();
-                            }))
+                            .on_toggle(move |want, _, cx| {
+                                let _ = this.update(cx, |this, cx| {
+                                    if let Some(entry) = this.entries.get_mut(ix) {
+                                        entry.checked = want;
+                                    }
+                                    cx.notify();
+                                });
+                            })
                             .child(
                                 div()
                                     .flex_1()

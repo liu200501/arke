@@ -980,9 +980,9 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
     ),
     (
         "workspace/sidebar/groups.rs",
-        2,
+        3,
         0,
-        "a group of favorites: a favorite into it, the groups reordered",
+        "a group of favorites: a favorite into its title or frame, the groups reordered",
     ),
     (
         "workspace/sidebar/layout.rs",

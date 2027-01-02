@@ -585,7 +585,7 @@ impl Sidebar {
             .iter()
             .map(|p| arke_core::path::key(p))
             .collect();
-        for (local, ((path, (label, icon, file)), custom)) in
+        for ((local, path), ((label, icon, file), custom)) in
             paths.iter().enumerate().zip(looks.into_iter().zip(customs))
         {
             if crate::settings::Settings::is_excluded_key(path, &excluded) {
@@ -644,7 +644,10 @@ impl Sidebar {
                 self.favorite_drag.rows.item(
                     key,
                     div()
-                        .id(("pinned", ix, group))
+                        .id(format!(
+                            "pinned-{ix}-{}",
+                            group.map_or_else(|| "-".to_owned(), |g| g.to_string())
+                        ))
                         .flex()
                         .flex_col()
                         .child(row)

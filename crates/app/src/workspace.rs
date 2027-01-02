@@ -35,7 +35,7 @@ mod dialogs;
 mod drag_watch;
 mod edit_layout;
 mod events;
-mod favorite_picker;
+pub(crate) mod favorite_picker;
 mod follow_rename;
 mod fresh;
 mod full_page;

@@ -3324,7 +3324,7 @@ fn apply_to_fake_fs(fs: &Arc<FakeFs>, shell: &FakeShell) {
                     p.parent().unwrap(),
                     p.file_name().unwrap().to_str().unwrap(),
                 );
-                fs.remove(dir, name);
+                fs.remove_dir(p);
                 fs.emit_changed(dir, &[name]);
             }
         }

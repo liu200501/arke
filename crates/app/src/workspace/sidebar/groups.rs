@@ -408,6 +408,11 @@ impl Sidebar {
                     this.pin_over_list(first, e, cx);
                 }),
             )
+            .on_drop(
+                self.on_window(move |this, dragged: &DraggedPin, window, cx| {
+                    this.drop_pin_in_list(dragged, first, window, cx);
+                }),
+            )
     }
 
     /// What open group `ix` shows while it has no favorites.

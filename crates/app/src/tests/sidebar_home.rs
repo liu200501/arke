@@ -33,13 +33,11 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
     );
     run_command(&view, cx, MenuCommand::TogglePin);
     // One entry: goes to a free tile (one after the default Desktop), not the list.
+    let add = t!("sidebar.add_favorite").into_owned();
     assert_eq!(
-        labels
-            .iter()
-            .filter(|l| l.to_lowercase().contains("favorite"))
-            .count(),
+        labels.iter().filter(|l| **l == add).count(),
         1,
-        "a single \"Add to favorites\" item: {labels:?}"
+        "a single \"{add}\" item: {labels:?}"
     );
     assert_eq!(
         settings(cx).favorites,

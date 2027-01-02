@@ -3518,19 +3518,19 @@ access.fav_add:
   zh-TW: "Q"
   zh-CN: "Q"
   de: "A"
-  es: "F"
+  es: "Q"
   pt-BR: "F"
   ja: "Q"
-  ru: "Н"
-  fr: "F"
+  ru: "Q"
+  fr: "K"
   ko: "Q"
   th: "Q"
-  vi: "Y"
+  vi: "ê"
   it: U
   pl: U
   uk: Д
   sk: P
-  cs: B
+  cs: Q
 access.fav_remove:
   en: "Q"
   zh-TW: "Q"
@@ -3557,17 +3557,17 @@ access.fav_file_add:
   zh-TW: "Q"
   zh-CN: "Q"
   de: "U"
-  es: "F"
+  es: "Q"
   pt-BR: "V"
   ja: "Q"
-  ru: "Н"
+  ru: "Q"
   fr: "U"
   ko: "Q"
   th: "Q"
-  vi: "Y"
+  vi: "ê"
   it: U
   pl: U
-  uk: Б
+  uk: Q
   sk: P
   cs: T
 access.fav_file_remove:

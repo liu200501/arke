@@ -505,6 +505,35 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog:settings-column-order-dialog"],
     },
     Surface {
+        name: "favorite picker",
+        kind: Kind::Dialog,
+        open: |ws, cx| {
+            cx.update(|_, cx| {
+                crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+                    s.update(
+                        |st| {
+                            st.pinned = vec![PathBuf::from(r"C:\w\sub")];
+                            st.favorite_groups = vec![crate::settings::FavoriteGroup {
+                                name: "Work".to_owned(),
+                                collapsed: false,
+                                items: vec![PathBuf::from(r"C:\w\sub")],
+                            }];
+                        },
+                        cx,
+                    );
+                });
+            });
+            ws.update_in(cx, |ws, window, cx| {
+                ws.open_favorite_picker(
+                    crate::workspace::favorite_picker::FavoritePickerScope::Release,
+                    window,
+                    cx,
+                );
+            });
+        },
+        sources: &["dialog:fav-picker-dialog"],
+    },
+    Surface {
         name: "list of tags",
         kind: Kind::Dialog,
         // As F6 opens it, from the list of files.
@@ -1477,6 +1506,7 @@ keyboard_reach_tests! {
     remove_arke_by_keyboard => "remove Arke",
     reset_settings_by_keyboard => "reset settings",
     column_order_dialog_by_keyboard => "column order dialog",
+    favorite_picker_by_keyboard => "favorite picker",
     command_palette_by_keyboard => "command palette",
     highlights_by_keyboard => "highlights",
     tag_list_by_keyboard => "list of tags",

@@ -49,9 +49,9 @@ impl Settings {
         };
         let from = self.pinned.iter().position(|p| p == path);
         // Taken out of a zone before, it leaves the places in this one as they are, so it goes
-        // behind the one there to stand where it was put.
-        let zone = |ix| self.row_slot(ix, false).group();
-        let behind = from.is_some_and(|from| from < ix && zone(from) != zone(ix));
+        // behind the one there to stand where it was put. In the same zone a move from before a
+        // slot is counted with the favorite itself still there, so it goes behind that one too.
+        let behind = from.is_some_and(|from| from < ix);
         self.row_slot(ix, behind)
     }
 

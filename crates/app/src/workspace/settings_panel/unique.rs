@@ -1133,6 +1133,7 @@ fn border_style_segments(
         div()
             .id(SharedString::from(format!("{id}-{suffix}")))
             .debug_selector(move || format!("{id}-{suffix}"))
+            .key_stop()
             .a11y(gpui::Role::RadioButton, a11y_label)
             .aria_toggled(crate::a11y::toggled(active))
             .h(theme::h_ctl_sm())
@@ -1462,9 +1463,11 @@ pub(super) fn gray_palette(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
 
         let mut controls = div()
             .flex()
+            .flex_wrap()
             .items_center()
+            .justify_end()
+            .min_w_0()
             .gap(theme::s_8())
-            .flex_none()
             .child(swatch)
             .child(code);
         if key == "hover_border" {
