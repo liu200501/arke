@@ -110,8 +110,11 @@ fn without_groups_the_list_is_as_it_was(cx: &mut TestAppContext) {
     refresh(cx);
     assert!(drawn(cx, "fav-group-0"));
     let with = rows(cx);
-    assert_eq!(with[..2], before[..2], "the others stay where they are");
-    assert!(with[2].top() > before[2].top(), "under its title");
+    assert!(
+        with[0].top() > before[0].top() && with[1].top() > before[1].top(),
+        "the ungrouped rows move under the group"
+    );
+    assert!(with[2].top() < with[0].top(), "the group sits above the list");
     assert!(
         (with[2].left() - before[2].left()).abs() < px(8.),
         "not indented for the group"
@@ -233,9 +236,10 @@ fn a_deleted_group_leaves_its_favorites_and_can_be_undone(cx: &mut TestAppContex
     side_menus::right_click(cx, "fav-group-title-0");
     let delete = t!("sidebar.delete_group");
     let rename = t!("menu.rename");
+    let add = t!("sidebar.add_to_group");
     assert_eq!(
         side_menus::labels(cx),
-        Some(vec![rename.into_owned(), delete.to_string()])
+        Some(vec![add.into_owned(), rename.into_owned(), delete.to_string()])
     );
     pick(cx, &delete);
     assert_eq!(groups(cx), ["Home: e"]);
@@ -466,15 +470,19 @@ fn the_keyboard_does_all_of_it_on_a_title(cx: &mut TestAppContext) {
     assert_eq!(super::sidebar_keys::keyboard_stop(cx), "sidebar");
 
     key(cx, "shift-f10");
-    let rows = [t!("menu.rename"), t!("sidebar.delete_group")];
+    let rows = [
+        t!("sidebar.add_to_group"),
+        t!("menu.rename"),
+        t!("sidebar.delete_group"),
+    ];
     assert_eq!(
         side_menus::labels(cx),
         Some(rows.map(std::borrow::Cow::into_owned).to_vec())
     );
 }
 
-/// Shift+Alt with the arrows takes a favorite on into the open group beside its own place and back
-/// out, and says which group it is in when that changes.
+/// Shift+Alt with the arrows takes a favorite on through the groups and the ungrouped list, and
+/// says which group it is in when that changes.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn the_keyboard_moves_a_favorite_through_the_groups(cx: &mut TestAppContext) {
@@ -484,23 +492,35 @@ fn the_keyboard_moves_a_favorite_through_the_groups(cx: &mut TestAppContext) {
     key(cx, "f6");
     let row = r"ftree-0-C:\w\b";
     walk_to(&ws, cx, row);
-    key(cx, "alt-shift-down");
-    assert_eq!(groups(cx)[0], "Work: b c d");
+    // Up in the ungrouped list: `b` goes before `a`.
+    key(cx, "alt-shift-up");
+    assert_eq!(current(cx).pinned, paths("b a c d e"));
+    assert_eq!(groups(cx), ["Work: c d", "Home: e"]);
+    // Past the top of the list, up into the last group above it.
+    key(cx, "alt-shift-up");
+    assert_eq!(groups(cx), ["Work: c d", "Home: e b"]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(row));
-    assert!(told(cx, &item_label("Work", &[place(1, 3)])));
-    key(cx, "alt-shift-down");
-    assert_eq!(groups(cx)[0], "Work: c b d");
-    assert!(told(cx, &place(2, 3)));
-    key(cx, "alt-shift-end");
+    assert!(told(cx, &item_label("Home", &[place(2, 2)])));
+    // Within Home it swaps with `e`.
+    key(cx, "alt-shift-up");
+    assert_eq!(groups(cx), ["Work: c d", "Home: b e"]);
+    assert!(told(cx, &place(1, 2)));
+    // Past Home's top, into the group above it.
+    key(cx, "alt-shift-up");
+    assert_eq!(groups(cx), ["Work: c d b", "Home: e"]);
+    assert!(told(cx, &item_label("Work", &[place(3, 3)])));
+    assert_eq!(current(cx).pinned, paths("a c d b e"));
+    // Down again: into Home, through it, and down into the ungrouped list below.
     key(cx, "alt-shift-down");
     assert_eq!(groups(cx), ["Work: c d", "Home: b e"]);
     assert!(told(cx, &item_label("Home", &[place(1, 2)])));
-    key(cx, "alt-shift-up");
-    assert_eq!(groups(cx), ["Work: c d b", "Home: e"]);
-    key(cx, "alt-shift-home");
-    key(cx, "alt-shift-up");
-    assert_eq!(current(cx).pinned, paths("a b c d e"));
-    let none = item_label(&t!("sidebar.no_group"), &[place(2, 2)]);
+    key(cx, "alt-shift-down");
+    assert_eq!(groups(cx), ["Work: c d", "Home: e b"]);
+    assert!(told(cx, &place(2, 2)));
+    key(cx, "alt-shift-down");
+    assert_eq!(groups(cx), ["Work: c d", "Home: e"]);
+    assert_eq!(current(cx).pinned, paths("b a c d e"));
+    let none = item_label(&t!("sidebar.no_group"), &[place(1, 2)]);
     assert!(told(cx, &none));
 }
 
@@ -561,13 +581,14 @@ fn the_rail_sets_the_groups_apart(cx: &mut TestAppContext) {
         st.sidebar_collapsed = true;
     });
     refresh(cx);
-    let tops: Vec<Pixels> = ["a", "b", "c", "d", "e"]
+    // Groups come first (Work c d, Home e), then the ungrouped list (a b), a gap between parts.
+    let tops: Vec<Pixels> = ["c", "d", "e", "a", "b"]
         .iter()
         .map(|name| bounds(cx, &format!("rail {name}")).top())
         .collect();
     let steps: Vec<Pixels> = tops.windows(2).map(|w| w[1] - w[0]).collect();
-    assert_eq!(steps[2], steps[0], "c and d are in one group");
-    assert!(steps[1] > steps[0] && steps[3] > steps[0], "{steps:?}");
+    assert_eq!(steps[0], steps[3], "c d and a b each share a part");
+    assert!(steps[1] > steps[0] && steps[2] > steps[0], "{steps:?}");
 }
 
 /// A group made, folded or named in one window is so in the others.
