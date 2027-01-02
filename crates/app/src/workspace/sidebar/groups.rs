@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The groups of favorites (#1272, #1026), under the ungrouped ones: each a block framed as the
+//! The groups of favorites (#1272, #1026), above the ungrouped ones: each a block framed as the
 //! tiles are, its title at the top and its favorites under it, drawn as they are outside of one.
 //! Folded, it is one bar with how many it holds.
 //!
@@ -11,7 +11,6 @@
 //! is in it (a row, the title) hears of the same move after it and says better where. A title
 //! drags its group among the others, live, as the favorites do (`pin_drag.rs`).
 
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -39,8 +38,8 @@ pub(super) struct GroupBlock {
     name: SharedString,
     /// Only its title is drawn.
     pub(super) folded: bool,
-    /// Its favorites, among all in the list.
-    pub(super) rows: Range<usize>,
+    /// Its favorites, in its own order (a favorite may also be in another group).
+    pub(super) items: Vec<PathBuf>,
 }
 
 /// A group being dragged by its title.
@@ -84,6 +83,10 @@ pub(super) fn group_key(name: &str) -> SharedString {
 fn group_menu(name: &str) -> Vec<SidebarRow> {
     vec![
         row(
+            t!("sidebar.add_to_group"),
+            SidebarAction::AddToGroup(name.to_owned()),
+        ),
+        row(
             t!("menu.rename"),
             SidebarAction::RenameGroup(name.to_owned()),
         ),
@@ -117,28 +120,21 @@ impl Sidebar {
     /// The groups as they are drawn now: one whose favorite is being renamed is open, so the box
     /// shows (Rename from Home).
     pub(super) fn group_blocks(&self, settings: &Settings) -> Vec<GroupBlock> {
-        let mut end = settings.ungrouped();
         settings
             .favorite_groups
             .iter()
-            .map(|group| {
-                let rows = end..end + group.items.len();
-                end = rows.end;
-                GroupBlock {
-                    name: group.name.clone().into(),
-                    folded: group.collapsed && !self.renames_one_of(&group.items),
-                    rows,
-                }
+            .map(|group| GroupBlock {
+                name: group.name.clone().into(),
+                folded: group.collapsed && !self.renames_one_of(&group.items),
+                items: group.items.clone(),
             })
             .collect()
     }
 
-    /// The groups `blocks` of the favorites `pinned`, each one item of the places' list, the first
-    /// of them item `at`.
+    /// The groups `blocks`, each one item of the places' list, the first of them item `at`.
     pub(super) fn render_groups(
         &self,
         blocks: Vec<GroupBlock>,
-        pinned: &[PathBuf],
         current: Option<&Path>,
         at: usize,
         cx: &mut Context<Self>,
@@ -152,7 +148,7 @@ impl Sidebar {
                     self.tiles_scroll().scroll_to_item(at + ix);
                 }
                 let key = PlaceRow::Group(block.name.to_string());
-                let block = self.render_group(ix, &block, pinned, current, cx);
+                let block = self.render_group(ix, &block, current, cx);
                 self.favorite_drag.rows.item(key, block)
             })
             .collect()
@@ -191,7 +187,7 @@ impl Sidebar {
             vec![self.empty_hint(ix)]
         } else {
             let title = group_key(&block.name);
-            self.list_rows(items, block.rows.start, Some(&title), current, cx)
+            self.list_rows(items, 0, Some(&title), Some(ix), current, cx)
         };
         // Just opened by its title: they drop in under it, like a section's.
         let (cued, cue) = &self.group_cue;
@@ -210,11 +206,10 @@ impl Sidebar {
         &self,
         ix: usize,
         block: &GroupBlock,
-        pinned: &[PathBuf],
         current: Option<&Path>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let items = &pinned[block.rows.clone()];
+        let items = &block.items;
         let folded = block.folded;
         let lit = self.group_takes(ix, items, cx);
         // Dragged itself: its place stays, drawn as the gap where it lands.
@@ -306,7 +301,7 @@ impl Sidebar {
 
     /// A group's title. A click folds the group or opens it (remembered), and it drags the group.
     fn group_title(&self, ix: usize, block: &GroupBlock, cx: &mut Context<Self>) -> AnyElement {
-        let (name, folded, count) = (&block.name, block.folded, block.rows.len());
+        let (name, folded, count) = (&block.name, block.folded, block.items.len());
         let renaming = self.group_rename_box(name);
         let cut_tip = if renaming.is_none() {
             self.title_tip(name, folded, cx)
@@ -550,15 +545,28 @@ impl Workspace {
         };
         self.move_pin(path, to, cx);
         let settings = &SettingsStore::global(cx).read(cx).settings;
-        let Some(now) = settings.listed_slot(path) else {
-            return;
+        // Where it landed: in the group it was moved to (it may be in several), or among the
+        // ungrouped ones.
+        let now = match to.group() {
+            Some(group) => PinSlot::Group {
+                group,
+                at: settings
+                    .favorite_groups
+                    .get(group)
+                    .and_then(|g| g.items.iter().position(|p| p == path))
+                    .unwrap_or(0),
+            },
+            None => match settings.listed_slot(path) {
+                Some(slot @ PinSlot::List(_)) => slot,
+                _ => return,
+            },
         };
         let (PinSlot::Tile(at) | PinSlot::List(at) | PinSlot::Group { at, .. }) = now;
         let place = position_text(at, settings.beside(now));
         let said = if now.group() == slot.group() {
             place
         } else {
-            match settings.favorite_group(path) {
+            match now.group().and_then(|g| settings.favorite_groups.get(g)) {
                 Some(group) => item_label(&group.name, &[place]),
                 None => item_label(&t!("sidebar.no_group"), &[place]),
             }
@@ -615,21 +623,25 @@ impl Workspace {
     }
 }
 
-/// "Move to group ›" of the favorite at `path`: the groups, the one it is in checked, then "No
-/// group" while it is in one, and "New group…".
+/// "Move to group ›" of the favorite at `path`: the groups it is in checked, then "No group"
+/// while it is in any, and "New group…".
 pub(super) fn group_rows(path: &Path, settings: &Settings) -> Vec<SidebarRow> {
-    let is_in = settings.favorite_group(path).map(|group| &*group.name);
+    let any = settings.is_in_any_favorite_group(path);
     let to = |group: Option<&str>| SidebarAction::MoveToGroup {
         path: path.to_path_buf(),
-        now: group == is_in,
+        now: group.is_some_and(|name| settings.is_in_favorite_group(path, name)),
         group: group.map(str::to_owned),
     };
     let groups = settings.favorite_groups.iter();
     let mut rows: Vec<SidebarRow> = groups
         .map(|group| row((&*group.name).into(), to(Some(&group.name))))
         .collect();
-    if is_in.is_some() {
-        rows.push(row(t!("sidebar.no_group"), to(None)));
+    if any {
+        rows.push(row(t!("sidebar.no_group"), SidebarAction::MoveToGroup {
+            path: path.to_path_buf(),
+            group: None,
+            now: false,
+        }));
     }
     rows.push(row(
         t!("sidebar.new_group"),

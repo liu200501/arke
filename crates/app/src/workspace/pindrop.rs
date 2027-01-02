@@ -110,20 +110,25 @@ pub(super) struct Mark {
 // move; the background answer about folders ([`check_folders`]) refreshes the windows itself.
 impl Global for PinDrop {}
 
-/// The two areas folders can be added to.
+/// The areas folders can be added to: the tiles, the ungrouped list, or one group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PinArea {
     Tiles,
     List,
+    Group(usize),
 }
 
 /// Where folders the drop policy adds `at` item `ix` of `area` go in: beside a listed favorite, in
-/// the group it is in.
-pub(super) fn slot_at(area: PinArea, ix: usize, at: Insert, settings: &Settings) -> PinSlot {
+/// the group it is in. `ix` is that favorite's place in its own part (group or ungrouped list).
+pub(super) fn slot_at(area: PinArea, ix: usize, at: Insert, _settings: &Settings) -> PinSlot {
     let after = at == Insert::After;
     match area {
         PinArea::Tiles => PinSlot::Tile(ix + usize::from(after)),
-        PinArea::List => settings.row_slot(ix, after),
+        PinArea::List => PinSlot::List(ix + usize::from(after)),
+        PinArea::Group(group) => PinSlot::Group {
+            group,
+            at: ix + usize::from(after),
+        },
     }
 }
 
@@ -132,11 +137,13 @@ pub(super) fn place_item(slot: PinSlot) -> (u32, usize) {
     match slot {
         PinSlot::Tile(ix) => (TILES, ix),
         PinSlot::List(ix) => (LIST, ix),
-        PinSlot::Group { group, at } => {
-            let group = u32::try_from(group).unwrap_or(u32::MAX);
-            (GROUPS.saturating_add(group), at)
-        }
+        PinSlot::Group { group, at } => (group_list(group), at),
     }
+}
+
+/// The drop-place list id of group `group`.
+pub(super) fn group_list(group: usize) -> u32 {
+    GROUPS.saturating_add(u32::try_from(group).unwrap_or(u32::MAX))
 }
 
 /// Where a file drag over the favorites would add its folders, and its mark, as the drop policy
@@ -153,12 +160,13 @@ fn file_insert(window: &Window, cx: &App) -> Option<(PinSlot, Option<Mark>)> {
         LIST if at == Insert::Here => return whole(PinSlot::List(ix)),
         TILES => PinArea::Tiles,
         LIST => PinArea::List,
-        // A group takes them as a whole: its block lights up, no line.
+        // A group row takes the folders beside it, like a row of the ungrouped list.
         list => {
-            return whole(PinSlot::Group {
-                group: usize::try_from(list - GROUPS).ok()?,
-                at: ix,
-            });
+            let group = usize::try_from(list - GROUPS).ok()?;
+            if at == Insert::Here {
+                return whole(PinSlot::Group { group, at: ix });
+            }
+            PinArea::Group(group)
         }
     };
     let mark = Mark {
@@ -371,7 +379,7 @@ impl Workspace {
         let side = if e.drag(cx).adds(self, cx) {
             let (start, len, at) = match area {
                 PinArea::Tiles => (b.left(), b.size.width, pos.x),
-                PinArea::List => (b.top(), b.size.height, pos.y),
+                PinArea::List | PinArea::Group(_) => (b.top(), b.size.height, pos.y),
             };
             zone(start.into(), len.into(), at.into())
         } else {
@@ -521,9 +529,10 @@ mod tests {
         }];
         assert_eq!(at(PinArea::List, 1, Insert::After, &s), PinSlot::List(2));
         let slot = PinSlot::Group { group: 0, at: 0 };
-        assert_eq!(at(PinArea::List, 2, Insert::Before, &s), slot);
+        assert_eq!(at(PinArea::Group(0), 0, Insert::Before, &s), slot);
         let slot = PinSlot::Group { group: 0, at: 2 };
-        assert_eq!(at(PinArea::List, 3, Insert::After, &s), slot);
+        assert_eq!(at(PinArea::Group(0), 1, Insert::After, &s), slot);
+        assert_eq!(at(PinArea::Group(0), 2, Insert::Before, &s), slot);
         // No two places are named alike.
         assert_ne!(place_item(slot).0, place_item(PinSlot::List(2)).0);
         assert_ne!(place_item(slot).0, place_item(PinSlot::Tile(2)).0);

@@ -35,6 +35,7 @@ mod dialogs;
 mod drag_watch;
 mod edit_layout;
 mod events;
+mod favorite_picker;
 mod follow_rename;
 mod fresh;
 mod full_page;
@@ -172,6 +173,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     #[cfg(windows)]
     uninstall_page::bind_keys(cx);
     crate::net_dialog::bind_keys(cx);
+    favorite_picker::bind_keys(cx);
     workspace_card::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
@@ -448,6 +450,11 @@ pub(crate) struct Workspace {
     pub(crate) palette: PaletteOverlay,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
+    /// The checkbox window for adding favorites to a group or releasing them from every group.
+    favorite_picker: Option<(
+        Entity<favorite_picker::FavoritePickerDialog>,
+        Subscription,
+    )>,
     /// The card of a workspace and the saved one this window shows (`saved.rs` keeps it).
     saved: saved::Saved,
     /// The pages open in this window's tabs: Home, Settings, Recycle Bin, What's new
@@ -734,6 +741,7 @@ impl Workspace {
             opener_run: None,
             palette: PaletteOverlay::default(),
             dialogs: dialogs::Dialogs::default(),
+            favorite_picker: None,
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),
             startup: if start_default {

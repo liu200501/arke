@@ -103,8 +103,12 @@ pub(super) enum SidebarAction {
     NewGroup(PathBuf),
     /// Names a group in place.
     RenameGroup(String),
+    /// Opens the checkbox window that adds favorites to this group.
+    AddToGroup(String),
     /// Takes a group apart: its favorites stay, in none.
     DeleteGroup(String),
+    /// Opens the checkbox window that releases favorites from every group.
+    ReleaseFromGroups,
     /// "Show all as list" in the Favorites heading's menu, checked while every favorite is a row
     /// of the list (`true`): picked, they all go to the list, or back to the tiles (#924).
     FavoritesAsList(bool),

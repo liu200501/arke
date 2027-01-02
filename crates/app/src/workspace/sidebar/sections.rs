@@ -304,6 +304,12 @@ pub(in crate::workspace) fn item_menu(item: Item, cx: &App) -> Vec<SidebarRow> {
                 SidebarAction::Layout(super::super::arrange::LayoutAction::DefaultFolders),
             ));
         }
+        if settings.has_grouped_favorites() {
+            items.push(row(
+                t!("sidebar.release_from_groups"),
+                SidebarAction::ReleaseFromGroups,
+            ));
+        }
     }
     items.extend(arrange::item_rows(item, &shown));
     items.extend(arrange::foot_row(item, cx));

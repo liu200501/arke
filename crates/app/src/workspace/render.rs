@@ -381,6 +381,11 @@ impl Render for Workspace {
             .children(self.render_recycle_ask())
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
+            .children(
+                self.favorite_picker
+                    .as_ref()
+                    .map(|(dialog, _)| dialog.clone()),
+            )
             .children(self.saved.card())
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

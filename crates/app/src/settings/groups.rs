@@ -5,12 +5,11 @@
 //! The groups the listed favorites can be put in (#1272, #1026).
 //!
 //! `Settings::pinned` stays the one ordered list of all of them, which older versions read: the
-//! ones in no group first, then each group's, together and in the groups' order. A group knows its
-//! members by path, in the order they have in that list. [`Settings::take_row`] and
-//! [`Settings::insert_row`] keep the two in step; whatever changes either in another way calls
-//! [`Settings::tidy_favorite_groups`] after.
+//! ones in no group first, then every group's members once, in the groups' own order. A favorite
+//! may be in several groups at once: it stays once in `pinned` and is listed in each of its groups.
+//! [`Settings::tidy_favorite_groups`] brings the two in step after anything changes either.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -52,6 +51,13 @@ impl PinSlot {
             Self::Group { group, at } => Self::Group { group, at: at + 1 },
         }
     }
+
+    /// Where it is within its part.
+    pub(crate) const fn at(self) -> usize {
+        match self {
+            Self::Tile(at) | Self::List(at) | Self::Group { at, .. } => at,
+        }
+    }
 }
 
 /// Whether two groups' names are the same one.
@@ -60,27 +66,36 @@ fn same_name(a: &str, b: &str) -> bool {
 }
 
 impl Settings {
-    /// Brings the groups and `pinned` in step: members no longer listed leave their group, a
-    /// favorite is in one group only, and the list has the ungrouped ones first and then each
-    /// group's, all in the order they had.
+    /// Brings the groups and `pinned` in step: members no longer listed leave their group, and
+    /// the list has the ungrouped ones first and then every group's members once, in the groups'
+    /// own order. A favorite may be in several groups at once.
     pub(crate) fn tidy_favorite_groups(&mut self) {
-        if self.favorite_groups.is_empty() {
-            return;
+        let listed: HashSet<PathBuf> = self.pinned.iter().cloned().collect();
+        for group in &mut self.favorite_groups {
+            let mut seen = HashSet::new();
+            group
+                .items
+                .retain(|path| listed.contains(path) && seen.insert(path.clone()));
         }
-        let mut member: HashMap<PathBuf, usize> = HashMap::new();
-        for (ix, group) in self.favorite_groups.iter_mut().enumerate() {
-            for path in group.items.drain(..) {
-                member.entry(path).or_insert(ix);
+        let grouped: HashSet<PathBuf> = self
+            .favorite_groups
+            .iter()
+            .flat_map(|g| g.items.iter().cloned())
+            .collect();
+        let mut pinned: Vec<PathBuf> = self
+            .pinned
+            .iter()
+            .filter(|path| !grouped.contains(*path))
+            .cloned()
+            .collect();
+        for group in &self.favorite_groups {
+            for path in &group.items {
+                if !pinned.contains(path) {
+                    pinned.push(path.clone());
+                }
             }
         }
-        // `None`, in no group, sorts first.
-        self.pinned
-            .sort_by_key(|path| member.get(path.as_path()).copied());
-        for path in &self.pinned {
-            if let Some(&ix) = member.get(path.as_path()) {
-                self.favorite_groups[ix].items.push(path.clone());
-            }
-        }
+        self.pinned = pinned;
     }
 
     /// The groups of a file just read: brought in step with its favorites, which a version without
@@ -95,46 +110,112 @@ impl Settings {
 
     /// How many listed favorites are in no group: the first ones of `pinned`.
     pub(crate) fn ungrouped(&self) -> usize {
-        let grouped: usize = self.favorite_groups.iter().map(|g| g.items.len()).sum();
-        self.pinned.len().saturating_sub(grouped)
+        self.pinned
+            .iter()
+            .filter(|path| !self.is_in_any_favorite_group(path))
+            .count()
     }
 
-    /// The row of `pinned` that `group`'s favorites start at.
+    /// Whether `path` is in the group called `name`.
+    pub(crate) fn is_in_favorite_group(&self, path: &Path, name: &str) -> bool {
+        self.group_named(name).is_some_and(|ix| {
+            self.favorite_groups[ix]
+                .items
+                .iter()
+                .any(|p| p == path)
+        })
+    }
+
+    /// Whether `path` is in at least one group.
+    pub(crate) fn is_in_any_favorite_group(&self, path: &Path) -> bool {
+        self.favorite_groups
+            .iter()
+            .any(|g| g.items.iter().any(|p| p == path))
+    }
+
+    /// Whether any favorite is in a group: what the "Release from groups" menu row needs.
+    pub(crate) fn has_grouped_favorites(&self) -> bool {
+        self.favorite_groups.iter().any(|g| !g.items.is_empty())
+    }
+
+    /// Every favorite in at least one group, once, in `pinned` order.
+    pub(crate) fn grouped_paths(&self) -> Vec<PathBuf> {
+        self.pinned
+            .iter()
+            .filter(|path| self.is_in_any_favorite_group(path))
+            .cloned()
+            .collect()
+    }
+
+    /// The row of `pinned` that `group`'s favorites start at (its first member's place there).
     pub(crate) fn group_start(&self, group: usize) -> usize {
-        let before = self.favorite_groups.iter().take(group);
-        self.ungrouped() + before.map(|g| g.items.len()).sum::<usize>()
+        let first = self
+            .favorite_groups
+            .get(group)
+            .and_then(|g| g.items.first())
+            .and_then(|path| self.pinned.iter().position(|p| p == path));
+        first.unwrap_or_else(|| self.ungrouped())
     }
 
-    /// The slot of row `ix` of `pinned`, in the group it is in; `after`: the one behind it.
+    /// The slot of row `ix` of `pinned`, in the first group it is in; `after`: the one behind it.
     pub(crate) fn row_slot(&self, ix: usize, after: bool) -> PinSlot {
         let step = usize::from(after);
-        let mut start = self.ungrouped();
-        if ix >= start {
-            for (group, items) in self.favorite_groups.iter().map(|g| &g.items).enumerate() {
-                if ix < start + items.len() {
-                    let at = ix - start + step;
-                    return PinSlot::Group { group, at };
-                }
-                start += items.len();
+        let end = self.ungrouped();
+        if ix < end {
+            return PinSlot::List((ix + step).min(end));
+        }
+        let Some(path) = self.pinned.get(ix) else {
+            return PinSlot::List(end);
+        };
+        for (group, g) in self.favorite_groups.iter().enumerate() {
+            if let Some(at) = g.items.iter().position(|p| p == path) {
+                return PinSlot::Group {
+                    group,
+                    at: at + step,
+                };
             }
         }
-        PinSlot::List(ix + step)
+        PinSlot::List(end)
     }
 
-    /// Where the favorite at `path` is in the list, if it is.
+    /// Where the favorite at `path` is in the list, if it is: among the ungrouped ones, or in the
+    /// first group that has it.
     pub(crate) fn listed_slot(&self, path: &Path) -> Option<PinSlot> {
-        let ix = self.pinned.iter().position(|p| p == path)?;
-        Some(self.row_slot(ix, false))
+        if !self.pinned.iter().any(|p| p == path) {
+            return None;
+        }
+        let ungrouped = self.ungrouped();
+        if let Some(ix) = self.pinned[..ungrouped].iter().position(|p| p == path) {
+            return Some(PinSlot::List(ix));
+        }
+        for (group, g) in self.favorite_groups.iter().enumerate() {
+            if let Some(at) = g.items.iter().position(|p| p == path) {
+                return Some(PinSlot::Group { group, at });
+            }
+        }
+        None
     }
 
     /// Whether the favorite at `path` is where moving it to `slot`, in the list, would put it.
     pub(crate) fn is_at(&self, path: &Path, slot: PinSlot) -> bool {
-        match (self.listed_slot(path), slot) {
-            (Some(PinSlot::List(is)), PinSlot::List(at)) => is == at.min(self.ungrouped() - 1),
-            (Some(PinSlot::Group { group, at: is }), PinSlot::Group { group: to, at }) => {
-                group == to && is == at.min(self.favorite_groups[group].items.len() - 1)
+        match slot {
+            PinSlot::Tile(_) => false,
+            PinSlot::List(at) => {
+                let end = self.ungrouped();
+                let Some(ix) = self.pinned[..end].iter().position(|p| p == path) else {
+                    return false;
+                };
+                ix == at.min(end.saturating_sub(1))
             }
-            _ => false,
+            PinSlot::Group { group, at } => {
+                let Some(items) = self.favorite_groups.get(group).map(|g| &g.items) else {
+                    return false;
+                };
+                let Some(ix) = items.iter().position(|p| p == path) else {
+                    return false;
+                };
+                ix == at.min(items.len().saturating_sub(1))
+            }
         }
     }
 
@@ -148,8 +229,8 @@ impl Settings {
     }
 
     /// Where the keyboard moves the listed favorite at `slot`: within its group or among the
-    /// ungrouped ones, and past the end of those into the open group next to them, or back to the
-    /// ungrouped ones. `None` when it stays.
+    /// ungrouped ones, and past the end of one part into the next visible one. Groups come before
+    /// the ungrouped rows, as they are drawn. `None` when it stays.
     pub(crate) fn key_slot(&self, slot: PinSlot, to: KeyMove) -> Option<PinSlot> {
         let (group, at) = match slot {
             PinSlot::Tile(_) => return None,
@@ -160,54 +241,84 @@ impl Settings {
             Some(group) => PinSlot::Group { group, at },
             None => PinSlot::List(at),
         };
-        if let Some(at) = crate::key_reorder::target(at, self.beside(slot(group, at)), to) {
+        if let Some(next) = crate::key_reorder::target(at, self.beside(slot(group, at)), to) {
+            // Slots are insertion points counted with the favorite still there
+            // (`place_pin`/`insert_row`), so moving down one place means after the next one.
+            let at = if next > at { next + 1 } else { next };
             return Some(slot(group, at));
         }
-        let open = |ix: &usize| !self.favorite_groups[*ix].collapsed;
-        match to {
-            KeyMove::Earlier | KeyMove::Above => {
-                Some(slot((0..group?).rev().find(open), usize::MAX))
-            }
-            KeyMove::Later | KeyMove::Below => {
-                let next = group.map_or(0, |group| group + 1);
-                let next = (next..self.favorite_groups.len()).find(open)?;
-                Some(slot(Some(next), 0))
-            }
-            KeyMove::First | KeyMove::Last => None,
+        let mut parts: Vec<Option<usize>> = self
+            .favorite_groups
+            .iter()
+            .enumerate()
+            .filter(|(_, g)| !g.collapsed)
+            .map(|(ix, _)| Some(ix))
+            .collect();
+        if self.ungrouped() > 0 {
+            parts.push(None);
         }
+        let cur = parts.iter().position(|part| *part == group)?;
+        let next = match to {
+            KeyMove::Earlier | KeyMove::Above => cur.checked_sub(1).and_then(|ix| parts.get(ix)),
+            KeyMove::Later | KeyMove::Below => parts.get(cur + 1),
+            KeyMove::First | KeyMove::Last => None,
+        }?;
+        Some(match *next {
+            Some(group) => PinSlot::Group {
+                group,
+                at: if matches!(to, KeyMove::Earlier | KeyMove::Above) {
+                    usize::MAX
+                } else {
+                    0
+                },
+            },
+            None => PinSlot::List(if matches!(to, KeyMove::Earlier | KeyMove::Above) {
+                usize::MAX
+            } else {
+                0
+            }),
+        })
     }
 
-    /// The group the favorite at `path` is in.
+    /// The first group the favorite at `path` is in.
     pub(crate) fn favorite_group(&self, path: &Path) -> Option<&FavoriteGroup> {
         self.favorite_groups
             .iter()
             .find(|g| g.items.iter().any(|p| p == path))
     }
 
-    /// Takes the favorite at `path` out of the list and its group. Where it was.
-    pub(super) fn take_row(&mut self, path: &Path) -> Option<PinSlot> {
-        let slot = self.listed_slot(path)?;
-        self.pinned.retain(|p| p != path);
+    fn remove_memberships(&mut self, path: &Path) {
         for group in &mut self.favorite_groups {
             group.items.retain(|p| p != path);
         }
+    }
+
+    /// Takes the favorite at `path` out of the list and every group. Where it was.
+    pub(super) fn take_row(&mut self, path: &Path) -> Option<PinSlot> {
+        let slot = self.listed_slot(path)?;
+        self.pinned.retain(|p| p != path);
+        self.remove_memberships(path);
         Some(slot)
     }
 
     /// Puts `path`, which isn't in the list, in at `slot`: past the end of the ungrouped ones or
-    /// of the group means last there, and a group that is gone means none. Returns where it went.
+    /// of the group means last there, and a group that is gone means none. Moving it there takes
+    /// it out of every other group. Returns where it went.
     pub(super) fn insert_row(&mut self, path: PathBuf, slot: PinSlot) -> PinSlot {
         if let PinSlot::Group { group, at } = slot
             && group < self.favorite_groups.len()
         {
-            let start = self.group_start(group);
+            self.pinned.retain(|p| p != &path);
+            self.remove_memberships(&path);
             let items = &mut self.favorite_groups[group].items;
             let at = at.min(items.len());
             items.insert(at, path.clone());
-            self.pinned
-                .insert((start + at).min(self.pinned.len()), path);
+            self.pinned.push(path);
+            self.tidy_favorite_groups();
             return PinSlot::Group { group, at };
         }
+        self.pinned.retain(|p| p != &path);
+        self.remove_memberships(&path);
         let end = self.ungrouped();
         let at = match slot {
             PinSlot::List(at) => at.min(end),
@@ -215,6 +326,41 @@ impl Settings {
         };
         self.pinned.insert(at, path);
         PinSlot::List(at)
+    }
+
+    /// Adds `path` to a group at `at` without taking it out of its other groups.
+    pub(crate) fn add_to_favorite_group_at(&mut self, path: &Path, group: usize, at: usize) {
+        if group >= self.favorite_groups.len() {
+            return;
+        }
+        if !self.pinned.iter().any(|p| p == path) {
+            self.pinned.push(path.to_path_buf());
+        }
+        let items = &mut self.favorite_groups[group].items;
+        if let Some(ix) = items.iter().position(|p| p == path) {
+            let path = items.remove(ix);
+            let at = at.min(items.len());
+            items.insert(at, path);
+        } else {
+            let at = at.min(items.len());
+            items.insert(at, path.to_path_buf());
+        }
+        self.tidy_favorite_groups();
+    }
+
+    /// Moves `path` to `at` inside one group, keeping its other groups.
+    pub(crate) fn move_in_favorite_group(&mut self, path: &Path, group: usize, at: usize) {
+        if group >= self.favorite_groups.len() {
+            return;
+        }
+        let items = &mut self.favorite_groups[group].items;
+        let Some(from) = items.iter().position(|p| p == path) else {
+            return;
+        };
+        let path = items.remove(from);
+        let at = at.min(items.len());
+        items.insert(at, path);
+        self.tidy_favorite_groups();
     }
 
     /// Lists a new favorite, `path`: the last of the ungrouped ones.
@@ -274,30 +420,75 @@ impl Settings {
         name
     }
 
-    /// Moves the favorite at `path` to the end of the group called `group`, or of the ungrouped
-    /// ones. One that is there already stays put.
+    /// Adds the favorite at `path` to the end of the group called `group`, keeping its other
+    /// groups, or releases it from every group when `group` is `None`. One already in the group
+    /// stays put.
     pub(crate) fn move_to_group(
         &mut self,
         path: &Path,
         group: Option<&str>,
         places: &[crate::shell::Place],
     ) {
-        let to = match group {
-            Some(name) => match self.group_named(name) {
-                Some(ix) => Some(ix),
-                // Gone meanwhile, in another window.
-                None => return,
-            },
-            None => None,
+        let Some(name) = group else {
+            if !self.is_in_any_favorite_group(path) {
+                return;
+            }
+            if !self.pinned.iter().any(|p| p == path) {
+                self.pinned.push(path.to_path_buf());
+            }
+            self.remove_memberships(path);
+            self.tidy_favorite_groups();
+            return;
         };
-        if self.listed_slot(path).is_some_and(|at| at.group() == to) {
+        let Some(ix) = self.group_named(name) else {
+            return;
+        };
+        if self.is_in_favorite_group(path, name) {
             return;
         }
-        let slot = to.map_or(PinSlot::List(usize::MAX), |group| PinSlot::Group {
-            group,
-            at: usize::MAX,
-        });
-        self.insert_pin(path, slot, places);
+        self.insert_pin(
+            path,
+            PinSlot::Group {
+                group: ix,
+                at: usize::MAX,
+            },
+            places,
+        );
+    }
+
+    /// Applies the checks of a group's "Add" window: checked entries join `group`, unchecked ones
+    /// leave it. Other groups are not touched.
+    pub(crate) fn set_favorite_group_members(&mut self, group: &str, checked: &[(PathBuf, bool)]) {
+        let Some(ix) = self.group_named(group) else {
+            return;
+        };
+        for (path, wanted) in checked {
+            if *wanted {
+                if !self.pinned.iter().any(|p| p == path) {
+                    self.pinned.push(path.clone());
+                }
+                if !self.favorite_groups[ix].items.contains(path) {
+                    self.favorite_groups[ix].items.push(path.clone());
+                }
+            } else {
+                self.favorite_groups[ix].items.retain(|p| p != path);
+            }
+        }
+        self.tidy_favorite_groups();
+    }
+
+    /// Applies the checks of the "Release from groups" window: unchecked entries leave every
+    /// group.
+    pub(crate) fn release_favorites_from_groups(&mut self, checked: &[(PathBuf, bool)]) {
+        let released: HashSet<&PathBuf> = checked
+            .iter()
+            .filter(|(_, kept)| !*kept)
+            .map(|(path, _)| path)
+            .collect();
+        for group in &mut self.favorite_groups {
+            group.items.retain(|p| !released.contains(p));
+        }
+        self.tidy_favorite_groups();
     }
 
     /// Gives the group called `name` a new one; empty keeps the one it has. A name another group
@@ -330,8 +521,8 @@ impl Settings {
         self.tidy_favorite_groups();
     }
 
-    /// Takes the group called `name` apart: its favorites stay, at the end of the ungrouped ones.
-    /// Returns what [`Self::put_back_favorite_group`] puts back.
+    /// Takes the group called `name` apart: members left in no other group stay, at the end of
+    /// the ungrouped ones. Returns what [`Self::put_back_favorite_group`] puts back.
     pub(crate) fn remove_favorite_group(&mut self, name: &str) -> Option<RemovedGroup> {
         let at = self.group_named(name)?;
         let group = self.favorite_groups.remove(at);
@@ -339,11 +530,11 @@ impl Settings {
         Some(RemovedGroup { at, group })
     }
 
-    /// Undoes [`Self::remove_favorite_group`]. A favorite put into another group since stays
-    /// there.
+    /// Undoes [`Self::remove_favorite_group`]. Members still listed come back with it; those
+    /// still in another group stay there too.
     pub(crate) fn put_back_favorite_group(&mut self, removed: &RemovedGroup) {
         let mut group = removed.group.clone();
-        group.items.retain(|p| self.favorite_group(p).is_none());
+        group.items.retain(|p| self.pinned.contains(p));
         group.name = self.free_group_name(&group.name, None);
         let at = removed.at.min(self.favorite_groups.len());
         self.favorite_groups.insert(at, group);
@@ -389,9 +580,10 @@ mod tests {
         s.pinned = paths("e d a new c");
         s.favorite_groups[1].items = paths("e d gone");
         s.check_favorite_groups();
-        assert_eq!(s.pinned, paths("a new d c e"));
-        assert_eq!(items(&s, 0), paths("d c"), "the first group that has it");
-        assert_eq!(items(&s, 1), paths("e"));
+        // A favorite may belong to several groups: `d` stays in both, but is listed once.
+        assert_eq!(s.pinned, paths("a new c d e"));
+        assert_eq!(items(&s, 0), paths("c d"));
+        assert_eq!(items(&s, 1), paths("e d"));
         assert_eq!(s.ungrouped(), 2);
         assert_eq!(s.group_start(1), 4);
     }
@@ -410,7 +602,7 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(plain.row_slot(1, true), PinSlot::List(2));
-        assert_eq!(plain.row_slot(5, false), PinSlot::List(5));
+        assert_eq!(plain.row_slot(5, false), PinSlot::List(2));
         // Past the end is the last place, in a group as among the others.
         let last = PinSlot::Group {
             group: 0,
@@ -421,19 +613,22 @@ mod tests {
     }
 
     #[test]
-    fn the_keyboard_goes_on_into_the_open_group_beside() {
+    fn the_keyboard_goes_on_between_the_open_groups_and_the_list() {
         let mut s = grouped();
         let in_group = |group, at| PinSlot::Group { group, at };
         let (up, down) = (KeyMove::Earlier, KeyMove::Later);
-        assert_eq!(s.key_slot(PinSlot::List(0), down), Some(PinSlot::List(1)));
-        assert_eq!(s.key_slot(PinSlot::List(1), down), Some(in_group(0, 0)));
+        // Groups are drawn before the ungrouped list: Work, Home, then a b.
+        // Moving down a place is the insertion point after the next favorite.
+        assert_eq!(s.key_slot(in_group(0, 0), down), Some(in_group(0, 2)));
         assert_eq!(s.key_slot(in_group(0, 1), down), Some(in_group(1, 0)));
-        assert_eq!(s.key_slot(in_group(1, 0), down), None, "the very last");
+        assert_eq!(s.key_slot(in_group(1, 0), down), Some(PinSlot::List(0)));
+        assert_eq!(s.key_slot(PinSlot::List(0), down), Some(PinSlot::List(2)));
+        assert_eq!(s.key_slot(PinSlot::List(1), down), None, "the very last");
+        let back = Some(in_group(1, usize::MAX));
+        assert_eq!(s.key_slot(PinSlot::List(0), up), back);
         let back = Some(in_group(0, usize::MAX));
         assert_eq!(s.key_slot(in_group(1, 0), up), back);
-        let back = Some(PinSlot::List(usize::MAX));
-        assert_eq!(s.key_slot(in_group(0, 0), up), back);
-        assert_eq!(s.key_slot(PinSlot::List(0), up), None);
+        assert_eq!(s.key_slot(in_group(0, 0), up), None);
         // Home and End stay in the group; a collapsed one is passed by.
         assert_eq!(s.key_slot(in_group(0, 1), KeyMove::Last), None);
         assert_eq!(
@@ -441,8 +636,11 @@ mod tests {
             Some(in_group(0, 0))
         );
         s.toggle_favorite_group("Work");
-        assert_eq!(s.key_slot(PinSlot::List(1), down), Some(in_group(1, 0)));
-        assert_eq!(s.key_slot(in_group(1, 0), up), back);
+        assert_eq!(s.key_slot(in_group(1, 0), up), None);
+        assert_eq!(
+            s.key_slot(PinSlot::List(0), up),
+            Some(in_group(1, usize::MAX))
+        );
     }
 
     #[test]
@@ -532,11 +730,11 @@ mod tests {
         assert_eq!(s.ungrouped(), 4);
         s.put_back_favorite_group(&removed);
         assert_eq!(s, before);
-        // What went into another group meanwhile stays there.
+        // What joined another group meanwhile stays in both groups.
         let removed = s.remove_favorite_group("Work").expect("a group");
         s.move_to_group(&p("c"), Some("Home"), &[]);
         s.put_back_favorite_group(&removed);
-        assert_eq!(items(&s, 0), paths("d"));
+        assert_eq!(items(&s, 0), paths("c d"));
         assert_eq!(items(&s, 1), paths("e c"));
     }
 

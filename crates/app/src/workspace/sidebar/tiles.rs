@@ -195,7 +195,11 @@ impl Sidebar {
     ) -> gpui::Stateful<gpui::Div> {
         let large = layout.large();
         let folder = (path, Role::Favorite);
-        let drops = Workspace::favorite_drop_place(folder, true, ix, self.workspace.clone());
+        let drops = Workspace::favorite_drop_place(
+            folder,
+            crate::settings::PinSlot::Tile(ix),
+            self.workspace.clone(),
+        );
         // Under a drag it takes the icon grows, in the room it always has.
         let room = tile_icon_size(large);
         let size = self.swollen(drops.name(), room, cx);

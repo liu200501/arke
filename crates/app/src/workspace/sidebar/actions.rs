@@ -449,6 +449,16 @@ impl Workspace {
             }
             SidebarAction::NewGroup(path) => self.new_favorite_group(&path, window, cx),
             SidebarAction::RenameGroup(name) => self.start_group_rename(&name, window, cx),
+            SidebarAction::AddToGroup(name) => self.open_favorite_picker(
+                crate::workspace::favorite_picker::FavoritePickerScope::AddToGroup(name),
+                window,
+                cx,
+            ),
+            SidebarAction::ReleaseFromGroups => self.open_favorite_picker(
+                crate::workspace::favorite_picker::FavoritePickerScope::Release,
+                window,
+                cx,
+            ),
             // With Undo on the toast, as for a favorite removed.
             SidebarAction::DeleteGroup(name) => {
                 self.active_view()

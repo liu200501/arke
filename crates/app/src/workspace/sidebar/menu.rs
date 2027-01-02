@@ -270,9 +270,10 @@ pub(super) fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         | A::CloseTab(_)
         | A::CloseSide(_)
         | A::DeleteGroup(_)
+        | A::ReleaseFromGroups
         | A::RemoveStarredFavorite(_) => Icon::Close,
         A::DuplicateTab(_) => Icon::TabNew,
-        A::NewTab | A::SaveWorkspace | A::NewGroup(_) => Icon::Plus,
+        A::NewTab | A::SaveWorkspace | A::NewGroup(_) | A::AddToGroup(_) => Icon::Plus,
         A::WorkspaceWindow(_) => Icon::External,
         A::UpdateWorkspace(_) => Icon::Refresh,
         A::OpenCommandPalette => Icon::Bolt,
@@ -428,6 +429,8 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::MoveToGroup { .. }
         | A::NewGroup(_)
         | A::DeleteGroup(_)
+        | A::AddToGroup(_)
+        | A::ReleaseFromGroups
         | A::MapDrive
         | A::RemoveRecent(_)
         | A::SetSidebarPeek(_)
@@ -514,7 +517,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         // Below the groups a favorite can go to.
         A::NewGroup(_) => 33,
         // A group's own menu.
-        A::RenameGroup(_) | A::DeleteGroup(_) => 34,
+        A::RenameGroup(_) | A::DeleteGroup(_) | A::AddToGroup(_) => 34,
         // The Recycle Bin row's own commands, a group of their own between opening and the
         // favorites' rows; a recent file's own row, after its properties (in another menu).
         A::EmptyRecycleBin | A::RestoreAllRecycled | A::RemoveRecent(_) => 13,
@@ -557,7 +560,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::SetSidebarPeek(_) => 12,
         A::ToggleFollow(_) => 14,
         A::ToggleDriveSpace(_) => 14,
-        A::FavoritesAsList(_) => 15,
+        A::FavoritesAsList(_) | A::ReleaseFromGroups => 15,
         // The "All tabs" list: the tabs, then what the title row had no room for.
         A::SwitchToTab(_) => 16,
         A::NewTab => 17,

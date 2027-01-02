@@ -391,15 +391,13 @@ impl Workspace {
         // Moved there on the way (`pin_over_list`): it is where it was let go. Only a collapsed
         // group takes it now.
         let settings = &SettingsStore::global(cx).read(cx).settings;
-        let there = settings
-            .listed_slot(&dragged.path)
-            .is_some_and(|at| at.group() == slot.group());
+        let there = settings.is_at(&dragged.path, slot);
         if !there {
             let places = Arc::clone(&self.active_view().read(cx).places);
             SettingsStore::global(cx).update(cx, |s, cx| {
                 s.update(
                     |st| {
-                        st.insert_pin(&dragged.path, slot, &places);
+                        st.place_pin(&dragged.path, slot, &places);
                     },
                     cx,
                 );
@@ -454,14 +452,14 @@ impl Workspace {
         });
     }
 
-    /// A favorite dragged over the list row `ix`. One from the same part of the list (the
+    /// A favorite dragged over the list row at `slot`. One from the same part of the list (the
     /// ungrouped ones, or the row's group) takes its place only once the pointer is past the row's
     /// middle, coming from where it is, as tabs do: swapped at the row's edge, the rows would trade
     /// places back and forth under a pointer resting between them. One from another part goes in
     /// at once, on the side of the row the pointer is on.
     pub(super) fn pin_over_row(
         &mut self,
-        ix: usize,
+        slot: PinSlot,
         e: &DragMoveEvent<DraggedPin>,
         cx: &mut Context<Self>,
     ) {
@@ -470,20 +468,32 @@ impl Workspace {
         }
         let path = e.drag(cx).path.clone();
         let settings = &SettingsStore::global(cx).read(cx).settings;
-        let mut slot = settings.row_slot(ix, false);
-        if let Some(from) = settings.pinned.iter().position(|p| *p == path) {
-            let (at, row) = (e.event.position.y, e.bounds);
-            if settings.row_slot(from, false).group() == slot.group() {
-                let (start, len) = (row.top().into(), row.size.height.into());
-                if !crosses(from, ix, at.into(), start, len) {
-                    pindrop::clear(cx);
-                    return;
-                }
-            } else if at > row.center().y {
-                slot = slot.after();
+        let from = match slot {
+            PinSlot::List(_) => {
+                let end = settings.ungrouped();
+                settings.pinned[..end].iter().position(|p| *p == path)
             }
+            PinSlot::Group { group, .. } => settings
+                .favorite_groups
+                .get(group)
+                .and_then(|g| g.items.iter().position(|p| *p == path)),
+            PinSlot::Tile(_) => None,
+        };
+        let (at, row) = (e.event.position.y, e.bounds);
+        let mut target = slot;
+        if let Some(from) = from {
+            let (start, len) = (row.top().into(), row.size.height.into());
+            if !crosses(from, slot.at(), at.into(), start, len) {
+                pindrop::clear(cx);
+                return;
+            }
+            if at > row.center().y {
+                target = slot.after();
+            }
+        } else if at > row.center().y {
+            target = slot.after();
         }
-        self.pin_over_list(slot, e, cx);
+        self.pin_over_list(target, e, cx);
     }
 
     /// The dragged favorite was let go outside the sidebar: it leaves the favorites.

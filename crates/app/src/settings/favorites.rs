@@ -6,7 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{FAVORITES_MAX, PinPlace, PinSlot, RemovedFavorite, Settings, StarredFavorite};
+use super::{
+    FAVORITES_MAX, FavoriteGroup, PinPlace, PinSlot, RemovedFavorite, Settings, StarredFavorite,
+};
 
 impl Settings {
     /// Folders on the tiles: the custom list, or the known folders (excluding the profile folder itself).
@@ -90,34 +92,58 @@ impl Settings {
         }
         let mut tiles = self.tiles(places);
         let in_tiles = tiles.iter().position(|p| p == path);
-        match (slot, in_tiles) {
-            (PinSlot::Tile(to), Some(from)) => {
-                let moved = tiles.remove(from);
-                tiles.insert(to.min(tiles.len()), moved);
-            }
-            (PinSlot::Tile(to), None) => {
-                // Unpinned folders cannot be added by dragging.
-                let Some(from) = self.take_row(path) else {
-                    return;
-                };
-                let moved = path.to_path_buf();
-                if tiles.len() >= FAVORITES_MAX {
-                    let to = to.min(tiles.len() - 1);
-                    let bumped = std::mem::replace(&mut tiles[to], moved);
-                    let from = from.group().map_or(from, |_| PinSlot::List(0));
-                    self.insert_row(bumped, from);
-                } else {
+        let without = |at: usize, from: usize| if from < at { at - 1 } else { at };
+        match slot {
+            PinSlot::Tile(to) => {
+                if let Some(from) = in_tiles {
+                    let moved = tiles.remove(from);
                     tiles.insert(to.min(tiles.len()), moved);
+                } else {
+                    // Unpinned folders cannot be added by dragging.
+                    let Some(from) = self.take_row(path) else {
+                        return;
+                    };
+                    let moved = path.to_path_buf();
+                    if tiles.len() >= FAVORITES_MAX {
+                        let to = to.min(tiles.len() - 1);
+                        let bumped = std::mem::replace(&mut tiles[to], moved);
+                        let from = from.group().map_or(from, |_| PinSlot::List(0));
+                        self.insert_row(bumped, from);
+                    } else {
+                        tiles.insert(to.min(tiles.len()), moved);
+                    }
                 }
             }
-            (PinSlot::List(_) | PinSlot::Group { .. }, _) => {
+            PinSlot::List(at) => {
+                let from = self.listed_slot(path);
                 if self.take_row(path).is_none() {
                     let Some(from) = in_tiles else {
                         return;
                     };
                     tiles.remove(from);
                 }
-                self.insert_row(path.to_path_buf(), slot);
+                let at = match from {
+                    Some(PinSlot::List(from)) => without(at, from),
+                    _ => at,
+                };
+                self.insert_row(path.to_path_buf(), PinSlot::List(at));
+            }
+            PinSlot::Group { group, at } => {
+                if let Some(items) = self.favorite_groups.get(group).map(|g| &g.items)
+                    && let Some(from) = items.iter().position(|p| p == path)
+                {
+                    let at = without(at, from);
+                    self.move_in_favorite_group(path, group, at);
+                } else {
+                    let listed = self.listed_slot(path).is_some();
+                    self.take_row(path);
+                    if let Some(from) = in_tiles {
+                        tiles.remove(from);
+                    } else if !listed {
+                        return;
+                    }
+                    self.insert_row(path.to_path_buf(), PinSlot::Group { group, at });
+                }
             }
         }
         self.favorites = Some(tiles);
@@ -145,8 +171,10 @@ impl Settings {
         tiles.retain(|p| p != path);
         // `at` counted with the folder still there, at `from`.
         let without = |at: usize, from: usize| if from < at { at - 1 } else { at };
-        let landed = match (slot, self.take_row(path)) {
-            (PinSlot::Tile(at), _) => {
+        let before = self.listed_slot(path);
+        let landed = match slot {
+            PinSlot::Tile(at) => {
+                self.take_row(path);
                 let at = tile.map_or(at, |from| without(at, from)).min(tiles.len());
                 tiles.insert(at, path.to_path_buf());
                 if tiles.len() > FAVORITES_MAX
@@ -156,20 +184,40 @@ impl Settings {
                 }
                 PinSlot::Tile(tiles.iter().position(|p| p == path).unwrap_or(at))
             }
-            (PinSlot::List(at), Some(PinSlot::List(from))) => {
-                self.insert_row(path.to_path_buf(), PinSlot::List(without(at, from)))
+            PinSlot::List(at) => {
+                let at = match before {
+                    Some(PinSlot::List(from)) => without(at, from),
+                    _ => at,
+                };
+                self.take_row(path);
+                self.insert_row(path.to_path_buf(), PinSlot::List(at))
             }
-            (
-                PinSlot::Group { group, at },
-                Some(PinSlot::Group {
-                    group: was,
-                    at: from,
-                }),
-            ) if group == was => {
-                let at = without(at, from);
-                self.insert_row(path.to_path_buf(), PinSlot::Group { group, at })
+            PinSlot::Group { group, at } => {
+                if let Some(items) = self.favorite_groups.get(group).map(|g| &g.items) {
+                    if let Some(from) = items.iter().position(|p| p == path) {
+                        let at = without(at, from);
+                        self.move_in_favorite_group(path, group, at);
+                        let at = self.favorite_groups[group]
+                            .items
+                            .iter()
+                            .position(|p| p == path)
+                            .unwrap_or(at);
+                        return PinSlot::Group { group, at };
+                    }
+                } else {
+                    self.take_row(path);
+                    return PinSlot::List(self.ungrouped());
+                }
+                // Dropped in from outside, or from another group: add it there too, keeping
+                // every other group it is already in.
+                self.add_to_favorite_group_at(path, group, at);
+                let at = self.favorite_groups[group]
+                    .items
+                    .iter()
+                    .position(|p| p == path)
+                    .unwrap_or(0);
+                PinSlot::Group { group, at }
             }
-            (slot, _) => self.insert_row(path.to_path_buf(), slot),
         };
         self.favorites = Some(tiles);
         landed
@@ -251,9 +299,17 @@ impl Settings {
         places: &[crate::shell::Place],
     ) -> Option<RemovedFavorite> {
         let tile = self.tiles(places).iter().position(|p| p == path);
+        let pinned_at = self.pinned.iter().position(|p| p == path).unwrap_or(self.pinned.len());
+        let groups: Vec<FavoriteGroup> = self
+            .favorite_groups
+            .iter()
+            .filter(|g| g.items.iter().any(|p| p == path))
+            .cloned()
+            .collect();
         let removed = RemovedFavorite {
             slot: tile.map(PinSlot::Tile).or_else(|| self.listed_slot(path))?,
-            group: self.favorite_group(path).cloned(),
+            pinned_at,
+            groups,
             path: path.to_path_buf(),
             name: self.favorite_name(path).map(str::to_owned),
             icon: self.favorite_icon(path).map(Path::to_path_buf),
@@ -276,16 +332,30 @@ impl Settings {
         if removed.file && !self.is_favorite_file(&removed.path) {
             self.favorite_files.push(removed.path.clone());
         }
-        let slot = match (removed.slot, &removed.group) {
-            (PinSlot::Group { at, .. }, Some(was)) => self
-                .group_without(was, &removed.path)
-                .map_or(PinSlot::List(usize::MAX), |group| PinSlot::Group {
-                    group,
-                    at,
-                }),
-            (slot, _) => slot,
-        };
-        self.insert_pin(&removed.path, slot, places);
+        if matches!(removed.slot, PinSlot::Tile(_)) {
+            self.insert_pin(&removed.path, removed.slot, places);
+        } else {
+            if !self.pinned.iter().any(|p| p == &removed.path) {
+                let at = removed.pinned_at.min(self.pinned.len());
+                self.pinned.insert(at, removed.path.clone());
+            }
+            for was in &removed.groups {
+                let Some(group) = self.group_without(was, &removed.path) else {
+                    continue;
+                };
+                let items = &mut self.favorite_groups[group].items;
+                if !items.iter().any(|p| p == &removed.path) {
+                    let at = was
+                        .items
+                        .iter()
+                        .position(|p| p == &removed.path)
+                        .unwrap_or(items.len())
+                        .min(items.len());
+                    items.insert(at, removed.path.clone());
+                }
+            }
+            self.tidy_favorite_groups();
+        }
         if removed.default_tiles {
             let tiles = self.favorites.take();
             if tiles.as_ref() != Some(&self.tiles(places)) {

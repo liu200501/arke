@@ -48,9 +48,15 @@ impl Sidebar {
         path: &Path,
         (label, file): (String, bool),
         row: AnyElement,
+        group: Option<usize>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let workspace = self.workspace.clone();
+        let (area, local_at) = match slot {
+            PinSlot::List(at) => (PinArea::List, at),
+            PinSlot::Group { group, at } => (PinArea::Group(group), at),
+            PinSlot::Tile(at) => (PinArea::Tiles, at),
+        };
         let dragged = DraggedPin {
             path: path.to_path_buf(),
             label: label.into(),
@@ -65,20 +71,24 @@ impl Sidebar {
         let zip = file.then(|| into_zip(path)).flatten();
         let drops = if let Some(zip) = &zip {
             let zip = (zip.as_path(), Role::FavoriteZip);
-            Workspace::favorite_drop_place(zip, false, ix, self.workspace.clone())
+            Workspace::favorite_drop_place(zip, slot, self.workspace.clone())
         } else if file {
             Workspace::favorites_gap_place(
                 slot,
-                &format!("fav-file-{ix}:{}", path.display()),
+                &format!(
+                    "fav-file-{ix}-{}-{}",
+                    group.map_or(0, |g| g + 1),
+                    path.display()
+                ),
                 self.workspace.clone(),
             )
         } else {
             let folder = (path, Role::Favorite);
-            Workspace::favorite_drop_place(folder, false, ix, self.workspace.clone())
+            Workspace::favorite_drop_place(folder, slot, self.workspace.clone())
         };
-        // Over this row, or over the "Pinned" heading (first in the list).
+        // Over this row, or over the "Pinned" heading (first in the ungrouped list).
         let mark = match (self.pin_target.slot(), self.pin_target.mark()) {
-            (Some(_), Some(m)) if m.area == PinArea::List && m.ix == ix => {
+            (Some(_), Some(m)) if m.area == area && m.ix == local_at => {
                 Some(pindrop::insertion_mark(false, m.before))
             }
             (Some(PinSlot::List(0)), None) if slot == PinSlot::List(0) => {
@@ -95,8 +105,12 @@ impl Sidebar {
         // from under the pointer.
         let lands =
             gap && (self.pin_target.slot()).is_none_or(|target| target.group() == slot.group());
+        let row_id = match group {
+            Some(group) => format!("pin-row-{group}-{}", path.display()),
+            None => format!("pin-row-{}", path.display()),
+        };
         let row = div()
-            .id(SharedString::from(format!("pin-row-{}", path.display())))
+            .id(SharedString::from(row_id))
             .debug_selector(move || format!("pin-row-{ix}"))
             .relative()
             .rounded(theme::r_8())
@@ -123,14 +137,14 @@ impl Sidebar {
             .with_file_drop(drops, cx)
             .on_drag_move(
                 self.on_window(move |this, e: &DragMoveEvent<DraggedTab>, _, cx| {
-                    this.pin_hover(PinArea::List, ix, e, cx);
+                    this.pin_hover(area, local_at, e, cx);
                 }),
             )
             // A favorite dragged over the list (a tile taken out of the grid, or another entry)
             // takes this row's place at once, the rows making room: no insertion line.
             .on_drag_move(
                 self.on_window(move |this, e: &DragMoveEvent<DraggedPin>, _, cx| {
-                    this.pin_over_row(ix, e, cx);
+                    this.pin_over_row(slot, e, cx);
                 }),
             )
             .with_pin_drops(&self.workspace)
@@ -392,7 +406,8 @@ impl Sidebar {
         let settings = &SettingsStore::global(cx).read(cx).settings;
         let pinned = settings.pinned.clone();
         let groups = self.group_blocks(settings);
-        let ungrouped = groups.first().map_or(pinned.len(), |g| g.rows.start);
+        let ungrouped = settings.ungrouped();
+        let ungrouped_paths: Vec<PathBuf> = pinned[..ungrouped].to_vec();
         // Collapsed, Favorites keeps only its heading: the tiles go with the list (#648). While a
         // favorite is renamed it is drawn open, so the box shows (Rename from Home, #795).
         let collapsed = settings.is_collapsed(SidebarSection::Favorites) && !renaming;
@@ -425,8 +440,10 @@ impl Sidebar {
             && !folded
             && current.is_some_and(|here| {
                 favorites.iter().any(|(p, ..)| p.as_path() == here)
-                    || (pinned.iter().position(|p| p.as_path() == here))
-                        .is_some_and(|ix| !groups.iter().any(|g| g.folded && g.rows.contains(&ix)))
+                    || ungrouped_paths.iter().any(|p| p.as_path() == here)
+                    || groups
+                        .iter()
+                        .any(|g| !g.folded && g.items.iter().any(|p| p.as_path() == here))
             });
         self.fav_here.set(at_favorite);
         // Slots count every favorite, tiles or rows: drops and the saved order use them.
@@ -458,7 +475,7 @@ impl Sidebar {
                     // folder pinned to show the spot above, the heading itself shows it (one
                     // mark, where it lands).
                     .when(
-                        (collapsed || ungrouped == 0)
+                        (collapsed || (groups.is_empty() && ungrouped == 0))
                             && self.pin_target.slot() == Some(PinSlot::List(0)),
                         |d| d.child(pindrop::insertion_mark(false, false)),
                     )
@@ -508,22 +525,30 @@ impl Sidebar {
         }
         if !list_hidden {
             // Each row stays its own item of the scrolling list, so one cut off at its bottom is
-            // dimmed alone; a group is one item.
-            out.extend(self.list_rows(&pinned[..ungrouped], 0, None, current, cx));
+            // dimmed alone; a group is one item. Groups sit above the ungrouped rows.
             let at = offset + out.len();
-            out.extend(self.render_groups(groups, &pinned, current, at, cx));
+            out.extend(self.render_groups(groups, current, at, cx));
+            out.extend(self.list_rows(
+                &ungrouped_paths,
+                0,
+                None,
+                None,
+                current,
+                cx,
+            ));
         }
         (out, Some(start))
     }
 
-    /// The rows of the favorites `paths`, which follow each other in the list from place `first`
-    /// on, with the folders open under them. `title`: the title of the group they are in, whose
-    /// rows they are for the keyboard and screen readers.
+    /// The rows of the favorites `paths`, which follow each other in their part from local place
+    /// `first` on, with the folders open under them. `title`: the title of the group they are in
+    /// (with `group` its index), whose rows they are for the keyboard and screen readers.
     pub(super) fn list_rows(
         &self,
         paths: &[PathBuf],
-        first: usize,
+        _first: usize,
         title: Option<&SharedString>,
+        group: Option<usize>,
         current: Option<&Path>,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
@@ -533,19 +558,18 @@ impl Sidebar {
         // Named and drawn as on a tile: a drive is "Local Disk (C:)" with its icon, not "C:\"
         // with a folder's (#371). Named first, with the places and the names borrowed rather than
         // copied on every frame: drawing the rows needs `cx` to itself.
-        let looks: Vec<(String, Option<Icon>, bool, PinSlot)> = {
+        let looks: Vec<(String, Option<Icon>, bool)> = {
             let settings = &SettingsStore::global(cx).read(cx).settings;
             let places = self.places(cx);
-            (first..)
-                .zip(paths)
-                .map(|(ix, path)| {
+            paths
+                .iter()
+                .map(|path| {
                     let label = favorite_label(settings, places, path);
                     let icon = places
                         .iter()
                         .find(|p| p.path == *path)
                         .map(|p| place_icon(p.kind));
-                    let slot = settings.row_slot(ix, false);
-                    (label, icon, settings.is_favorite_file(path), slot)
+                    (label, icon, settings.is_favorite_file(path))
                 })
                 .collect()
         };
@@ -561,12 +585,26 @@ impl Sidebar {
             .iter()
             .map(|p| arke_core::path::key(p))
             .collect();
-        for (ix, ((path, (label, icon, file, slot)), custom)) in
-            (first..).zip(paths.iter().zip(looks).zip(customs))
+        for (local, ((path, (label, icon, file)), custom)) in
+            paths.iter().enumerate().zip(looks.into_iter().zip(customs))
         {
             if crate::settings::Settings::is_excluded_key(path, &excluded) {
                 continue;
             }
+            let ix = SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .pinned
+                .iter()
+                .position(|p| p == path)
+                .unwrap_or(local);
+            let slot = match group {
+                Some(group) => PinSlot::Group {
+                    group,
+                    at: local,
+                },
+                None => PinSlot::List(local),
+            };
             let row_at = rows.len();
             if file {
                 // A file (#348): a row of its own, which opens it.
@@ -592,7 +630,7 @@ impl Sidebar {
             let row = rows.remove(row_at);
             rows.insert(
                 row_at,
-                self.pin_list_row(ix, slot, path, (label, file), row, cx),
+                self.pin_list_row(ix, slot, path, (label, file), row, group, cx),
             );
             keys.extend((0..rows.len() - row_at).map(|n| (ix, PlaceRow::Pinned(path.clone(), n))));
         }
@@ -606,7 +644,7 @@ impl Sidebar {
                 self.favorite_drag.rows.item(
                     key,
                     div()
-                        .id(("pinned", ix))
+                        .id(("pinned", ix, group))
                         .flex()
                         .flex_col()
                         .child(row)
@@ -1001,20 +1039,24 @@ impl Workspace {
     /// dragged folders join the favorites beside it.
     pub(super) fn favorite_drop_place(
         (path, role): (&Path, Role),
-        tile: bool,
-        ix: usize,
+        slot: PinSlot,
         ws: gpui::WeakEntity<Self>,
     ) -> DropPlace {
-        let (list, edges, area) = if tile {
-            (pindrop::TILES, Edges::LeftRight, PinArea::Tiles)
-        } else {
-            (pindrop::LIST, Edges::TopBottom, PinArea::List)
+        let (list, ix, edges, area, side) = match slot {
+            PinSlot::Tile(ix) => (pindrop::TILES, ix, Edges::LeftRight, PinArea::Tiles, "tile"),
+            PinSlot::List(ix) => (pindrop::LIST, ix, Edges::TopBottom, PinArea::List, "row"),
+            PinSlot::Group { group, at } => (
+                pindrop::group_list(group),
+                at,
+                Edges::TopBottom,
+                PinArea::Group(group),
+                "row",
+            ),
         };
-        let side = if tile { "tile" } else { "row" };
         DropPlace::folder(path, role, Self::tab_target(&ws))
             .edges(edges)
             .item(list, ix)
-            .key(format!("fav-{side}-{ix}:{}", path.display()))
+            .key(format!("fav-{side}-{list}-{ix}:{}", path.display()))
             .on_add(move |added, _, cx| {
                 if let Added::Favorites { items, at } = added {
                     let _ = ws.update(cx, |ws, cx| {

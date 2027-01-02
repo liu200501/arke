@@ -117,9 +117,11 @@ pub(crate) struct RemovedFavorite {
     path: PathBuf,
     /// Its slot on the tiles or in the list.
     slot: PinSlot,
-    /// The group it was in, with the others in it: the groups may have moved, or this one have
+    /// Its place in `pinned`, so Undo puts it back exactly where it was.
+    pinned_at: usize,
+    /// The groups it was in, with the others in them: the groups may have moved, or these have
     /// another name, by the time it goes back.
-    group: Option<FavoriteGroup>,
+    groups: Vec<FavoriteGroup>,
     /// The name the user gave it (#259), which removing forgets.
     name: Option<String>,
     /// The icon the user chose for it (#1205), the same.

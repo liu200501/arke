@@ -1240,34 +1240,44 @@ impl Sidebar {
     /// the groups (#1272); one folded in the full sidebar has its favorites here all the same, as
     /// there is no title here to open it by.
     fn rail_pins(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let groups: Vec<usize> = {
-            let settings = &SettingsStore::global(cx).read(cx).settings;
-            (0..settings.favorite_groups.len())
-                .map(|group| settings.group_start(group))
-                .collect()
-        };
         // Named first, with the settings borrowed rather than the names copied on every frame:
-        // drawing the buttons needs `cx` to itself.
-        let pinned: Vec<(PathBuf, String, bool, Option<PlaceKind>)> = {
+        // drawing the buttons needs `cx` to itself. Groups come first, then the ungrouped ones;
+        // a favorite in two groups shows under both, as in the full sidebar.
+        let segments: Vec<Vec<(PathBuf, String, bool, Option<PlaceKind>)>> = {
             let settings = &SettingsStore::global(cx).read(cx).settings;
             let places = self.places(cx);
             if settings.is_hidden(SidebarSection::Favorites) {
                 Vec::new()
             } else {
-                // A favorite's own name (#259) shows here too, and its place's icon: Downloads
-                // keeps its own, as in the list (#1400).
-                settings
+                let look = |path: &PathBuf| {
+                    let label = favorite_label(settings, places, path);
+                    let kind = places.iter().find(|p| p.path == *path).map(|p| p.kind);
+                    (path.clone(), label, settings.is_favorite_file(path), kind)
+                };
+                let mut segments: Vec<Vec<(PathBuf, String, bool, Option<PlaceKind>)>> = settings
+                    .favorite_groups
+                    .iter()
+                    .map(|group| {
+                        group
+                            .items
+                            .iter()
+                            .filter(|path| !settings.is_excluded_path(path))
+                            .map(|path| look(path))
+                            .collect()
+                    })
+                    .collect();
+                let ungrouped: Vec<(PathBuf, String, bool, Option<PlaceKind>)> = settings
                     .pinned
                     .iter()
+                    .take(settings.ungrouped())
                     .filter(|path| !settings.is_excluded_path(path))
-                    .map(|path| {
-                        let label = favorite_label(settings, places, path);
-                        let kind = places.iter().find(|p| p.path == *path).map(|p| p.kind);
-                        (path.clone(), label, settings.is_favorite_file(path), kind)
-                    })
-                    .collect()
+                    .map(|path| look(path))
+                    .collect();
+                segments.push(ungrouped);
+                segments
             }
         };
+        let pinned: Vec<_> = segments.iter().flatten().cloned().collect();
         // A folder's own icon (#274) here too, as in the list (#1162), and a program's.
         let own = self.favorite_icons(
             pinned.iter().map(|(path, ..)| path.as_path()),
@@ -1276,42 +1286,61 @@ impl Sidebar {
         );
         let current = self.here(cx);
         let mut out = Vec::new();
-        for (ix, ((path, label, file, kind), own)) in pinned.into_iter().zip(own).enumerate() {
-            if ix > 0 && groups.contains(&ix) {
-                out.push(divider());
-            }
-            if file {
-                // A file (#348): a click opens it (`open_clicked`), and nothing is dropped into
-                // it, but into a zip (#1490).
-                out.push(self.rail_pin_file(ix, path, &label, own));
+        let mut ix = 0;
+        let mut own = own.into_iter();
+        for segment in segments.into_iter() {
+            if segment.is_empty() {
                 continue;
             }
-            let here = current.as_deref() == Some(path.as_path());
-            let color = if here {
-                theme::signal()
-            } else {
-                theme::text_muted()
-            };
-            let (glyph, tag) = match (own, kind) {
-                (Some(image), _) => (file_icon(image, theme::icon()), None),
-                (None, kind) => {
-                    let icon = kind.map_or_else(|| crate::assets::folder_glyph(&path), place_icon);
-                    (
-                        crate::assets::place_visual(&path, icon, theme::icon(), color),
-                        Some(icon),
-                    )
+            if !out.is_empty() {
+                out.push(divider());
+            }
+            for (path, label, file, kind) in segment {
+                let Some(own) = own.next() else {
+                    break;
+                };
+                if file {
+                    // A file (#348): a click opens it (`open_clicked`), and nothing is dropped into
+                    // it, but into a zip (#1490).
+                    out.push(self.rail_pin_file(ix, path, &label, own));
+                } else {
+                    let here = current.as_deref() == Some(path.as_path());
+                    let color = if here {
+                        theme::signal()
+                    } else {
+                        theme::text_muted()
+                    };
+                    let (glyph, tag) = match (own, kind) {
+                        (Some(image), _) => (file_icon(image, theme::icon()), None),
+                        (None, kind) => {
+                            let icon =
+                                kind.map_or_else(|| crate::assets::folder_glyph(&path), place_icon);
+                            (
+                                crate::assets::place_visual(&path, icon, theme::icon(), color),
+                                Some(icon),
+                            )
+                        }
+                    };
+                    // Named by what it shows (`None`: the folder's own picture), for the tests (#1400).
+                    let glyph = div()
+                        .flex_none()
+                        .debug_selector({
+                            let label = label.clone();
+                            move || format!("rail-pin-icon {label} {tag:?}")
+                        })
+                        .child(glyph)
+                        .into_any_element();
+                    out.push(self.rail_folder(
+                        ("rail-pin", ix),
+                        glyph,
+                        &label,
+                        path,
+                        (here, true),
+                        cx,
+                    ));
                 }
-            };
-            // Named by what it shows (`None`: the folder's own picture), for the tests (#1400).
-            let glyph = div()
-                .flex_none()
-                .debug_selector({
-                    let label = label.clone();
-                    move || format!("rail-pin-icon {label} {tag:?}")
-                })
-                .child(glyph)
-                .into_any_element();
-            out.push(self.rail_folder(("rail-pin", ix), glyph, &label, path, (here, true), cx));
+                ix += 1;
+            }
         }
         out
     }
